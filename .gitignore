@@ -1,0 +1,7 @@
+node_modules
+.next
+next-env.d.ts
+data/.cache
+data/nfl/*.csv
+data/nfl/.claude
+tsconfig.tsbuildinfo

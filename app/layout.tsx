@@ -1,0 +1,59 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import "@fontsource-variable/big-shoulders-display";
+import "@fontsource-variable/hanken-grotesk";
+import "./globals.css";
+import { getModel } from "@/lib/league";
+import { siteGroups } from "@/lib/sitemap";
+import { CommandPalette } from "@/components/CommandPalette";
+import { MoreMenu } from "@/components/MoreMenu";
+import { NavLinks } from "@/components/NavLinks";
+
+export const metadata: Metadata = {
+  title: { default: "Plainfield Fantasy", template: "%s | Plainfield Fantasy" },
+  description: "The home of Plainfield Fantasy: standings, history, records, rivalries and analytics.",
+  robots: { index: false, follow: false }, // a private league site: keep it out of search engines
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const m = getModel();
+  const y = m.current.year;
+  const nav: [string, string][] = [
+    ["Standings", `/standings/${y}`],
+    ["Teams", "/teams"],
+    ["Trophy room", "/trophy-room"],
+    ["Records", "/records"],
+    ["Analytics", "/analytics"],
+    ["Tools", "/tools"],
+    ["Recaps", `/recaps/${y}`],
+    ["Live", "/live"],
+  ];
+  const groups = siteGroups(y).map((g) => ({ title: g.title, links: g.links.map((l) => [l.label, l.href] as [string, string]) }));
+  return (
+    <html lang="en">
+      <body>
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[70] focus:rounded focus:bg-bulb focus:px-3 focus:py-2 focus:text-turf">
+          Skip to content
+        </a>
+        <header className="sticky top-0 z-20 border-b border-chalk/10 bg-turf/90 backdrop-blur">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
+            <Link href="/" className="display order-1 shrink-0 text-2xl text-bulb">
+              Plainfield Fantasy
+            </Link>
+            <NavLinks links={nav} />
+            <div className="order-2 ml-auto flex items-center gap-2 sm:order-3">
+              <MoreMenu groups={groups} />
+              <CommandPalette />
+            </div>
+          </div>
+        </header>
+        <main id="main" className="mx-auto max-w-6xl px-4 pb-24">{children}</main>
+        <footer className="mx-auto max-w-6xl px-4 pb-10 text-sm text-fog">
+          League data from Sleeper, NFL data from nflverse, ADP from Fantasy Football Calculator. League data last refreshed{" "}
+          {new Date(m.generatedAt).toLocaleString("en-US", { timeZone: "America/New_York" })}.{" "}
+          <a className="underline" href="/calendar.ics">Calendar</a> · <a className="underline" href="/exports">Downloads</a>
+        </footer>
+      </body>
+    </html>
+  );
+}

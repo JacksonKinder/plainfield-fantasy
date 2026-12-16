@@ -1,0 +1,26 @@
+# Refreshes league and NFL data on a schedule and commits the result, which triggers a new deploy.
+# Not tested here: it needs this project in a GitHub repository and Actions enabled.
+name: Refresh data
+on:
+  schedule:
+    - cron: "15 * * * 0,1,4"  # hourly on Sundays, Mondays and Thursdays (UTC)
+    - cron: "15 12 * * 2,3,5,6" # once a day on other days
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/fetch-sleeper.mjs --fresh
+      - run: node scripts/fetch-nfl.mjs --fresh
+      - name: Commit changes
+        run: |
+          git config user.name "plainfield-bot"
+          git config user.email "plainfield-bot@users.noreply.github.com"
+          git add data/snapshot.json data/nfl.json
+          git diff --cached --quiet || (git commit -m "Refresh league and NFL data" && git push)

@@ -1,0 +1,78 @@
+# Plainfield Fantasy: handoff notes
+
+A website for the Plainfield Fantasy football league (Sleeper, 12 teams, 2022 to 2026). Built across five phases plus two polish passes. **Not deployed, not in git.** Read this file, then continue with: more polish, then deploy.
+
+## The league
+- Current Sleeper league id: `1387654482015293440` (2026). History follows `previous_league_id` back to 2022.
+- 12 teams, 6 make the playoffs, PPR, 4-pt passing TDs, roster QB/2RB/2WR/TE/2FLEX/K, 1 keeper, trade deadline week 12.
+- 2023+ seasons have a bonus "median game" each week (28 games a season). 2022 does not.
+- The owner of this project is the manager `kinderrrrrrrr` (team THE WASHINGTON MONUMENT, roster 9, owner id 869661286601011200).
+- Champions: 2022 Floros16, 2023 kinderrrrrrrr, 2024 Eliapis, 2025 KillaKelce. 2026 playoffs were in progress (week 15).
+
+## Stack
+Next.js 16 (App Router) + React 19 + Tailwind 4 + TypeScript. Fonts: `@fontsource-variable/big-shoulders-display` and `hanken-grotesk`. No chart library: charts are hand-written SVG in `components/charts.tsx`. Pages are static, built from two data files.
+
+## Commands
+```bash
+npm install
+npm run dev                     # local dev
+npx next build --webpack        # production build (see sandbox note)
+npm run start -- -p 3100        # serve the build
+npm run fetch-data              # refresh Sleeper data -> data/snapshot.json (add --fresh for newest season)
+npm run fetch-nfl               # refresh NFL data + ADP -> data/nfl.json (add --fresh to re-download)
+```
+Sandbox note: in the original sandboxed session Turbopack could not bind a local port, so builds used `--webpack`. On a normal machine plain `npm run build` should work (unverified). Also in that sandbox, npm needed `npm_config_cache=$TMPDIR/npmcache` and Node's `fetch` could not reach the network, so both fetch scripts shell out to `curl`.
+
+## Data
+- `data/snapshot.json`: all seasons from Sleeper's public API (no key; browser CORS works): league, users, rosters, weekly matchups (with per-player points), transactions, drafts, brackets, NFL state, trimmed player table.
+- `data/nfl.json`: nflverse 2026 weekly player stats (QB/RB/WR/TE), snap counts, latest injury lines, Sleeper-to-gsis id map (DynastyProcess table), and Fantasy Football Calculator ADP 2022 to 2026 (PPR, 12 teams). Attribution to nflverse and FFC is in the footer and Analytics page.
+- `data/.cache/` and `data/nfl/*.csv` are raw downloads (gitignored). `data/*.json` must be committed for deploys.
+- Both JSON files are static snapshots. Refreshing them and rebuilding is how the site updates. `.github/workflows/refresh.yml` does that hourly on game days **but is untested** and needs a GitHub repo.
+
+## Code map
+- `lib/league.ts`: core model (seasons, teams, games, brackets, moves, head-to-head). `lib/stats.ts`: careers, records, streaks, rivalries.
+- `lib/analytics.ts`: lineup efficiency, power rankings, Elo, schedule swap, title-odds simulation, draft lab (value + position-adjusted value), trades, waiver pickups.
+- `lib/nfl.ts`: usage and expected points (own OLS model), regression radar, waiver radar, roster usage, ADP vs draft.
+- `lib/stories.ts`: weekly recaps and awards (template-written), badges, yearbook, hall of shame.
+- `lib/lists.ts`: player index, best-ever lists, GOAT, milestones, timeline, rivalry pair history. `lib/series.ts`: chart series, time machine, Elo history, what-if scoring, previews, roster strength, defense vs position, Wrapped. `lib/tools.ts`: trade analyzer, keeper, scenario data. `lib/exports.ts`: CSV/JSON tables.
+- `app/`: one folder per route. `components/`: shared UI (`ui.tsx` has `Plain`, `PageTitle`, `Section`, `Chip`, `YearTabs`), charts, and client tools (TimeMachine, PointsRace, TradeAnalyzer, MockDraft, ScenarioBracket, LiveBoard, CommandPalette, TvDeck, etc.).
+- `proxy.ts` + `app/unlock` + `app/api/unlock`: optional league password.
+
+## What exists (routes)
+Home (live-week scoreboard, bracket, standings), standings, teams and manager pages (+ season pages), trophy room, records, rivalries (+ pair pages), transactions; analytics (power rankings, title odds, luck/schedule swap, lineup efficiency, draft lab, trade ledger, waiver value, charts, time machine); NFL (regression radar, waiver radar, roster strength, defense vs position, previews); tools (trade analyzer, mock draft + keeper helper, playoff scenarios, what-if scoring, compare); stories (recaps, achievements, hall of shame, yearbook, Wrapped, best ever, GOAT, timeline, milestones, players); live scores, TV mode, Cmd+K search, share-card images (`/og/...`), downloads, calendar `.ics`, installable manifest.
+
+## Feature wave 2 (December 16, 2026)
+About 40 new routes, all static and built from the same two data files. `lib/sitemap.ts` is the single list behind the More menu, `/explore` and search: add new pages there.
+- Identity (`lib/identity.ts`): `/personalities`, `/draft-dna`, `/cards` + `/cards/[id]` + `/og/card/[id]`, `/lore/[id]`, `/quiz`.
+- Game insights (`lib/insights.ts`): `/clutch`, `/skill-vs-luck` (5,000 seeded schedule shuffles per season), `/consistency`, `/greatest-games` + replay cards, `/inflation`, `/schedule-heatmap/[year]`.
+- Moves (`lib/moves.ts`): `/trade-psychology`, `/waiver-instincts`, `/panic-meter`, `/draft-receipts[/year]`, `/tools/trade-history`, `/tools/keepers`. Missed-pickup and unrostered-week numbers only exist for 2026 (Sleeper has no points for unrostered players in older seasons).
+- Stories (`lib/narrative.ts`): `/arcs`, `/rivalry-heat`, `/eras`, `/droughts`, `/hall-of-fame`, `/forecast`.
+- Labs (`lib/labs.ts`, `components/LabCore.tsx`): `/regret/[year]`, `/lineup-lab/[year]`, `/parallel` (default settings reproduce every real champion), `/tools/playoff-path`. Scoring format cannot be toggled in `/parallel` because player stats only cover 2026.
+- Awards (`lib/awards.ts`): `/awards/[year]`, `/awards/[year]/ceremony`, `/trailers` + `/trailers/[year]/[week]` + `/og/trailer/...`.
+- Keepsakes (`lib/keepsake.ts`): `/keepsake/[year]` (printable book, Save as PDF), `/print` (newsletters per week, champion certificates), `/poster/[year]`, `/reel/[year]`, `/time-capsule` (reads `data/predictions.json`, an empty template: fill it in before a season, then rebuild).
+- Thresholds and weights each page uses are stated in its "In plain English" blurb and in the glossary.
+- Review fixes: `rosterWeeks()` now skips Sleeper's post-season week 18 (no league games), and `isLeagueGame()` / `isPlacement()` in `lib/league.ts` keep third and fifth place games out of playoff, clutch, award and regret stats. Known limit: Sleeper's weekly player lists include IR players and do not say who was on IR that week, so best-lineup math can in rare cases use a player who was on IR.
+
+## Conventions to keep
+- Every page has an "In plain English" blurb (`<Plain>`) and every stat is in the glossary. Keep copy plain, sentence case, no em dashes.
+- Recaps and awards are template-written from real numbers. Do not invent numbers.
+- Design: dark turf green, amber "scoreboard bulb" accent, jersey-style display font; one orchestrated animation on the home scoreboard.
+- Do not deploy, publish, or send anything without the owner's explicit yes.
+
+## Config
+- `SITE_PASSWORD` env var turns on a password page (tested locally). Unset = open site. Site is marked `noindex`.
+- No other env vars or API keys are used.
+
+## Verification status
+Last build: 995 static pages, no errors, 0 broken internal links. Checked in a browser: charts, time machine, trade analyzer, scenario builder, mock draft, search, share images, exports, password gate, mobile header. Untested: GitHub refresh workflow, a real Vercel deploy, tools on a physical phone.
+
+## Known gaps and ideas
+- Transaction pages are 500 to 650 KB uncompressed; could split by month.
+- Charts have aria labels but no data-table fallback. Tool pages need a fuller mobile pass.
+- ADP misses are mostly late picks beyond FFC's list (not bugs).
+- Not built (need a database or paid keys): polls, pick'em, comments, logins, per-manager themes, notifications, email/text digest, AI recaps and "Ask the league", FantasyPros consensus rankings (needs API key; free-tier limits unverified), betting lines. Also not built: NFL strength of schedule, bye weeks, age curves, sound effects.
+
+## Next steps
+1. More polish (desktop and mobile review of main pages, copy and number spot checks).
+2. Deploy to Vercel: put the project in git, create the project, set `SITE_PASSWORD`, deploy, verify, then optionally add a custom domain. Ask the owner before anything goes live.
+3. Decide on a database/auth provider if community features are wanted.

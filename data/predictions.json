@@ -1,0 +1,6 @@
+{
+  "seasons": {
+    "2027": { "lockedAt": null, "entries": [] }
+  },
+  "_howTo": "Before the season starts, add one entry per manager to the entries list of that season. Each entry looks like { \"ownerId\": \"<your Sleeper user id>\", \"champion\": \"<ownerId>\", \"lastPlace\": \"<ownerId>\", \"topScorer\": \"<ownerId>\", \"boldTake\": \"your take in a sentence\" }. Set lockedAt to the date you locked the picks, then rebuild the site. Picks are scored automatically once that season is complete, 1 point per correct pick."
+}
