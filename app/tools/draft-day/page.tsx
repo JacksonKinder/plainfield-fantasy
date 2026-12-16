@@ -1,27 +1,74 @@
 import { adpBoard } from "@/lib/nfl";
 import { keeperTable } from "@/lib/tools";
-import { manager } from "@/lib/league";
+import { getModel, manager } from "@/lib/league";
+import { draftDna } from "@/lib/identity";
 import { MockDraft } from "@/components/MockDraft";
+import { MIN_DRAFTS, type Bot } from "@/lib/bots";
 import { Chip, Plain, PageTitle, Scroll, Section } from "@/components/ui";
 import { signed } from "@/lib/format";
 
 export const metadata = { title: "Draft day" };
 
+const OWNER = "869661286601011200"; // kinderrrrrrrr, the site owner
+const r4 = (n: number) => Math.round(n * 1e4) / 1e4;
+
+function managerBots(): Bot[] {
+  const dna = new Map(draftDna().map((d) => [d.id, d]));
+  return Object.values(getModel().managers)
+    .filter((m) => m.active)
+    .map((m) => {
+      const d = dna.get(m.id);
+      return {
+        id: m.id,
+        name: m.name,
+        color: m.color,
+        drafts: d?.drafts ?? 0,
+        share: d?.share.map((row) => row.map(r4)) ?? [],
+        reach: d?.reach ?? null,
+        firstQb: d?.firstQb ?? null,
+        firstTe: d?.firstTe ?? null,
+      };
+    });
+}
+
 export default function DraftDay() {
   const b = adpBoard();
   const keepers = keeperTable();
+  const bots = managerBots();
+  const me = bots.some((x) => x.id === OWNER) ? OWNER : bots[0]?.id ?? "";
+  const noDef = !getModel().current.rosterPositions.includes("DEF");
   return (
     <>
       <PageTitle title="Draft day" sub="Practice your draft and find your best keeper." />
       <Section title="Mock draft">
         <Plain>
           <p>
-            Pick your draft slot and start. The other eleven teams are bots that mostly take the best player left by ADP (average draft position),
-            with some randomness. It is a snake draft, so the order reverses every round. Click a player when you are on the clock. The board uses the
-            latest ADP available, which is {b.year}. Bots will not take a kicker before round 12.
+            Choose how the bots draft, pick your draft slot and start. It is a 12-team, 15-round snake draft, so the order reverses every
+            round. Click a player when you are on the clock. The board uses the latest ADP (average draft position) available, which is {b.year}.
+          </p>
+          <p>
+            <strong>Generic bots</strong> fill the other eleven seats. Each one takes one of the 4 best players left by ADP, picked at random with
+            weights of 55%, 25%, 13% and 7%. A bot takes at most 2 QBs (the second not before round 6), at most 2 TEs and no defense before
+            round 12.
+          </p>
+          <p>
+            <strong>Real managers</strong> fills the seats with this season&apos;s other managers. You choose which manager you are. The order
+            starts as a random shuffle; <strong>Shuffle order</strong> deals a new one and changing your draft slot swaps you into that seat. Each
+            manager bot drafts from its <strong>draft DNA</strong>, built from its real past drafts. It looks at the 8 best players left by ADP,
+            with every ADP moved earlier by the manager&apos;s reach (how many picks before ADP it usually takes players; a negative reach means after). A player&apos;s chance is
+            his slot weight (55%, 25%, 13% and 7%, then half the one before for each of the next 4) times the share of picks that manager spends on
+            his position in that part of the draft (rounds 1 to 3, 4 to 8, or 9 and later) plus 5 percentage points, so no position drops to zero.
+          </p>
+          <p>
+            Hard rules for manager bots: no QB until one round before the manager&apos;s average first-QB round, no TE until one round before its
+            average first-TE round, at most 2 QBs (the second not before round 6), at most 2 TEs, no kicker before round 12
+            {noDef ? ", and no defense at all because this season's roster has no defense slot" : " and no defense before round 12"}. If no player left fits
+            those rules, the bot takes the best player left by ADP. A manager
+            with fewer than {MIN_DRAFTS} drafts on record drafts like a generic bot. Each bot pick shows the number behind it, and the draft board
+            shows every pick by manager and round.
           </p>
         </Plain>
-        {b.rows.length ? <MockDraft board={b.rows.slice(0, 220)} year={b.year} /> : <p className="mt-4 text-fog">ADP data has not been loaded yet. Run npm run fetch-nfl.</p>}
+        {b.rows.length ? <MockDraft board={b.rows.slice(0, 220)} year={b.year} bots={bots} me={me} noDef={noDef} /> : <p className="mt-4 text-fog">ADP data has not been loaded yet. Run npm run fetch-nfl.</p>}
       </Section>
 
       <Section title="Keeper helper">
