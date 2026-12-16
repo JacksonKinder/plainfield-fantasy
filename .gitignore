@@ -5,3 +5,4 @@ data/.cache
 data/nfl/*.csv
 data/nfl/.claude
 tsconfig.tsbuildinfo
+.scratch
