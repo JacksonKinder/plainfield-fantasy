@@ -82,7 +82,8 @@ function startedPos(pid: string, slot: string): string | null {
 }
 
 /* ---------- wins above replacement ---------- */
-export type Replacement = { pos: string; rank: number; flexShare: number; score: number; shortWeeks: number };
+export type Replacement = { pos: string; rank: number; flexShare: number; score: number; shortWeeks: number }; // shortWeeks: players ranked
+export const MIN_REPL_GAMES = 4;
 export type WarRow = { pid: string; name: string; pos: string; managers: string[]; starts: number; points: number; war: number; perStart: number };
 export type WarManager = { ownerId: string; war: number; starts: number };
 export type WarSeason = { year: number; replacement: Replacement[]; players: WarRow[]; managers: WarManager[]; teamWeeks: number; flexSlots: number };
@@ -106,20 +107,18 @@ function replacement(d: SeasonData): Replacement[] {
     const flexShare = flexTotal ? (flexStarts.get(pos) ?? 0) / flexTotal : 0;
     if (!dedicated && !flexShare) continue;
     const rank = TEAMS * dedicated + Math.round(flexShare * TEAMS * flexSlots) + 1;
-    let sum = 0;
-    let shortWeeks = 0;
-    for (const week of d.weeks) {
-      // Everyone at the position on any league roster with a nonzero score that week (a zero is almost always a bye or an injury).
-      const pool: number[] = [];
-      for (const [key, p] of d.pts) {
-        const [w, pid] = key.split("|");
-        if (Number(w) === week && p !== 0 && playerInfo(pid).pos === pos) pool.push(p);
-      }
-      pool.sort((a, b) => b - a);
-      if (pool.length < rank) shortWeeks++;
-      sum += pool[rank - 1] ?? pool[pool.length - 1] ?? 0;
+    // Each player's average over his nonzero weeks on league rosters (a zero is almost always a bye or an injury),
+    // for players with at least MIN_REPL_GAMES such weeks. Replacement is the R-th best of those averages.
+    const byPlayer = new Map<string, number[]>();
+    for (const [key, p] of d.pts) {
+      const pid = key.split("|")[1];
+      if (p !== 0 && playerInfo(pid).pos === pos) byPlayer.set(pid, [...(byPlayer.get(pid) ?? []), p]);
     }
-    out.push({ pos, rank, flexShare, score: r2(sum / Math.max(1, d.weeks.length)), shortWeeks });
+    const avgs = [...byPlayer.values()]
+      .filter((xs) => xs.length >= MIN_REPL_GAMES)
+      .map((xs) => xs.reduce((a, b) => a + b, 0) / xs.length)
+      .sort((a, b) => b - a);
+    out.push({ pos, rank, flexShare, score: r2(avgs[rank - 1] ?? avgs[avgs.length - 1] ?? 0), shortWeeks: avgs.length });
   }
   return out;
 }

@@ -1,6 +1,7 @@
 import { PageTitle, Plain } from "@/components/ui";
+import { wave3Terms } from "@/lib/meta";
 
-const terms: [string, string][] = [
+const base: [string, string][] = [
   ["Points for / points against", "Points for is the total your team has scored. Points against is the total your opponents have scored against you."],
   ["Record", "Wins, losses and ties. In seasons with a median game, you can win or lose twice in one week: once against your opponent and once against the league's middle score."],
   ["Median game", "A bonus game where you win if your score beats the middle score of all teams that week. It rewards scoring well even when you draw a hot opponent."],
@@ -83,6 +84,9 @@ const terms: [string, string][] = [
   ["Keepsake book", "A printable book of one season, with one page per section and per manager."],
   ["Time capsule", "Picks made before a season for champion, last place, and top scorer, scored once the season ends."],
 ];
+
+const known = new Set(base.map(([k]) => k.toLowerCase()));
+const terms: [string, string][] = [...base, ...wave3Terms().filter(([k]) => !known.has(k.toLowerCase()))];
 
 export const metadata = { title: "Glossary" };
 

@@ -2,6 +2,19 @@ import { redraft, redraftYears, type RedraftPick } from "@/lib/party";
 import { manager } from "@/lib/league";
 import { Chip, NameLink, PageTitle, Plain, PlayerLink, Scroll, Section, YearTabs } from "@/components/ui";
 import { f1, signed } from "@/lib/format";
+import { playerIndex } from "@/lib/lists";
+
+/** Only players who were on a league roster in a game week have a player page. */
+function Player({ pid, name, pos }: { pid: string; name: string; pos: string }) {
+  const p = playerIndex().get(pid);
+  return p && p.weeksRostered > 0 ? (
+    <PlayerLink pid={pid} name={name} pos={pos} />
+  ) : (
+    <span className="font-semibold">
+      {name} <span className="font-normal text-fog">{pos}</span>
+    </span>
+  );
+}
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -23,7 +36,7 @@ function PickRow({ p, show = "delta" }: { p: RedraftPick; show?: "delta" | "valu
         {manager(p.ownerId).name}
       </td>
       <td>
-        <PlayerLink pid={p.pid} name={p.name} pos={p.pos} />
+        <Player pid={p.pid} name={p.name} pos={p.pos} />
         {p.keeper && <span className="ml-1 text-xs text-bulb">keeper</span>}
       </td>
       <td className="r num">{f1(p.points)}</td>
@@ -106,7 +119,7 @@ export default async function Redraft({ params }: { params: Promise<{ year: stri
                 <tr key={p.pid}>
                   <td className="r num">{i + 1}</td>
                   <td>
-                    <PlayerLink pid={p.pid} name={p.name} pos={p.pos} />
+                    <Player pid={p.pid} name={p.name} pos={p.pos} />
                   </td>
                   <td className="r num">{signed(p.value)}</td>
                   <td className="r num">{p.pick}</td>

@@ -7,7 +7,7 @@ export const links = [
 export const terms: [string, string][] = [
   [
     "Replacement score",
-    "What a fill-in player at a position scores in a season. Each regular-season week, every player at the position with a score other than 0 on any league roster is ranked, and the R-th best score is taken. R is 12 times the lineup slots for the position, plus its share of that season's flex starts times 12 times the flex slots (rounded), plus 1. Kickers and defenses use 13. When fewer than R players scored, the lowest score is used. The weekly values are averaged.",
+    "What a fill-in player at a position scores a week. Every player's average over his scoring weeks on league rosters (at least 4) is ranked, and the R-th best is taken. R is 12 times the lineup slots for the position, plus its share of that season's flex starts times 12 times the flex slots (rounded), plus 1. Kickers and defenses use 13.",
   ],
   [
     "WAR (wins above replacement)",

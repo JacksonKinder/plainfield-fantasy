@@ -20,11 +20,10 @@ export default function War() {
           weeks he started a regular-season game. The weekly median game and the playoffs are not counted, so WAR is in head-to-head wins only.
         </p>
         <p>
-          <strong>Replacement score.</strong> Each regular-season week we rank every player at a position who scored on any league roster that
-          week, and take the R-th best score. R is 12 times the lineup slots for that position, plus that position&apos;s share of the
-          season&apos;s flex starts times 12 times the flex slots (rounded), plus 1. Kickers and defenses use 13. A score of exactly 0 is left out
-          of the ranking, since it is almost always a bye or an injury. When fewer than R players scored that week, the lowest score is used. The
-          weekly values are averaged into one replacement score per position per season.
+          <strong>Replacement score.</strong> For each season and position we take every player&apos;s average over the weeks he scored on a
+          league roster (a score of exactly 0 is left out, since it is almost always a bye or an injury), keep players with at least 4 such weeks,
+          and rank those averages. The replacement score is the R-th best. R is 12 times the lineup slots for that position, plus that
+          position&apos;s share of the season&apos;s flex starts times 12 times the flex slots (rounded), plus 1. Kickers and defenses use 13.
         </p>
         <p>
           <strong>WAR for a week.</strong> Take the team&apos;s real score and find the share of the other 11 teams&apos; scores that week it

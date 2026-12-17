@@ -75,12 +75,11 @@ export default async function WarYear({ params }: { params: Promise<{ year: stri
           wins only.
         </p>
         <p>
-          <strong>Replacement score.</strong> Each regular-season week we rank every player at a position who scored on any league roster that
-          week, and take the R-th best score. R is 12 times the lineup slots for that position, plus that position&apos;s share of {year} flex
-          starts times 12 times the {w.flexSlots === 1 ? "one flex slot" : `${w.flexSlots} flex slots`} (rounded), plus 1. Kickers
-          {w.replacement.some((r) => r.pos === "DEF") ? " and defenses" : ""} use 13. A score of exactly 0 is left out of the ranking, since it
-          is almost always a bye or an injury. When fewer than R players scored that week, the lowest score is used. The weekly values are
-          averaged into one replacement score per position for the season (table below).
+          <strong>Replacement score.</strong> For each position we take every player&apos;s average over the {year} regular-season weeks he
+          scored on a league roster (a score of exactly 0 is left out, since it is almost always a bye or an injury), keep players with at least 4
+          such weeks, and rank those averages. The replacement score is the R-th best. R is 12 times the lineup slots for that position, plus that
+          position&apos;s share of {year} flex starts times 12 times the {w.flexSlots === 1 ? "one flex slot" : `${w.flexSlots} flex slots`}{" "}
+          (rounded), plus 1. Kickers{w.replacement.some((r) => r.pos === "DEF") ? " and defenses" : ""} use 13 (table below).
         </p>
         <p>
           <strong>WAR for a week.</strong> Take the team&apos;s real score and find the share of the other 11 teams&apos; scores that week it
@@ -99,7 +98,7 @@ export default async function WarYear({ params }: { params: Promise<{ year: stri
                 <th className="r">Flex share</th>
                 <th className="r">R (rank used)</th>
                 <th className="r">Replacement score</th>
-                <th className="r">Short weeks</th>
+                <th className="r">Players ranked</th>
               </tr>
             </thead>
             <tbody>
@@ -117,8 +116,7 @@ export default async function WarYear({ params }: { params: Promise<{ year: stri
         </Scroll>
         <Plain>
           <p>
-            Flex share is the share of {year} regular-season flex starts that went to that position. Short weeks are the weeks with fewer than R
-            players at the position scoring on league rosters, where the lowest score was used instead.
+            Flex share is the share of {year} regular-season flex starts that went to that position. Players ranked is how many players at the position had at least 4 scoring weeks on league rosters.
           </p>
         </Plain>
       </Section>
