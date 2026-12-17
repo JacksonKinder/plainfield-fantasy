@@ -110,8 +110,10 @@ function replacement(d: SeasonData): Replacement[] {
     // Each player's average over his nonzero weeks on league rosters (a zero is almost always a bye or an injury),
     // for players with at least MIN_REPL_GAMES such weeks. Replacement is the R-th best of those averages.
     const byPlayer = new Map<string, number[]>();
+    const regularWeeks = new Set(d.weeks);
     for (const [key, p] of d.pts) {
-      const pid = key.split("|")[1];
+      const [wk, pid] = key.split("|");
+      if (!regularWeeks.has(Number(wk))) continue; // regular season only
       if (p !== 0 && playerInfo(pid).pos === pos) byPlayer.set(pid, [...(byPlayer.get(pid) ?? []), p]);
     }
     const avgs = [...byPlayer.values()]

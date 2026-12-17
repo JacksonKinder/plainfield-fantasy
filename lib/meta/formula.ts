@@ -19,7 +19,7 @@ export const terms: [string, string][] = [
     "A drafted player's regular-season points while on any league roster, divided by his games. A game is a regular-season week on a league roster in which he scored anything; a week with exactly 0 is treated as a bye or a week he did not play. Fewer than 2 games counts as 0.",
   ],
   [
-    "Hit rate",
+    "Hit rate (round value)",
     "The share of picks that became hits. A hit is a drafted player who finished in the top 12 at QB or TE, or the top 24 at RB or WR, by total regular-season points among all players drafted at his position that season.",
   ],
   [

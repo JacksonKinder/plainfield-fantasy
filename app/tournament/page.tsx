@@ -1,5 +1,6 @@
 import { entrants, officialRun, tournamentOdds, OFFICIAL_SEED, ODDS_SIMS } from "@/lib/party";
 import { inflation } from "@/lib/insights";
+import { season } from "@/lib/league";
 import { PartyBracket } from "@/components/PartyBracket";
 import { Chip, PageTitle, Plain, Scroll, Section } from "@/components/ui";
 import { f1, pct } from "@/lib/format";
@@ -14,6 +15,8 @@ export default function Tournament() {
   const era = inflation();
   const years = [...new Set(list.map((e) => e.year))].sort((a, b) => a - b);
   const favorite = byKey.get(odds.rows[0].key)!;
+  // Team-seasons whose regular season is not over yet.
+  const partial = list.filter((e) => e.scores.length < season(e.year).playoffStart - 1);
   return (
     <>
       <PageTitle title="All-time tournament" sub={`Every team-season from ${years[0]} to ${years[years.length - 1]} in one bracket, played with real weekly scores.`} />
@@ -31,7 +34,8 @@ export default function Tournament() {
         </p>
         <p>
           The odds below come from running the whole bracket {ODDS_SIMS.toLocaleString()} times. The {favorite.year} {favorite.name} team is the
-          favorite at {pct(odds.rows[0].title)}. Teams from {years[years.length - 1]} use only the weeks played so far.
+          favorite at {pct(odds.rows[0].title)}.
+          {partial.length > 0 && ` Teams from ${partial[0].year} use only the weeks played so far.`}
         </p>
       </Plain>
 

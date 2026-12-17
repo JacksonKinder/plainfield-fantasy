@@ -90,7 +90,11 @@ export function matchupDna() {
           return [x, diffs.length ? r1(mean(diffs)) : null];
         }),
       ) as Record<Group, number | null>;
-      const total = r1(GROUPS.reduce((a, x) => a + (edge[x] ?? 0), 0));
+      // Total per game: every group's edge that week added up (DEF only in seasons with a DEF slot), then averaged,
+      // so a group that only existed in some seasons is weighted by the games it was played in.
+      const total = r1(
+        mean(list.map((t) => GROUPS.reduce((a, x) => (leagueAvg[t.season][x] == null ? a : a + t.g[x] - (leagueAvg[t.season][x] as number)), 0))),
+      );
       return { ownerId, weeks: list.length, edge, total };
     })
     .sort((a, b) => b.total - a.total);

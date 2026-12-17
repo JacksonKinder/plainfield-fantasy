@@ -305,7 +305,13 @@ export function edition(year: number, week: number): Edition {
 
   const pairs = nextPairs(year, week);
   let weather: Edition["weather"];
-  if (!pairs.length) weather = { week: null, reason: "The season ended this week, so there is no next week to forecast." };
+  if (!pairs.length)
+    weather = {
+      week: null,
+      reason: seasonView(year).complete && week >= seasonView(year).latestWeek
+        ? "The season ended this week, so there is no next week to forecast."
+        : "Next week's matchups are not set yet, so there is nothing to forecast.",
+    };
   else {
     const model = modelThrough(year, week);
     const rows: Forecast[] = [];

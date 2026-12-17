@@ -123,7 +123,7 @@ export default async function WpaPage({ params }: { params: Promise<{ year: stri
           least 2 of them. Bench weeks with zero points (nearly always byes or injuries) are left out of that average. With fewer than 2 weeks, it
           is the average of every starter at his position in the season&apos;s earlier weeks. Week 1 has no earlier weeks, so there it is the
           week-1 average at his position. How much a starter can swing is the week-to-week spread (standard deviation) of every starter at his
-          position across the whole season. A player listed at an odd position (a fullback, a defensive back) is grouped with the slot he started
+          position in the season&apos;s earlier weeks. Until 3 weeks have been played, the spread from the first 3 weeks is used. A player listed at an odd position (a fullback, a defensive back) is grouped with the slot he started
           in.
         </p>
         <p>

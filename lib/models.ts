@@ -35,6 +35,7 @@ function rng(seed: number) {
 
 /* ---------- win probability added ---------- */
 export const WPA_ORDERS = 200;
+export const SIGMA_MIN_WEEKS = 3;
 const POS = new Set(["QB", "RB", "WR", "TE", "K", "DEF"]);
 
 export type WpaStarter = { pid: string; slot: string; pos: string; points: number; mu: number; ownHistory: boolean; wpa: number };
@@ -81,7 +82,13 @@ function seasonInputs(year: number) {
     lineups.set(week, byRoster);
     posWeek.set(week, byPos);
   }
-  const sigma = new Map([...posAll].map(([pos, xs]) => [pos, sd(xs)]));
+  // Spread of starters at a position from earlier weeks only. Until 3 weeks have been played, the first 3 weeks are used.
+  const sigmaAt = (pos: string, week: number) => {
+    const before = weeks.filter((w) => w < week);
+    const use = before.length >= SIGMA_MIN_WEEKS ? before : weeks.slice(0, SIGMA_MIN_WEEKS);
+    const xs = use.flatMap((w) => posWeek.get(w)?.get(pos) ?? []);
+    return xs.length > 1 ? sd(xs) : sd(posAll.get(pos) ?? []);
+  };
   const posAvgBefore = (pos: string, week: number) => {
     const earlier = weeks.filter((w) => w < week).flatMap((w) => posWeek.get(w)?.get(pos) ?? []);
     return earlier.length ? mean(earlier) : mean(posWeek.get(week)?.get(pos) ?? []);
@@ -90,13 +97,13 @@ function seasonInputs(year: number) {
     const own = (history.get(pid) ?? []).filter((h) => h.week < week);
     return own.length >= 2 ? { mu: mean(own.map((h) => h.points)), ownHistory: true } : { mu: posAvgBefore(pos, week), ownHistory: false };
   };
-  return { lineups, sigma, expected };
+  return { lineups, sigmaAt, expected };
 }
 
 function gameWpa(g: Game, inp: ReturnType<typeof seasonInputs>): WpaGame {
   const week = inp.lineups.get(g.week)!;
   const priced = (side: 0 | 1, line: Slot[]) =>
-    line.map((x) => ({ ...x, side, ...inp.expected(x.pid, x.pos, g.week), sigma: inp.sigma.get(x.pos) ?? 0 }));
+    line.map((x) => ({ ...x, side, ...inp.expected(x.pid, x.pos, g.week), sigma: inp.sigmaAt(x.pos, g.week) }));
   const all = [...priced(0, week.get(g.a.rosterId) ?? []), ...priced(1, week.get(g.b.rosterId) ?? [])];
   const muA0 = all.filter((x) => x.side === 0).reduce((a, x) => a + x.mu, 0);
   const muB0 = all.filter((x) => x.side === 1).reduce((a, x) => a + x.mu, 0);

@@ -46,7 +46,7 @@ export default function MatchupDnaPage() {
         <MatchupExplorer managers={managers} pairs={d.pairs} groups={GROUPS} start={start} />
       </Section>
 
-      <Section title="Each manager's edge by position" note={<p className="mt-2 text-fog">Points a game above or below the league average at each position. Green is better than average, red is worse.</p>}>
+      <Section title="Each manager's edge by position" note={<p className="mt-2 text-fog">Points a game above or below the league average at each position. Green is better than average, red is worse. Total adds up every position's edge in each game (DEF only counts in 2022 and 2023) and averages that over all games, so it can differ from the sum of the columns.</p>}>
         <Scroll>
           <table className="tbl">
             <thead>

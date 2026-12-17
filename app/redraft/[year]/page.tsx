@@ -74,8 +74,8 @@ export default async function Redraft({ params }: { params: Promise<{ year: stri
         <p>
           The pool is the {r.picks.length} players actually drafted in {year}. Each player&apos;s <strong>value</strong> is his regular-season points
           while he was on a league roster, minus a replacement-level player at his position. Replacement is the season total of the first player
-          at that position who would not have started in a full league: the 13th best QB, TE and K, and for RB and WR the count of starting slots
-          plus their share of the FLEX starts that season. All players who were on a league roster count toward that line, not just drafted ones.
+          at that position who would not have started in a full league: the 13th best QB and K{r.replacement.some((x) => x.pos === "DEF") ? " and DEF" : ""}, and for RB, WR and TE the count of
+          starting slots plus their share of the FLEX starts that season (see the cards below). All players who were on a league roster count toward that line, not just drafted ones.
         </p>
         <p>
           Sorting the pool by value gives the hindsight order. <strong>Should have gone</strong> is a player&apos;s spot in that order, and the{" "}

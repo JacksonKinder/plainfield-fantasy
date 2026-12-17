@@ -1,5 +1,5 @@
 // Fight night: every head-to-head series scored like a boxing match.
-import { getModel, isLeagueGame } from "./league";
+import { getModel, isLeagueGame, isPlacement } from "./league";
 import { careers } from "./stats";
 import { pairHistory, pairs } from "./lists";
 import { rivalryHeat } from "./narrative";
@@ -108,11 +108,21 @@ export function verdictOf(judges: Judge[]): { kind: VerdictKind; winner: Side | 
 
 /** One canonical order per pair: the smaller id is corner A. */
 export function boutPairs(): [string, string][] {
-  return pairs().map(([a, b]) => (a < b ? [a, b] : [b, a]));
+  return pairs()
+    .filter(([a, b]) => meetingsOf(a, b).meetings.length > 0)
+    .map(([a, b]) => (a < b ? [a, b] : [b, a]));
+}
+
+/** Every meeting that counts: regular season and title-bracket games, without third and fifth place games. */
+function meetingsOf(a: string, b: string) {
+  const meetings = pairHistory(a, b).meetings.filter((x) => !isPlacement(x));
+  const aWins = meetings.filter((x) => x.aPts > x.bPts).length;
+  const bWins = meetings.filter((x) => x.aPts < x.bPts).length;
+  return { meetings, aWins, bWins, ties: meetings.length - aWins - bWins };
 }
 
 export function bout(a: string, b: string) {
-  const h = pairHistory(a, b);
+  const h = meetingsOf(a, b);
   const rounds: FightRound[] = [...h.meetings]
     .sort((x, y) => x.season - y.season || x.week - y.week)
     .map((x, i) => ({ n: i + 1, season: x.season, week: x.week, label: x.label, aPts: x.aPts, bPts: x.bPts, playoff: TITLE_ROUNDS.includes(x.label ?? ""), ...scoreRound(x.aPts, x.bPts) }));

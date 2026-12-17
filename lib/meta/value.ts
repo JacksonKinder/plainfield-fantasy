@@ -18,7 +18,7 @@ export const terms: [string, string][] = [
     "Decision (start/sit)",
     "A starter and a benched player on the same team in the same regular-season week, where the benched player could legally have filled the starter's slot (same position, or a running back, wide receiver or tight end for a flex spot) and scored more than 0. Each pair counts once.",
   ],
-  ["Hit rate", "The share of start/sit decisions where the starter scored at least as many points as the benched player."],
+  ["Hit rate (start/sit)", "The share of start/sit decisions where the starter scored at least as many points as the benched player."],
   [
     "Close call",
     "A start/sit decision where both players' season averages before that week were within 3 points of each other, each with at least 2 earlier games (weeks with a score other than 0). Guessing would get half right, so 50% is the coin-flip mark.",
