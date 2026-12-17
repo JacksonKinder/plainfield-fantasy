@@ -13,6 +13,14 @@ export default function TrophyRoom() {
   return (
     <>
       <PageTitle title="Trophy room" sub="Every champion in league history." />
+      {/* Made in Canva from the league's champion list (design DAHeAlyql6E); re-export it when a new champion is crowned. */}
+      <img
+        src="/league-banner.png"
+        width={1600}
+        height={900}
+        alt="Plainfield Fantasy banner: 12 teams, established 2022. Champions: 2022 Floros16, 2023 kinderrrrrrrr, 2024 Eliapis, 2025 KillaKelce."
+        className="mt-6 h-auto w-full rounded-md border border-chalk/10"
+      />
       <Plain>
         <p>
           This page is the league&apos;s history book. Each card shows who won the title that year, who they beat in the final, and who finished

@@ -68,7 +68,7 @@ About 40 new routes, all static and built from the same two data files. `lib/sit
 - Transactions: `/transactions/[year]` is an overview (counts, week links, every trade); details live on `/transactions/[year]/[week]`. Season pages went from about 605 KB to 55 KB.
 - Fixes: `/api/unlock` resolved `next=/\evil.com` to another site (open redirect); now it keeps only same-origin paths. `a { ... }` in `globals.css` was unlayered and beat every `text-bulb underline` link; it now sits in `@layer base`.
 - `/projections`: SmartDraftBoard week 15 PPR projections (QB/RB/WR/TE) saved in `data/sdb-week.json` (as of 2026-12-17), with each player's Plainfield owner matched by name to the Muffed roster snapshot. Static: refresh by pulling SmartDraftBoard `rankings` again. Its K/DEF streaming picks were unavailable for week 15.
-- A league banner exists in Canva (design DAHeAlyql6E) but is not on the site yet.
+- League banner `public/league-banner.png` (made in Canva, design DAHeAlyql6E) sits at the top of the trophy room. It names champions through 2025 and says "2026 playoffs underway": re-export it from Canva after the final.
 - Last build: 1,560 static pages, 0 broken internal links.
 
 ## Conventions to keep
