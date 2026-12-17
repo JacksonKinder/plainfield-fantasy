@@ -1,6 +1,6 @@
 // Sitemap link and glossary terms for SmartDraftBoard week projections.
 export const links = [
-  { group: "NFL", label: "This week's projections", href: "/projections", blurb: "SmartDraftBoard's PPR projections by position, with who in the league owns each player." },
+  { group: "This week and app", label: "This week's projections", href: "/projections", blurb: "SmartDraftBoard's PPR projections by position, with who in the league owns each player." },
 ];
 
 export const terms: [string, string][] = [

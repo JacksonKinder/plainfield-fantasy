@@ -1,6 +1,6 @@
 // One list of every page in the "More" menu, the Explore hub and search, so they never drift apart.
 // Wave 3 pages come from lib/meta/* through wave3Links().
-import { wave3Links, PARTY_GROUP, ADVANCED_GROUP } from "./meta";
+import { wave3Links, PARTY_GROUP, ADVANCED_GROUP, THIS_WEEK_GROUP } from "./meta";
 
 export type SiteLink = { label: string; href: string; blurb: string };
 export type SiteGroup = { title: string; links: SiteLink[] };
@@ -57,6 +57,7 @@ export function siteGroups(y: number): SiteGroup[] {
     },
     { title: PARTY_GROUP, links: pick(PARTY_GROUP) },
     { title: ADVANCED_GROUP, links: pick(ADVANCED_GROUP) },
+    { title: THIS_WEEK_GROUP, links: pick(THIS_WEEK_GROUP) },
     {
       title: "NFL and tools",
       links: [

@@ -51,7 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <footer className="mx-auto max-w-6xl px-4 pb-10 text-sm text-fog">
           League data from Sleeper, NFL data from nflverse, ADP from Fantasy Football Calculator, verified player notes from Muffed (muffed.ai). League data last refreshed{" "}
           {new Date(m.generatedAt).toLocaleString("en-US", { timeZone: "America/New_York" })}.{" "}
-          <a className="underline" href="/calendar.ics">Calendar</a> · <a className="underline" href="/exports">Downloads</a>
+          <a className="underline" href="/calendar.ics">Calendar</a> · <a className="underline" href="/exports">Downloads</a> · <Link className="underline" href="/install">Get the app</Link>
         </footer>
       </body>
     </html>

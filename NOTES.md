@@ -69,7 +69,9 @@ About 40 new routes, all static and built from the same two data files. `lib/sit
 - Fixes: `/api/unlock` resolved `next=/\evil.com` to another site (open redirect); now it keeps only same-origin paths. `a { ... }` in `globals.css` was unlayered and beat every `text-bulb underline` link; it now sits in `@layer base`.
 - `/projections`: SmartDraftBoard week 15 PPR projections (QB/RB/WR/TE) saved in `data/sdb-week.json` (as of 2026-12-17), with each player's Plainfield owner matched by name to the Muffed roster snapshot. Static: refresh by pulling SmartDraftBoard `rankings` again. Its K/DEF streaming picks were unavailable for week 15.
 - League banner `public/league-banner.png` (made in Canva, design DAHeAlyql6E) sits at the top of the trophy room. It names champions through 2025 and says "2026 playoffs underway": re-export it from Canva after the final.
-- Last build: 1,560 static pages, 0 broken internal links.
+- `/install` explains adding the site to a phone or computer (it is an installable web app, not an App Store app) and shows a one-tap Install button where the browser offers one (Chrome/Edge); footer and More menu link to it. Install button untested on a real phone.
+- Weekly projections refresh: scheduled Claude task `plainfield-weekly-projections` (Wednesdays about 8 AM local, runs only while the Claude app is open) refreshes `data/sdb-week.json` and `data/muffed.json`, validates with `scripts/check-projections.mjs`, builds, and commits on a local branch. It never pushes; the owner approves the push. GitHub Actions cannot do this because the data comes from Claude connectors.
+- Last build: 1,562 static pages, 0 broken internal links.
 
 ## Conventions to keep
 - Every page has an "In plain English" blurb (`<Plain>`) and every stat is in the glossary. Keep copy plain, sentence case, no em dashes.
