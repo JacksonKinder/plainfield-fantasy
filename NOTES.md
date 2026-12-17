@@ -1,6 +1,6 @@
 # Plainfield Fantasy: handoff notes
 
-A website for the Plainfield Fantasy football league (Sleeper, 12 teams, 2022 to 2026). Built across five phases plus two polish passes. **Not deployed, not in git.** Read this file, then continue with: more polish, then deploy.
+A website for the Plainfield Fantasy football league (Sleeper, 12 teams, 2022 to 2026). Built across five phases plus two polish passes and two feature waves. **Not deployed. Local git only (no remote).** Read this file, then continue with: more polish, then deploy.
 
 ## The league
 - Current Sleeper league id: `1387654482015293440` (2026). History follows `previous_league_id` back to 2022.
@@ -52,6 +52,15 @@ About 40 new routes, all static and built from the same two data files. `lib/sit
 - Keepsakes (`lib/keepsake.ts`): `/keepsake/[year]` (printable book, Save as PDF), `/print` (newsletters per week, champion certificates), `/poster/[year]`, `/reel/[year]`, `/time-capsule` (reads `data/predictions.json`, an empty template: fill it in before a season, then rebuild).
 - Thresholds and weights each page uses are stated in its "In plain English" blurb and in the glossary.
 - Review fixes: `rosterWeeks()` now skips Sleeper's post-season week 18 (no league games), and `isLeagueGame()` / `isPlacement()` in `lib/league.ts` keep third and fifth place games out of playoff, clutch, award and regret stats. Known limit: Sleeper's weekly player lists include IR players and do not say who was on IR that week, so best-lineup math can in rare cases use a player who was on IR.
+
+## Feature wave 3 (December 16, 2026)
+21 features, all static. The project is now a local git repo: `main` holds the wave 2 baseline, `wave3` holds this wave (not pushed anywhere). Each feature's menu link and glossary terms live in `lib/meta/<feature>.ts`; `lib/meta/index.ts` gathers them for `lib/sitemap.ts` (two new groups, "Party and places" and "Advanced analytics") and the glossary. A new feature adds its own meta file and one line in `lib/meta/index.ts`.
+- Party modes: `/tournament` (`lib/party.ts`, `lib/party-sim.ts`, era-adjusted real weekly scores, 64-spot bracket, 10,000-run odds, client reveal), `/redraft/[year]` (hindsight value = points above the R-th best rostered player at the position), manager bots in `/tools/draft-day` (`lib/bots.ts`, from draft DNA; reach sets how deep a bot looks down the board).
+- Places: `/stadium`, `/museum` + `/museum/[year]`, `/fight-night` + `/fight-night/[a]/[b]` (87 bouts), `/gazette` + `/gazette/[year]/[week]` (82 editions; weather uses no data after the edition's week).
+- Analytics: `/war` + `/war/[year]`, `/wpa/[year]`, `/start-sit/[year]` (`lib/value.ts`, `lib/models.ts`); `/trade-market`, `/trade-deadline/[year]` (`lib/market.ts`); `/title-formula`, `/round-value` (`lib/formula.ts`); `/churn`; `/jinx`, `/hot-hand` (`lib/gamelab.ts`, 2,000 seeded shuffles); `/matchup-dna`; `/roster-stock/[year]`, `/comps` (`lib/stock.ts`); `/report-card` (`lib/models.ts`).
+- Findings worth knowing: the report card grades the site's matchup win-chance model an F (50.6% of favorites won over 350 games, Brier 0.277); a plain "higher points per game so far" rule does no better (49.7%, checked independently). No hot hand shows up in any test. No draft pick has ever been traded.
+- Fixes made along the way: the ADP board labels kickers "PK", so the mock draft's generic bots ignored the no-kicker-before-round-12 rule and the K filter showed nothing; the draft-day page now maps PK to K.
+- Build note: in this sandbox the webpack persistent cache crashes the second build ("WasmHash ... reading 'length'"). Run `rm -rf .next/cache/webpack` before `npx next build --webpack`. `node .scratch/linkcheck.mjs`-style link checks walk `.next/server/app/**/*.html`.
 
 ## Conventions to keep
 - Every page has an "In plain English" blurb (`<Plain>`) and every stat is in the glossary. Keep copy plain, sentence case, no em dashes.

@@ -7,13 +7,14 @@ import * as gamelab from "./gamelab";
 import * as gazette from "./gazette";
 import * as market from "./market";
 import * as matchup from "./matchup";
+import * as models from "./models";
 import * as museum from "./museum";
 import * as party from "./party";
 import * as stadium from "./stadium";
 import * as value from "./value";
 
 type MetaLink = { group: string; label: string; href: string; blurb: string };
-const sources: { links: MetaLink[]; terms: [string, string][] }[] = [party, fight, stadium, museum, gazette, value, market, formula, gamelab, matchup, churn];
+const sources: { links: MetaLink[]; terms: [string, string][] }[] = [party, fight, stadium, museum, gazette, value, market, formula, gamelab, matchup, churn, models];
 
 // Party modes and immersive places get their own menu group; the new analytics get another.
 const PARTY = new Set(["/tournament", "/fight-night", "/stadium", "/museum", "/gazette"]);
