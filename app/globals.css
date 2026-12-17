@@ -27,9 +27,12 @@ body {
     var(--color-turf);
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
+/* In the base layer so utility classes like text-bulb and underline can override it. */
+@layer base {
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 }
 
 :focus-visible {

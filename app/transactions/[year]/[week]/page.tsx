@@ -25,11 +25,11 @@ export default async function WeekTransactions({ params }: { params: Promise<{ y
   return (
     <>
       <PageTitle title={`${year} transactions, week ${week}`} sub={`${moves.length} completed ${moves.length === 1 ? "move" : "moves"} this week.`} />
-      <nav className="mt-4 flex flex-wrap gap-4 text-sm" aria-label="Weeks">
+      <div className="mt-4 flex flex-wrap gap-4 text-sm" role="navigation" aria-label="Weeks">
         <Link href={`/transactions/${year}`} className="text-bulb underline">All of {year}</Link>
         {prev != null && <Link href={`/transactions/${year}/${prev}`} className="text-bulb underline">Week {prev}</Link>}
         {next != null && <Link href={`/transactions/${year}/${next}`} className="text-bulb underline">Week {next}</Link>}
-      </nav>
+      </div>
       <Plain>
         <p>
           Every trade, waiver claim and free-agent add that went through in week {week} of {year}. Green is what a team got, red is what it gave
