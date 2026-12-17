@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Plain, PageTitle, Section } from "@/components/ui";
 import { InstallButton } from "@/components/InstallButton";
 
@@ -39,7 +40,7 @@ export default function Install() {
         </Section>
       ))}
       <p className="mt-8 text-sm text-fog">
-        Phone notifications are not set up yet. For now the app shows the newest scores and stories every time you open it.
+        Want notifications? Once the app is on your home screen, open it and go to <Link href="/alerts" className="underline">Alerts</Link>.
       </p>
     </>
   );

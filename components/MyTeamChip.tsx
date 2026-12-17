@@ -1,0 +1,18 @@
+"use client";
+
+import Link from "next/link";
+import { useMyTeam } from "./useMyTeam";
+
+export function MyTeamChip({ teams }: { teams: { id: string; name: string }[] }) {
+  const id = useMyTeam();
+  const mine = teams.find((t) => t.id === id);
+  return (
+    <Link
+      href="/me"
+      className="max-w-[9.5rem] truncate rounded-full border border-bulb/50 px-3 py-1 text-sm font-semibold text-bulb hover:bg-bulb hover:text-turf"
+      title={mine ? "Your team" : "Choose your team"}
+    >
+      {mine ? `\u2605 ${mine.name}` : "Pick your team"}
+    </Link>
+  );
+}

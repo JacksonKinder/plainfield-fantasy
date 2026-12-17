@@ -1,0 +1,327 @@
+// League alerts edge function. Two routes:
+//   POST /alerts/api   called by the website: get the public key, save, read, remove or test a browser's alert settings.
+//   POST /alerts/tick  called by pg_cron every minute: read Sleeper, find new league events, send web push.
+// Deploy with JWT verification off: /api is public on purpose (it only accepts real browser push services and the
+// site's own origins), and /tick checks a random secret that only the database knows.
+import webpush from "web-push";
+import postgres from "postgres";
+import { detect, inQuiet, messageFor, parseKey, parseSave, type AlertEvent, type DetectState, type LeagueData, type Player, type RosterRec, type Sub } from "./logic.ts";
+
+const LEAGUE_ID = "1387654482015293440"; // the 2026 Sleeper league; change this when next season's league is created
+const SITE = "https://www.plainfieldfantasy.link";
+const ORIGINS = new Set([SITE, "https://plainfieldfantasy.link", "https://plainfield-fantasy-seven.vercel.app", "http://localhost:3100"]);
+const SLEEPER = "https://api.sleeper.app";
+const MAX_SUBS = 300;
+const POSITIONS = new Set(["QB", "RB", "WR", "TE", "K", "DEF"]);
+
+const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 3 });
+
+/* ---------- helpers ---------- */
+
+async function getJson<T>(url: string): Promise<T> {
+  const r = await fetch(url, { signal: AbortSignal.timeout(10000), headers: { accept: "application/json" } });
+  if (!r.ok) throw new Error(`${url} -> ${r.status}`);
+  return (await r.json()) as T;
+}
+
+function sameSecret(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let x = 0;
+  for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return x === 0;
+}
+
+let vapid: { publicKey: string; privateKey: string } | null = null;
+async function getVapid() {
+  if (vapid) return vapid;
+  let rows = await sql`select value from alerts.config where key = 'vapid'`;
+  if (!rows.length) {
+    // Created once, here on the server. Only the public half ever leaves it.
+    const k = webpush.generateVAPIDKeys();
+    await sql`insert into alerts.config (key, value) values ('vapid', ${JSON.stringify(k)}) on conflict (key) do nothing`;
+    rows = await sql`select value from alerts.config where key = 'vapid'`;
+  }
+  vapid = JSON.parse(rows[0].value);
+  return vapid!;
+}
+
+type Msg = { title: string; body: string; url: string };
+async function push(sub: Pick<Sub, "endpoint" | "p256dh" | "auth">, msg: Msg, tag: string, ev?: AlertEvent): Promise<"ok" | "gone" | "error"> {
+  const v = await getVapid();
+  try {
+    await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify({ ...msg, tag }), {
+      vapidDetails: { subject: SITE, publicKey: v.publicKey, privateKey: v.privateKey },
+      TTL: ev?.ttl ?? 6 * 3600,
+      urgency: ev?.urgency ?? "normal",
+      timeout: 10000,
+    });
+    return "ok";
+  } catch (e) {
+    const code = (e as { statusCode?: number }).statusCode;
+    // Push service host and status only: the endpoint path is a per-device token, so it stays out of the logs.
+    console.error("push failed", new URL(sub.endpoint).host, code ?? "no response", String((e as Error).message ?? e).slice(0, 160));
+    return code === 404 || code === 410 ? "gone" : "error";
+  }
+}
+
+/* ---------- public API for the website ---------- */
+
+function corsHeaders(origin: string | null): Record<string, string> {
+  return origin && ORIGINS.has(origin)
+    ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type", Vary: "Origin" }
+    : {};
+}
+
+async function api(req: Request): Promise<Response> {
+  const origin = req.headers.get("origin");
+  const headers = { ...corsHeaders(origin), "Content-Type": "application/json" };
+  const reply = (status: number, data: unknown) => new Response(JSON.stringify(data), { status, headers });
+  if (!origin || !ORIGINS.has(origin)) return reply(403, { error: "not allowed" });
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
+  if (req.method !== "POST") return reply(405, { error: "use POST" });
+  const text = await req.text();
+  if (text.length > 4096) return reply(413, { error: "too big" });
+  let body: Record<string, unknown>;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return reply(400, { error: "bad request" });
+  }
+
+  switch (body.action) {
+    case "config":
+      return reply(200, { publicKey: (await getVapid()).publicKey });
+
+    case "save": {
+      const p = parseSave(body);
+      if (!p.ok) return reply(400, { error: p.error });
+      const s = p.value;
+      const existing = await sql`select auth from alerts.subscriptions where endpoint = ${s.endpoint}`;
+      if (existing.length && existing[0].auth !== s.auth) return reply(403, { error: "not allowed" });
+      if (!existing.length) {
+        const [{ n }] = await sql`select count(*)::int as n from alerts.subscriptions`;
+        if (n >= MAX_SUBS) return reply(429, { error: "sign-ups are full" });
+      }
+      await sql`
+        insert into alerts.subscriptions (endpoint, p256dh, auth, owner_id, categories, mine_only, quiet_start, quiet_end, tz)
+        values (${s.endpoint}, ${s.p256dh}, ${s.auth}, ${s.ownerId}, ${s.categories}, ${s.mineOnly}, ${s.quietStart}, ${s.quietEnd}, ${s.tz})
+        on conflict (endpoint) do update set
+          p256dh = excluded.p256dh, owner_id = excluded.owner_id, categories = excluded.categories, mine_only = excluded.mine_only,
+          quiet_start = excluded.quiet_start, quiet_end = excluded.quiet_end, tz = excluded.tz, updated_at = now(), failures = 0
+        where alerts.subscriptions.auth = excluded.auth`;
+      return reply(200, { saved: true });
+    }
+
+    case "get": {
+      const k = parseKey(body);
+      if (!k) return reply(400, { error: "bad request" });
+      const rows = await sql`
+        select owner_id, categories, mine_only, quiet_start, quiet_end, tz from alerts.subscriptions
+        where endpoint = ${k.endpoint} and auth = ${k.auth}`;
+      return reply(200, rows.length ? { saved: true, prefs: rows[0] } : { saved: false });
+    }
+
+    case "remove": {
+      const k = parseKey(body);
+      if (!k) return reply(400, { error: "bad request" });
+      await sql`delete from alerts.subscriptions where endpoint = ${k.endpoint} and auth = ${k.auth}`;
+      return reply(200, { removed: true });
+    }
+
+    case "test": {
+      const k = parseKey(body);
+      if (!k) return reply(400, { error: "bad request" });
+      const rows = await sql<Sub[]>`
+        update alerts.subscriptions set last_test_at = now()
+        where endpoint = ${k.endpoint} and auth = ${k.auth} and (last_test_at is null or last_test_at < now() - interval '1 minute')
+        returning endpoint, p256dh, auth`;
+      if (!rows.length) return reply(429, { error: "Not saved yet, or a test went out less than a minute ago." });
+      const r = await push(rows[0], { title: "Alerts are on", body: "This is a test from Plainfield Fantasy. League alerts will look like this.", url: "/alerts" }, "test");
+      if (r === "gone") await sql`delete from alerts.subscriptions where endpoint = ${k.endpoint}`;
+      return reply(r === "ok" ? 200 : 502, { sent: r === "ok" });
+    }
+
+    default:
+      return reply(400, { error: "unknown action" });
+  }
+}
+
+/* ---------- the every-minute check ---------- */
+
+type Meta = {
+  at: number;
+  season: string;
+  playoffStart: number;
+  playoffTeams: number;
+  hasMedian: boolean;
+  owners: Record<number, string>;
+  names: Record<string, string>;
+  rosters: RosterRec[];
+};
+type Players = { date: string; afterMorning: boolean; map: Record<string, Player> };
+type SiteStatus = { at: number; season: string | null; latestWeek: number | null };
+
+const etDate = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(d);
+const etMinutes = (d: Date) => {
+  const [h, m] = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "numeric", hourCycle: "h23" }).format(d).split(":").map(Number);
+  return (h % 24) * 60 + m;
+};
+
+async function loadState(): Promise<Record<string, unknown>> {
+  const rows = await sql`select key, value from alerts.state`;
+  return Object.fromEntries(rows.map((r) => [r.key, r.value]));
+}
+async function saveState(key: string, value: unknown) {
+  await sql`insert into alerts.state (key, value) values (${key}, ${sql.json(value as never)})
+    on conflict (key) do update set value = excluded.value, updated_at = now()`;
+}
+
+async function loadMeta(st: Record<string, unknown>, now: Date): Promise<Meta> {
+  const old = st.meta as Meta | undefined;
+  if (old && now.getTime() - old.at < 15 * 60 * 1000) return old;
+  // deno-lint-ignore no-explicit-any
+  const [league, users, rosters] = await Promise.all([
+    getJson<any>(`${SLEEPER}/v1/league/${LEAGUE_ID}`),
+    getJson<any[]>(`${SLEEPER}/v1/league/${LEAGUE_ID}/users`),
+    getJson<any[]>(`${SLEEPER}/v1/league/${LEAGUE_ID}/rosters`),
+  ]);
+  const meta: Meta = {
+    at: now.getTime(),
+    season: String(league.season),
+    playoffStart: league.settings?.playoff_week_start ?? 15,
+    playoffTeams: league.settings?.playoff_teams ?? 6,
+    hasMedian: league.settings?.league_average_match === 1,
+    owners: Object.fromEntries(rosters.filter((r) => r.owner_id).map((r) => [r.roster_id, String(r.owner_id)])),
+    names: Object.fromEntries(users.map((u) => [String(u.user_id), String(u.display_name ?? "A manager")])),
+    rosters: rosters.map((r) => ({ roster_id: r.roster_id, wins: r.settings?.wins ?? 0, losses: r.settings?.losses ?? 0, ties: r.settings?.ties ?? 0 })),
+  };
+  await saveState("meta", meta);
+  return meta;
+}
+
+async function loadPlayers(st: Record<string, unknown>, now: Date): Promise<Players> {
+  const old = st.players as Players | undefined;
+  const today = etDate(now);
+  const morningDone = etMinutes(now) >= 11 * 60 + 35; // after Sunday inactives for the early games
+  // Sleeper asks for the 5 MB player table at most about once a day: once after 11:35 Eastern (and once on first run).
+  if (old && (old.date === today ? old.afterMorning || !morningDone : !morningDone)) return old;
+  // deno-lint-ignore no-explicit-any
+  const raw = await getJson<Record<string, any>>(`${SLEEPER}/v1/players/nfl`);
+  const map: Record<string, Player> = {};
+  for (const [id, p] of Object.entries(raw)) {
+    if (!POSITIONS.has(p.position)) continue;
+    const n = p.full_name || `${p.first_name ?? ""} ${p.last_name ?? ""}`.trim() || id;
+    map[id] = { n, p: p.position, t: p.team ?? null, i: p.injury_status ?? null };
+  }
+  const fresh: Players = { date: today, afterMorning: morningDone, map };
+  await saveState("players", fresh);
+  return fresh;
+}
+
+async function loadSite(st: Record<string, unknown>, now: Date): Promise<SiteStatus> {
+  const old = st.site as SiteStatus | undefined;
+  if (old && now.getTime() - old.at < 10 * 60 * 1000) return old;
+  let site: SiteStatus = { at: now.getTime(), season: old?.season ?? null, latestWeek: old?.latestWeek ?? null };
+  try {
+    const s = await getJson<{ season: number; latestWeek: number }>(`${SITE}/status.json`);
+    if (Number.isInteger(s.latestWeek)) site = { at: now.getTime(), season: String(s.season), latestWeek: s.latestWeek };
+  } catch (e) {
+    console.error("status.json", String(e));
+  }
+  await saveState("site", site);
+  return site;
+}
+
+async function tick(): Promise<Record<string, unknown>> {
+  const now = new Date();
+  const st = await loadState();
+  // deno-lint-ignore no-explicit-any
+  const nfl = await getJson<any>(`${SLEEPER}/v1/state/nfl`);
+  const meta = await loadMeta(st, now);
+  const week: number = nfl.week ?? 0;
+  const leg: number = nfl.leg ?? week;
+  const legs = [leg, leg - 1].filter((x) => x > 0);
+  // deno-lint-ignore no-explicit-any
+  const [matchups, schedule, bracket, ...txs] = await Promise.all<any>([
+    week > 0 ? getJson(`${SLEEPER}/v1/league/${LEAGUE_ID}/matchups/${week}`) : [],
+    getJson(`${SLEEPER}/schedule/nfl/regular/${meta.season}`).catch(() => []),
+    week >= meta.playoffStart ? getJson(`${SLEEPER}/v1/league/${LEAGUE_ID}/winners_bracket`) : [],
+    ...legs.map((l) => getJson(`${SLEEPER}/v1/league/${LEAGUE_ID}/transactions/${l}`)),
+  ]);
+  const players = await loadPlayers(st, now);
+  const site = await loadSite(st, now);
+
+  const data: LeagueData = {
+    now,
+    season: meta.season,
+    week,
+    seasonType: String(nfl.season_type ?? ""),
+    playoffStart: meta.playoffStart,
+    playoffTeams: meta.playoffTeams,
+    hasMedian: meta.hasMedian,
+    owners: meta.owners,
+    names: meta.names,
+    rosters: meta.rosters,
+    matchups: matchups ?? [],
+    transactions: txs.flat(),
+    bracket: bracket ?? [],
+    schedule: (schedule ?? []).map((g: { week: number; date: string; home: string; away: string; status: string }) => ({ week: g.week, date: g.date, home: g.home, away: g.away, status: g.status })),
+    players: players.map,
+    playersFreshToday: players.date === etDate(now) && players.afterMorning,
+    siteLatestWeek: site.season === meta.season ? site.latestWeek : null,
+  };
+  const before: DetectState = { records: st.records as DetectState["records"], recapWeek: st.recapWeek as number | undefined };
+  const { events, state } = detect(data, before);
+
+  // First run: remember everything that is already true without sending it, so nobody gets a pile of old news.
+  const firstRun = !st.baseline;
+  let sent = 0;
+  let subs: Sub[] | null = null;
+  for (const ev of events) {
+    const fresh = await sql`insert into alerts.sent (key, title) values (${ev.key}, ${ev.title}) on conflict (key) do nothing returning key`;
+    if (!fresh.length || firstRun) continue;
+    subs ??= (await sql<Sub[]>`select id, endpoint, p256dh, auth, owner_id, categories, mine_only, quiet_start, quiet_end, tz from alerts.subscriptions`) as Sub[];
+    let n = 0;
+    const targets = subs.filter((s) => messageFor(ev, s) && !inQuiet(now, s.tz, s.quiet_start, s.quiet_end));
+    for (let i = 0; i < targets.length; i += 20) {
+      await Promise.all(
+        targets.slice(i, i + 20).map(async (s) => {
+          const r = await push(s, messageFor(ev, s)!, ev.key.slice(0, 64), ev);
+          if (r === "ok") {
+            n++;
+            await sql`update alerts.subscriptions set last_sent_at = now(), failures = 0 where id = ${s.id}`;
+          } else if (r === "gone") {
+            await sql`delete from alerts.subscriptions where id = ${s.id}`;
+          } else {
+            await sql`update alerts.subscriptions set failures = failures + 1 where id = ${s.id}`;
+            await sql`delete from alerts.subscriptions where id = ${s.id} and failures >= 20`;
+          }
+        }),
+      );
+    }
+    sent += n;
+    await sql`update alerts.sent set recipients = ${n} where key = ${ev.key}`;
+  }
+
+  if (state.records) await saveState("records", state.records);
+  if (state.recapWeek !== undefined) await saveState("recapWeek", state.recapWeek);
+  if (firstRun) await saveState("baseline", { at: now.toISOString(), skipped: events.length });
+  if (now.getUTCHours() === 9 && now.getUTCMinutes() === 7) await sql`delete from alerts.sent where created_at < now() - interval '200 days'`;
+  return { week, events: events.length, sent, firstRun };
+}
+
+Deno.serve(async (req) => {
+  const route = new URL(req.url).pathname.split("/").filter(Boolean).pop();
+  try {
+    if (route === "api") return await api(req);
+    if (route === "tick") {
+      const [cfg] = await sql`select value from alerts.config where key = 'cron_secret'`;
+      if (!cfg || !sameSecret(req.headers.get("x-alerts-cron") ?? "", cfg.value)) return new Response("not allowed", { status: 403 });
+      return Response.json(await tick());
+    }
+    return new Response("not found", { status: 404 });
+  } catch (e) {
+    console.error(route, String(e));
+    return new Response(JSON.stringify({ error: "server error" }), { status: 500, headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" } });
+  }
+});

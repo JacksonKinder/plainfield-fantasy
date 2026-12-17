@@ -73,6 +73,27 @@ About 40 new routes, all static and built from the same two data files. `lib/sit
 - Weekly projections refresh: scheduled Claude task `plainfield-weekly-projections` (Wednesdays about 8 AM local, runs only while the Claude app is open) refreshes `data/sdb-week.json` and `data/muffed.json`, validates with `scripts/check-projections.mjs`, builds, and commits on a local branch. It never pushes; the owner approves the push. GitHub Actions cannot do this because the data comes from Claude connectors.
 - Last build: 1,562 static pages, 0 broken internal links.
 
+## Alerts, step 1 (December 17, 2026, uncommitted)
+- Pick your team, no password: `components/useMyTeam.ts` saves a Sleeper owner id in `localStorage` (`pf_my_team`). It is a preference, not a login; the id is checked to be digits only before it reaches any CSS.
+- `MyTeamChip` (header), `MyTeamStyle` (amber highlight on every `a[href="/teams/<id>"]`; add `data-plain` to a link to opt out), `/me` (`MyTeamView`), `/whats-new` (`WhatsNewFeed`). Data comes from `lib/feed.ts` at build time (`buildFeed`, `teamCards`), so it is only as fresh as the last data refresh.
+- Links and glossary terms: `lib/meta/myteam.ts`.
+- Research on live data, delivery and hosting for the next steps: `LIVE-DATA-RESEARCH.md`. Step 2 (push for league events) and step 3 (live player alerts) wait on the owner's decisions listed there.
+- Build note: a second `next build` while another `next dev` runs in this folder clobbers `.next`; this step was built in a copy of the folder.
+
+## Alerts, step 2 (December 17, 2026; Supabase side live, site changes uncommitted)
+- Web push for league events through one Supabase edge function, `supabase/functions/alerts` (deploy with JWT verification off; it does its own checks).
+  - `POST .../alerts/api` (website): `config` (public push key), `save`, `get`, `remove`, `test`. Accepts only the site's origins and real push services (FCM, Apple, Mozilla, Windows). Changing or removing a sign-up needs its browser's auth secret. Cap of 300 sign-ups.
+  - `POST .../alerts/tick` (pg_cron, every minute, `supabase/cron.sql`): reads Sleeper and `status.json`, finds events, sends. Checks a random `x-alerts-cron` secret generated inside the database.
+- Pure logic and copy: `supabase/functions/alerts/logic.ts`. Tests: `node --test tests/alerts.test.ts` (11 tests, Node 22+ for type stripping).
+- Database: private `alerts` schema (not exposed through the Supabase API) in `supabase/migrations/20261217000000_alerts.sql`. The web push keys are created by the function on first use and stored in `alerts.config`; nobody types or sees them.
+- Events: trades and waiver claims, matchup finals (all NFL games of the week complete per Sleeper's schedule), close games late (every starter's game started, one still going, within 10), lineup reminders (11:40 am Eastern on game days: empty spot, bye, or starter Out, Doubtful, IR, PUP or suspended), playoff clinch or elimination (conservative, ties count against), champion, records (seeded through 2026 week 14), recap ready (`status.json` latest week went up).
+- First run sends nothing: it marks everything already true as sent, so nobody gets old news.
+- Site: `/alerts` (`components/AlertsPanel.tsx`), `public/sw.js`, `app/status.json`. `proxy.ts` leaves `sw.js` and `status.json` outside the password gate. `lib/alerts-client.ts` holds the function URL; empty means the page says alerts are not on yet.
+- Live: Supabase project `plainfield-alerts` (ref `ejhsivpivizilkipexfq`, us-east-1, free plan, created 2026-12-17). Migration applied, function `alerts` version 2 deployed, pg_cron job 1 runs every minute. First run marked 9 existing waiver claims as sent; `recapWeek` set to 14 so the week 14 recap is not announced late.
+- Checked live: origin checks (403 without the site origin), CORS preflight, save, get, a hijack attempt with the wrong auth (403), a non-push-service endpoint (400), the test push (Google answered 410 for a fake device, so encryption and signing work under Deno), the one-a-minute test limit (429), remove, and two ticks (200). Not yet checked: a push reaching a real phone, and any event firing live.
+- Each season: update `LEAGUE_ID` in the function and reseed records if wanted.
+- Free plan projects pause after a week of low activity; the per-minute database queries should count as activity, unconfirmed. Supabase emails the owner a week before pausing.
+
 ## Conventions to keep
 - Every page has an "In plain English" blurb (`<Plain>`) and every stat is in the glossary. Keep copy plain, sentence case, no em dashes.
 - Recaps and awards are template-written from real numbers. Do not invent numbers.

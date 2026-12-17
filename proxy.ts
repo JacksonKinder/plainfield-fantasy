@@ -3,6 +3,8 @@ import { gateToken } from "./lib/gate";
 
 // Optional league password. Set SITE_PASSWORD in the host's environment to turn it on.
 // With no SITE_PASSWORD the site is open.
+// The alerts service worker (sw.js) and status.json stay public: browsers fetch the worker in the background, and
+// the alerts sender reads status.json. Neither holds private data.
 export function proxy(req: NextRequest) {
   const pw = process.env.SITE_PASSWORD;
   if (!pw) return NextResponse.next();
@@ -16,5 +18,5 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon|apple-icon).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon|apple-icon|sw.js|status.json).*)"],
 };

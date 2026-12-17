@@ -10,6 +10,7 @@ import * as market from "./market";
 import * as matchup from "./matchup";
 import * as models from "./models";
 import * as museum from "./museum";
+import * as myteam from "./myteam";
 import * as party from "./party";
 import * as projections from "./projections";
 import * as stadium from "./stadium";
@@ -17,12 +18,12 @@ import * as stock from "./stock";
 import * as value from "./value";
 
 type MetaLink = { group: string; label: string; href: string; blurb: string };
-const sources: { links: MetaLink[]; terms: [string, string][] }[] = [party, fight, stadium, museum, gazette, value, market, formula, gamelab, matchup, churn, models, stock, projections, install];
+const sources: { links: MetaLink[]; terms: [string, string][] }[] = [party, fight, stadium, museum, gazette, value, market, formula, gamelab, matchup, churn, models, stock, projections, install, myteam];
 
 // Party modes and immersive places get their own menu group; the new analytics get another.
 const PARTY = new Set(["/tournament", "/fight-night", "/stadium", "/museum", "/gazette"]);
 // Links that keep the group their own meta file declares (the rest are sorted into the two groups below).
-const OWN_GROUP = new Set(["/install", "/projections"]);
+const OWN_GROUP = new Set(["/install", "/projections", "/me", "/whats-new", "/alerts"]);
 export const PARTY_GROUP = "Party and places";
 export const ADVANCED_GROUP = "Advanced analytics";
 export const THIS_WEEK_GROUP = "This week and app";

@@ -7,6 +7,8 @@ import { getModel } from "@/lib/league";
 import { siteGroups } from "@/lib/sitemap";
 import { CommandPalette } from "@/components/CommandPalette";
 import { MoreMenu } from "@/components/MoreMenu";
+import { MyTeamChip } from "@/components/MyTeamChip";
+import { MyTeamStyle } from "@/components/MyTeamStyle";
 import { NavLinks } from "@/components/NavLinks";
 
 export const metadata: Metadata = {
@@ -32,6 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
+        <MyTeamStyle />
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[70] focus:rounded focus:bg-bulb focus:px-3 focus:py-2 focus:text-turf">
           Skip to content
         </a>
@@ -42,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </Link>
             <NavLinks links={nav} />
             <div className="order-2 ml-auto flex items-center gap-2 sm:order-3">
+              <MyTeamChip teams={Object.values(m.managers).filter((x) => x.active).map((x) => ({ id: x.id, name: x.name }))} />
               <MoreMenu groups={groups} />
               <CommandPalette />
             </div>
