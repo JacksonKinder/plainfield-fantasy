@@ -67,7 +67,9 @@ About 40 new routes, all static and built from the same two data files. `lib/sit
 - Charts: every chart in `components/charts.tsx` has a "Show data" table (`ChartTable`).
 - Transactions: `/transactions/[year]` is an overview (counts, week links, every trade); details live on `/transactions/[year]/[week]`. Season pages went from about 605 KB to 55 KB.
 - Fixes: `/api/unlock` resolved `next=/\evil.com` to another site (open redirect); now it keeps only same-origin paths. `a { ... }` in `globals.css` was unlayered and beat every `text-bulb underline` link; it now sits in `@layer base`.
-- Last build: 1,559 static pages, 0 broken internal links.
+- `/projections`: SmartDraftBoard week 15 PPR projections (QB/RB/WR/TE) saved in `data/sdb-week.json` (as of 2026-12-17), with each player's Plainfield owner matched by name to the Muffed roster snapshot. Static: refresh by pulling SmartDraftBoard `rankings` again. Its K/DEF streaming picks were unavailable for week 15.
+- A league banner exists in Canva (design DAHeAlyql6E) but is not on the site yet.
+- Last build: 1,560 static pages, 0 broken internal links.
 
 ## Conventions to keep
 - Every page has an "In plain English" blurb (`<Plain>`) and every stat is in the glossary. Keep copy plain, sentence case, no em dashes.
