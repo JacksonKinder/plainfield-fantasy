@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { getModel, manager } from "@/lib/league";
-import { when } from "@/lib/format";
-import { Chip, NameLink, Plain, PageTitle, YearTabs } from "@/components/ui";
+import { Plain, PageTitle, Section, YearTabs } from "@/components/ui";
+import { MoveList, movesByWeek } from "@/components/MoveList";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -20,6 +21,7 @@ export default async function Transactions({ params }: { params: Promise<{ year:
   const byManager = new Map<string, number>();
   for (const mv of moves) for (const t of mv.teams) byManager.set(t.ownerId, (byManager.get(t.ownerId) ?? 0) + 1);
   const busiest = [...byManager.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const weeks = movesByWeek(moves);
 
   return (
     <>
@@ -29,7 +31,8 @@ export default async function Transactions({ params }: { params: Promise<{ year:
         <p>
           A <strong>trade</strong> swaps players (or draft picks) between two teams. A <strong>waiver</strong> claim is a bid for a free player
           that gets processed in priority order. A <strong>free agent</strong> add is grabbing a free player on the spot. Failed claims are not
-          shown.
+          shown. Trades are listed in full below. Waiver claims and free-agent adds are split by week to keep pages
+          quick: pick a week to see every move in it.
         </p>
       </Plain>
 
@@ -57,30 +60,24 @@ export default async function Transactions({ params }: { params: Promise<{ year:
         </p>
       )}
 
-      <ul className="mt-6 divide-y divide-chalk/10 rounded-md border border-chalk/10 bg-pitch/60">
-        {moves.map((mv, i) => (
-          <li key={i} className="px-4 py-3 text-[0.95rem]">
-            <p className="flex flex-wrap items-center gap-2">
-              <span className={`rounded px-2 py-0.5 text-xs font-bold ${mv.kind === "trade" ? "bg-bulb text-turf" : "bg-chalk/10"}`}>{mv.kind}</span>
-              <span className="text-fog">
-                {when(mv.when)} · week {mv.week}
-              </span>
-            </p>
-            <div className={`mt-2 grid gap-3 ${mv.teams.length > 1 ? "sm:grid-cols-2" : ""}`}>
-              {mv.teams.map((t) => (
-                <div key={t.rosterId}>
-                  <p className="font-semibold">
-                    <NameLink id={t.ownerId} />
-                  </p>
-                  {t.gets.length > 0 && <p className="text-win">+ {t.gets.join(", ")}</p>}
-                  {t.gives.length > 0 && <p className="text-loss">− {t.gives.join(", ")}</p>}
-                </div>
-              ))}
-            </div>
-          </li>
-        ))}
-        {!moves.length && <li className="px-4 py-6 text-fog">No moves recorded for this season.</li>}
-      </ul>
+      <Section title="Week by week">
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+          {weeks.map(([w, list]) => (
+            <li key={w}>
+              <Link href={`/transactions/${year}/${w}`} className="block rounded-md border border-chalk/10 bg-pitch p-3 hover:border-bulb/60">
+                <span className="text-sm text-fog">Week {w}</span>
+                <span className="display num block text-2xl">{list.length}</span>
+                <span className="text-xs text-fog">{list.some((x) => x.kind === "trade") ? "includes a trade" : "moves"}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {!moves.length && <p className="mt-4 text-fog">No moves recorded for this season.</p>}
+      </Section>
+
+      <Section title="Every trade">
+        <MoveList moves={moves.filter((x) => x.kind === "trade")} empty="No trades this season." />
+      </Section>
     </>
   );
 }

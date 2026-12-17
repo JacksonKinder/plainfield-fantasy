@@ -6,6 +6,7 @@ import { Chip, Plain, PageTitle, Scroll, Section } from "@/components/ui";
 import { hasNfl, rosterUsage } from "@/lib/nfl";
 import { badgesFor } from "@/lib/stories";
 import { UsageTable } from "@/components/usage";
+import { muffedCitation, muffedMeta, muffedNotes } from "@/lib/muffed";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -38,6 +39,7 @@ export default async function ManagerPage({ params }: { params: Promise<{ id: st
   const badges = badgesFor(id);
   const usage = me.active && hasNfl() ? rosterUsage(id) : [];
   const names = [...new Set(rows.map((r) => r.t.teamName))];
+  const notes = me.active ? muffedNotes(id) : [];
 
   return (
     <>
@@ -90,6 +92,32 @@ export default async function ManagerPage({ params }: { params: Promise<{ id: st
               cool off, so they are sell-high. Grey players may heat up. <strong>Targets</strong> and <strong>carries</strong> are per game over
               the last four weeks, and <strong>snaps</strong> is the share of offensive plays he is on the field for. Kickers and defenses are not
               shown. See the Regression radar page for how it works.
+            </p>
+          </Plain>
+        </Section>
+      )}
+
+      {notes.length > 0 && (
+        <Section title="Player notes, verified">
+          <ul className="divide-y divide-chalk/10 rounded-md border border-chalk/10 bg-pitch/60">
+            {notes.map((p) => (
+              <li key={p.name} className="px-4 py-2.5">
+                <p className="font-semibold">
+                  {p.name} <span className="text-sm font-normal text-fog">{p.pos} · {p.team}</span>
+                </p>
+                <p className={p.note ? "text-[0.95rem]" : "text-sm text-fog"}>{p.note ?? "No verified figure on file yet (often a rookie)."}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-fog">
+            {muffedCitation(notes)} <a className="underline" href={muffedMeta.sourceUrl}>muffed.ai</a>
+          </p>
+          <Plain>
+            <p>
+              One checked fact for each player on {me.name}&apos;s {muffedMeta.season} roster, as of {muffedMeta.asOf}. Muffed picks the stat and
+              checks it against NFL play-by-play data; the sentences are quoted word for word. Most figures are from the 2025 NFL season, so they
+              show who a player was coming in, not how this season is going. Muffed scores fantasy points in half PPR, while this league is full
+              PPR.
             </p>
           </Plain>
         </Section>

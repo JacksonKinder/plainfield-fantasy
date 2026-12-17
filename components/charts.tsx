@@ -1,5 +1,43 @@
 // Small dependency-free SVG charts. They render on the server, so they cost nothing at runtime.
 import type { ReactNode } from "react";
+import { f1, pct } from "@/lib/format";
+
+/** The numbers behind a chart as a real table, folded under "Show data" so screen readers and curious readers can get at them. */
+export function ChartTable({ caption, columns, rows }: { caption: string; columns: string[]; rows: (string | number)[][] }) {
+  return (
+    <details className="mt-2 text-sm text-fog">
+      <summary className="cursor-pointer select-none">Show data</summary>
+      <div className="mt-2 max-h-96 overflow-auto rounded-md border border-chalk/10 bg-pitch/60">
+        <table className="tbl">
+          <caption className="sr-only">{caption}</caption>
+          <thead>
+            <tr>
+              {columns.map((c, i) => (
+                <th key={c} scope="col" className={i ? "r" : undefined}>
+                  {c}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([head, ...cells], i) => (
+              <tr key={i}>
+                <th scope="row" className="text-left font-normal">
+                  {head}
+                </th>
+                {cells.map((v, j) => (
+                  <td key={j} className="r num">
+                    {v}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  );
+}
 
 export type Series = { id: string; label: string; color: string; values: (number | null)[] };
 
@@ -79,6 +117,11 @@ export function LineChart({
         })}
       </svg>
       <Legend items={series.map((s) => ({ label: s.label, color: s.color }))} />
+      <ChartTable
+        caption={ariaLabel}
+        columns={["", ...series.map((s) => s.label)]}
+        rows={labels.map((l, i) => [l, ...series.map((s) => (s.values[i] == null ? "none" : f1(s.values[i]!)))])}
+      />
     </div>
   );
 }
@@ -102,6 +145,7 @@ export function Scatter({
   const X = (v: number) => pad.l + ((v - x0) * (W - pad.l - pad.r)) / (x1 - x0 || 1);
   const Y = (v: number) => pad.t + ((y1 - v) * (H - pad.t - pad.b)) / (y1 - y0 || 1);
   return (
+    <div>
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} className="w-full">
       <rect x={pad.l} y={pad.t} width={W - pad.l - pad.r} height={H - pad.t - pad.b} fill="none" stroke="rgb(236 232 218 / 0.12)" />
       <line x1={X((x0 + x1) / 2)} x2={X((x0 + x1) / 2)} y1={pad.t} y2={H - pad.b} stroke="rgb(236 232 218 / 0.1)" strokeDasharray="4 4" />
@@ -123,6 +167,8 @@ export function Scatter({
         {yLabel}
       </text>
     </svg>
+    <ChartTable caption={ariaLabel} columns={["", xLabel, yLabel]} rows={points.map((p) => [p.label, p.x.toFixed(0), p.y.toFixed(0)])} />
+    </div>
   );
 }
 
@@ -135,6 +181,7 @@ export function Radar({ axes, values, color, size = 180, label }: { axes: string
   };
   const ring = (v: number) => axes.map((_, i) => pt(i, v).join(",")).join(" ");
   return (
+    <div>
     <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} className="w-full">
       {[0.5, 1].map((v) => (
         <polygon key={v} points={ring(v)} fill="none" stroke="rgb(236 232 218 / 0.15)" />
@@ -149,5 +196,7 @@ export function Radar({ axes, values, color, size = 180, label }: { axes: string
       })}
       <polygon points={values.map((v, i) => pt(i, Math.max(0.05, v)).join(",")).join(" ")} fill={color} fillOpacity="0.35" stroke={color} strokeWidth="2" />
     </svg>
+    <ChartTable caption={label} columns={["", "Share of league best"]} rows={axes.map((a, i) => [a, pct(values[i])])} />
+    </div>
   );
 }

@@ -49,7 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </header>
         <main id="main" className="mx-auto max-w-6xl px-4 pb-24">{children}</main>
         <footer className="mx-auto max-w-6xl px-4 pb-10 text-sm text-fog">
-          League data from Sleeper, NFL data from nflverse, ADP from Fantasy Football Calculator. League data last refreshed{" "}
+          League data from Sleeper, NFL data from nflverse, ADP from Fantasy Football Calculator, verified player notes from Muffed (muffed.ai). League data last refreshed{" "}
           {new Date(m.generatedAt).toLocaleString("en-US", { timeZone: "America/New_York" })}.{" "}
           <a className="underline" href="/calendar.ics">Calendar</a> · <a className="underline" href="/exports">Downloads</a>
         </footer>
