@@ -12,7 +12,7 @@ export default function Tournament() {
   const byKey = new Map(list.map((e) => [e.key, e]));
   const top = list[0];
   const era = inflation();
-  const years = [...new Set(list.map((e) => e.year))];
+  const years = [...new Set(list.map((e) => e.year))].sort((a, b) => a - b);
   const favorite = byKey.get(odds.rows[0].key)!;
   return (
     <>
