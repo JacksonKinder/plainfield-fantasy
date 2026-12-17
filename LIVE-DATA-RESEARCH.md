@@ -45,3 +45,24 @@ My recommendation for step 2: use **Supabase** for the sign-up table and a per-m
 ## 5. Decisions I need from you
 1. Approve Supabase as the database and sender for step 2, or name another.
 2. Decide whether step 3 stays on Sleeper only (no play-by-play, free) or adds a paid feed. If paid, who asks MySportsFeeds about personal-use live pricing.
+
+## 6. Paid feed pricing check (December 17, 2026)
+
+Goal: name the play ("62-yard touchdown") for a player on someone's roster, within a minute or so. Prices are from each vendor's public pages today.
+
+| Feed | Public price | Live in-game data? | Verdict |
+|---|---|---|---|
+| MySportsFeeds | Personal use from $5 a month (CAD), commercial from $39 a month (CAD). Both are for core feeds at the **Non-Live** level. Play-by-play is the separate DETAILS add-on. | Yes, but at a higher access level whose price is **not published**. Its FAQ says live games change every few seconds, and a subscription can have a request-frequency limit (for example every 5 minutes). Data is entered by staff and subscribers, not a league feed. | The only plausible low-cost route. Needs a quote. |
+| SportsDataIO Discovery Lab (hobby tier) | NFL Fantasy $599 a season, Fantasy + Odds $899 a season, access until 2/15/2027. | **No.** Player stats and scores arrive at 6 am ET the next day. 100 calls a day on the $599 plan, 1,000 on the $899 plan. "Live" is a separate upgrade with no public price. | Not live. Do not buy. |
+| SportsDataIO commercial | Quote only. Licences are for commercial products. | Yes, live play-by-play. | Not for a private league site. |
+| Sportradar | Quote only (30-day trial). | Yes, 3-second cache. | Enterprise. Skip. |
+| Lineup Experts API | NFL $39 a month or $229 a season. Fantasy league add-on $19 a league. | **No.** Its docs list player stats within 15 minutes of game completion. | Not live. Skip. |
+| Sleeper (already in use) | Free, non-commercial. | Running point totals per player, so "Name just scored 6.2 more points" works. No play names. | Baseline for step 3. |
+
+### What this means
+- No public price exists for live NFL play-by-play at hobby level. The two cheap listed options (Lineup Experts, Discovery Lab) are not live.
+- A realistic ceiling for a hobby live feed is unknown until MySportsFeeds quotes it. SportsDataIO's self-serve tier shows $599 to $899 a season for data that is a day late.
+- Step 3 without a paid feed: alert on points from Sleeper's player points ("Name scored 6.2 more points, 18.4 total") for players on a person's team, plus Sleeper's injury status changes. It cannot say what the play was, so it cannot flag a long touchdown by distance. A points jump of 10 or more in one update is a usable stand-in for "big play".
+
+### Next move
+Ask MySportsFeeds for a personal-use quote for NFL with DETAILS (play-by-play) at live or near-real-time access, for one private 12-team league site with no ads or subscriptions. A draft message is for the owner to send.

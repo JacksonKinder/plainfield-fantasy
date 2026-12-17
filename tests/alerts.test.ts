@@ -101,6 +101,7 @@ function base(over: Partial<LeagueData> = {}): LeagueData {
     },
     playersFreshToday: false,
     siteLatestWeek: null,
+    rosterPlayers: {},
     ...over,
   };
 }
@@ -231,4 +232,77 @@ test("real league data: 2026 week 14 reads as a sensible final", () => {
   const f = detect(d, {}).events.find((e) => e.category === "finals")!;
   assert.equal(Object.keys(f.perOwner!).length, 12);
   assert.match(f.perOwner!["869661286601011200"].body, /^You lost to joeyguiliano, 127\.1 to 154\.8\./);
+});
+
+/* ---------- step 3: points, big plays, injuries ---------- */
+
+const pm = (roster_id: number, matchup_id: number, points: number, starters: string[], pp: Record<string, number>): Matchup => ({ roster_id, matchup_id, points, starters, players_points: pp });
+const live = [g("CHI", "BUF", "in_game"), g("KC", "DAL", "in_game")];
+const tick1 = () => base({ matchups: [pm(1, 1, 10, ["p1", "p3"], { p1: 6, p3: 4 }), pm(2, 1, 8, ["p2", "p4"], { p2: 8, p4: 0 })], schedule: live });
+
+test("points: the first run of a week takes a baseline and says nothing", () => {
+  const { events, state } = detect(tick1(), {});
+  assert.ok(!events.some((e) => e.category === "points" || e.category === "bigplay"));
+  assert.deepEqual(state.pts!.byRoster[1], { p1: 6, p3: 4 });
+});
+
+test("points: a scoring update goes to the owner only, with the matchup score", () => {
+  const { state } = detect(tick1(), {});
+  const d2 = base({ matchups: [pm(1, 1, 11.5, ["p1", "p3"], { p1: 7.5, p3: 4 }), pm(2, 1, 8, ["p2", "p4"], { p2: 8, p4: 0 })], schedule: live });
+  const ev = detect(d2, state).events.filter((e) => e.category === "points");
+  assert.equal(ev.length, 1);
+  assert.equal(ev[0].audience, "owners");
+  assert.deepEqual(ev[0].owners, ["a"]);
+  assert.equal(ev[0].body, "Pat One +1.5 (7.5). You lead Bo, 11.5 to 8.0.");
+  assert.equal(ev[0].key, "pts:2026:15:1:11.50");
+  // Nothing changed, nothing sent.
+  assert.equal(detect(d2, detect(d2, state).state).events.filter((e) => e.category === "points").length, 0);
+});
+
+test("big play: 12 or more in one update reaches the league, and the owner is not told twice", () => {
+  const { state } = detect(tick1(), {});
+  const d2 = base({ matchups: [pm(1, 1, 24, ["p1", "p3"], { p1: 20, p3: 4 }), pm(2, 1, 8, ["p2", "p4"], { p2: 8, p4: 0 })], schedule: live });
+  const evs = detect(d2, state).events;
+  const big = evs.find((e) => e.category === "bigplay")!;
+  assert.equal(big.body, "Pat One (RB) on Ann's team just added 14.0 points, 20.0 so far.");
+  assert.equal(big.perOwner!.a.title, "Big play on your team");
+  // Someone else with big plays on gets it. The owner with both types only gets the points update.
+  assert.ok(messageFor(big, { owner_id: "c", categories: ["bigplay"], mine_only: false }));
+  assert.equal(messageFor(big, { owner_id: "a", categories: ["bigplay", "points"], mine_only: false }), null);
+  assert.ok(messageFor(big, { owner_id: "a", categories: ["bigplay"], mine_only: false }));
+  assert.equal(messageFor(big, { owner_id: "c", categories: ["bigplay"], mine_only: true }), null);
+  // Under 12 is not a big play.
+  const small = base({ matchups: [pm(1, 1, 20, ["p1", "p3"], { p1: 15.9, p3: 4 }), pm(2, 1, 8, ["p2", "p4"], { p2: 8, p4: 0 })], schedule: live });
+  assert.ok(!detect(small, state).events.some((e) => e.category === "bigplay"));
+});
+
+test("points: bench players, a new week and finished weeks stay quiet", () => {
+  const { state } = detect(tick1(), {});
+  // p4 is on the bench in the new data; its points moving does not count, and a lineup change is not a score.
+  const bench = base({ matchups: [pm(1, 1, 10, ["p1", "p3"], { p1: 6, p3: 4, p4: 30 }), pm(2, 1, 8, ["p2"], { p2: 8, p4: 0 })], schedule: live });
+  assert.equal(detect(bench, state).events.filter((e) => e.category === "points").length, 0);
+  // A later week starts from a fresh baseline.
+  const wk16 = base({ week: 16, matchups: [pm(1, 1, 5, ["p1"], { p1: 5 }), pm(2, 1, 0, ["p2"], { p2: 0 })], schedule: [g("CHI", "BUF", "in_game", "2026-12-27", 16)] });
+  assert.equal(detect(wk16, state).events.filter((e) => e.category === "points").length, 0);
+  // Every NFL game over: corrections are silent.
+  const done = base({ matchups: [pm(1, 1, 9, ["p1", "p3"], { p1: 5, p3: 4 }), pm(2, 1, 8, ["p2", "p4"], { p2: 8, p4: 0 })], schedule: [g("CHI", "BUF", "complete"), g("KC", "DAL", "complete")] });
+  assert.equal(detect(done, state).events.filter((e) => e.category === "points").length, 0);
+});
+
+test("injury: only a change on a rostered player, only to its owner, never on the first look", () => {
+  const rp = { 1: ["p1", "p2"], 2: ["p3"] };
+  const first = detect(base({ rosterPlayers: rp }), {});
+  assert.ok(!first.events.some((e) => e.category === "injury"));
+  assert.deepEqual(first.state.injury, { p1: "", p2: "Out", p3: "" });
+  const players = { ...base().players, p1: { n: "Pat One", p: "RB", t: "CHI", i: "Questionable" }, p2: { n: "Sam Two", p: "WR", t: "BUF", i: null } };
+  const ev = detect(base({ rosterPlayers: rp, players }), first.state).events.filter((e) => e.category === "injury");
+  assert.deepEqual(ev.map((e) => e.body), ["Pat One (RB) is now listed questionable.", "Sam Two (WR) is off the injury report."]);
+  assert.ok(ev.every((e) => e.audience === "owners" && e.owners[0] === "a"));
+  // Same data again: no repeat.
+  assert.equal(detect(base({ rosterPlayers: rp, players }), detect(base({ rosterPlayers: rp, players }), first.state).state).events.filter((e) => e.category === "injury").length, 0);
+});
+
+test("the new categories are accepted by save", () => {
+  const p = parseSave({ ...okSave, categories: ["points", "bigplay", "injury"] });
+  assert.ok(p.ok);
 });

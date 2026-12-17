@@ -18,6 +18,12 @@ export default function Alerts() {
           your team, you also get your own result and a reminder when your lineup has an empty spot or a starter who is out.
         </p>
         <p>
+          Two more types use Sleeper&apos;s live points. <strong>Big plays</strong> tells you when a starter on any team adds 12 or more points
+          in one update, which is usually a long touchdown. <strong>Points scored by your players</strong> sends your starters&apos; new points
+          about once a minute while games are on, so it is off until you switch it on. Sleeper gives points, not plays, so these alerts say how
+          many points were added, not what happened. <strong>Injury updates</strong> are checked once a day.
+        </p>
+        <p>
           The site checks Sleeper about once a minute, so alerts arrive within a minute or two. Alerts are set per device: turn them on on
           each phone or computer you want them on. On an iPhone, the site has to be added to your Home Screen first.
         </p>

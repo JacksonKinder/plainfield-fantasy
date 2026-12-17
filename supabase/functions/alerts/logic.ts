@@ -1,7 +1,7 @@
 // Pure logic for league alerts: input checks, quiet hours, who gets what, and event detection from Sleeper data.
 // No network, database or Deno APIs here, so the same file runs in the edge function and under `node --test`.
 
-export const CATEGORIES = ["finals", "close", "moves", "lineup", "playoffs", "champion", "records", "recap"] as const;
+export const CATEGORIES = ["finals", "close", "moves", "lineup", "playoffs", "champion", "records", "recap", "points", "bigplay", "injury"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export type AlertEvent = {
@@ -15,6 +15,7 @@ export type AlertEvent = {
   perOwner?: Record<string, { title: string; body: string }>;
   urgency?: "normal" | "high";
   ttl?: number; // seconds the push service may hold it
+  coveredBy?: Category; // the owner skips this one if they already get this category (a big play is also in their points update)
 };
 
 export type Sub = {
@@ -127,13 +128,14 @@ export function messageFor(ev: AlertEvent, sub: Pick<Sub, "owner_id" | "categori
   const mine = sub.owner_id !== null && ev.owners.includes(sub.owner_id);
   if (ev.audience === "owners" && !mine) return null;
   if (sub.mine_only && !mine) return null;
+  if (ev.coveredBy && mine && sub.categories.includes(ev.coveredBy)) return null;
   const own = mine ? ev.perOwner?.[sub.owner_id as string] : undefined;
   return { title: own?.title ?? ev.title, body: own?.body ?? ev.body, url: ev.url };
 }
 
 /* ---------- event detection ---------- */
 
-export type Matchup = { roster_id: number; matchup_id: number | null; points: number; starters?: string[] };
+export type Matchup = { roster_id: number; matchup_id: number | null; points: number; starters?: string[]; players_points?: Record<string, number> };
 export type Tx = {
   transaction_id: string;
   type: string;
@@ -161,6 +163,7 @@ export type LeagueData = {
   owners: Record<number, string>; // roster id -> owner id
   names: Record<string, string>; // owner id -> display name
   rosters: RosterRec[];
+  rosterPlayers: Record<number, string[]>; // roster id -> every player on it
   matchups: Matchup[]; // current week
   transactions: Tx[]; // current and previous leg
   bracket: BracketGame[];
@@ -170,7 +173,18 @@ export type LeagueData = {
   siteLatestWeek: number | null; // newest week the website has built pages for
 };
 
-export type DetectState = { records?: Records; recapWeek?: number };
+/** What the last run saw, so the next run can tell what changed. */
+export type DetectState = {
+  records?: Records;
+  recapWeek?: number;
+  pts?: { season: string; week: number; byRoster: Record<number, Record<string, number>> }; // each starter's points so far
+  injury?: Record<string, string>; // player id -> injury status ("" when healthy), for players on a roster
+};
+
+/** One update that adds this many points to one starter is a big play (a long touchdown is about 12 or more). */
+export const BIG_PLAY = 12;
+const signed = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(1)}`;
+const injuryLabel = (s: string) => ({ Out: "out", Doubtful: "doubtful", Questionable: "questionable", IR: "on IR", PUP: "on PUP", Sus: "suspended" } as Record<string, string>)[s] ?? s.toLowerCase();
 
 const f1 = (n: number) => n.toFixed(1);
 const etDate = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(d); // YYYY-MM-DD
@@ -309,6 +323,92 @@ export function detect(d: LeagueData, st: DetectState): { events: AlertEvent[]; 
         ttl: 3 * 3600,
       });
     }
+  }
+
+  // Points scored by starters, and big plays. Compared with the last run, so the first run of a week only takes a baseline.
+  if (inSeason && d.matchups.some((m) => m.starters?.length)) {
+    const prev = st.pts && st.pts.season === y && st.pts.week === d.week ? st.pts.byRoster : null;
+    const cur: Record<number, Record<string, number>> = {};
+    for (const m of d.matchups) {
+      if (m.matchup_id === null || m.matchup_id === undefined || !m.starters) continue;
+      const mine: Record<string, number> = {};
+      for (const pid of m.starters) if (pid && pid !== "0") mine[pid] = m.players_points?.[pid] ?? 0;
+      cur[m.roster_id] = mine;
+    }
+    next.pts = { season: y, week: d.week, byRoster: cur };
+    // Once every NFL game is over, later changes are stat corrections, so they stay quiet.
+    if (prev && !weekDone) {
+      for (const m of d.matchups) {
+        const before = prev[m.roster_id];
+        const owner = d.owners[m.roster_id];
+        if (!before || !owner || !cur[m.roster_id]) continue;
+        const changes = Object.entries(cur[m.roster_id])
+          .filter(([pid, v]) => pid in before && Math.abs(v - before[pid]) >= 0.05)
+          .map(([pid, v]) => ({ pid, delta: v - before[pid], total: v }))
+          .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+        if (!changes.length) continue;
+        const them = d.matchups.find((x) => x.roster_id !== m.roster_id && x.matchup_id === m.matchup_id);
+        const shown = changes.slice(0, 4).map((c) => `${pname(c.pid)} ${signed(c.delta)} (${c.total.toFixed(1)})`);
+        const more = changes.length > 4 ? ` and ${changes.length - 4} more` : "";
+        const score = them ? (m.points === them.points ? ` Tied with ${name(them.roster_id)}, ${f1(m.points)} each.` : ` You ${m.points > them.points ? "lead" : "trail"} ${name(them.roster_id)}, ${f1(m.points)} to ${f1(them.points)}.`) : "";
+        out.push({
+          key: `pts:${y}:${d.week}:${m.roster_id}:${m.points.toFixed(2)}`,
+          category: "points",
+          audience: "owners",
+          owners: [owner],
+          title: "Your players scored",
+          body: `${shown.join(", ")}${more}.${score}`,
+          url: "/live",
+          ttl: 600,
+        });
+        for (const c of changes.filter((x) => x.delta >= BIG_PLAY)) {
+          const p = d.players[c.pid];
+          const what = `${pname(c.pid)}${p ? ` (${p.p})` : ""} just added ${f1(c.delta)} points, ${f1(c.total)} so far.`;
+          out.push({
+            key: `big:${y}:${d.week}:${c.pid}:${c.total.toFixed(2)}`,
+            category: "bigplay",
+            audience: "league",
+            owners: [owner],
+            title: "Big play",
+            body: `${what.replace(" just added", ` on ${name(m.roster_id)}'s team just added`)}`,
+            perOwner: { [owner]: { title: "Big play on your team", body: what } },
+            url: "/live",
+            urgency: "high",
+            ttl: 900,
+            coveredBy: "points",
+          });
+        }
+      }
+    }
+  }
+
+  // Injury status changes for players on a roster. Sleeper's player table updates once a day, so this is a daily check.
+  if (inSeason && d.rosterPlayers && Object.keys(d.players).length) {
+    const now: Record<string, string> = {};
+    for (const pids of Object.values(d.rosterPlayers)) for (const pid of pids) if (d.players[pid]) now[pid] = d.players[pid].i ?? "";
+    if (st.injury) {
+      const day = etDate(d.now);
+      for (const [rid, pids] of Object.entries(d.rosterPlayers)) {
+        const owner = d.owners[Number(rid)];
+        if (!owner) continue;
+        for (const pid of pids) {
+          const p = d.players[pid];
+          const was = st.injury[pid];
+          if (!p || was === undefined || was === now[pid]) continue;
+          out.push({
+            key: `inj:${pid}:${now[pid] || "healthy"}:${day}`,
+            category: "injury",
+            audience: "owners",
+            owners: [owner],
+            title: "Injury update",
+            body: now[pid] ? `${p.n} (${p.p}) is now listed ${injuryLabel(now[pid])}.` : `${p.n} (${p.p}) is off the injury report.`,
+            url: `/teams/${owner}`,
+            ttl: 6 * 3600,
+          });
+        }
+      }
+    }
+    next.injury = now;
   }
 
   if (!inSeason || !ps.length) return { events: out, state: next };

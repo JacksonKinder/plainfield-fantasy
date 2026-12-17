@@ -12,4 +12,7 @@ export const ALERT_CATEGORIES: { id: string; label: string; note: string; needsT
   { id: "champion", label: "Champion crowned", note: "The moment the final is decided." },
   { id: "records", label: "League records broken", note: "Highest score, lowest score or biggest win in league history." },
   { id: "recap", label: "Recap ready", note: "When the week's recap, awards and gazette are on the site." },
+  { id: "points", label: "Points scored by your players", note: "Your starters only, about once a minute while their games are on. This is the busiest type, so it starts off.", needsTeam: true },
+  { id: "bigplay", label: "Big plays", note: "A starter on any team adds 12 or more points in one update, like a long touchdown. Sleeper only gives points, not the play." },
+  { id: "injury", label: "Injury updates", note: "When a player on your roster is newly listed out, questionable or back from the report. Checked once a day, so game-day injuries are not included.", needsTeam: true },
 ];

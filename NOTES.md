@@ -73,14 +73,14 @@ About 40 new routes, all static and built from the same two data files. `lib/sit
 - Weekly projections refresh: scheduled Claude task `plainfield-weekly-projections` (Wednesdays about 8 AM local, runs only while the Claude app is open) refreshes `data/sdb-week.json` and `data/muffed.json`, validates with `scripts/check-projections.mjs`, builds, and commits on a local branch. It never pushes; the owner approves the push. GitHub Actions cannot do this because the data comes from Claude connectors.
 - Last build: 1,562 static pages, 0 broken internal links.
 
-## Alerts, step 1 (December 17, 2026, uncommitted)
+## Alerts, step 1 (December 17, 2026, commit 79b8f26)
 - Pick your team, no password: `components/useMyTeam.ts` saves a Sleeper owner id in `localStorage` (`pf_my_team`). It is a preference, not a login; the id is checked to be digits only before it reaches any CSS.
 - `MyTeamChip` (header), `MyTeamStyle` (amber highlight on every `a[href="/teams/<id>"]`; add `data-plain` to a link to opt out), `/me` (`MyTeamView`), `/whats-new` (`WhatsNewFeed`). Data comes from `lib/feed.ts` at build time (`buildFeed`, `teamCards`), so it is only as fresh as the last data refresh.
 - Links and glossary terms: `lib/meta/myteam.ts`.
 - Research on live data, delivery and hosting for the next steps: `LIVE-DATA-RESEARCH.md`. Step 2 (push for league events) and step 3 (live player alerts) wait on the owner's decisions listed there.
 - Build note: a second `next build` while another `next dev` runs in this folder clobbers `.next`; this step was built in a copy of the folder.
 
-## Alerts, step 2 (December 17, 2026; Supabase side live, site changes uncommitted)
+## Alerts, step 2 (December 17, 2026; live, commit 79b8f26)
 - Web push for league events through one Supabase edge function, `supabase/functions/alerts` (deploy with JWT verification off; it does its own checks).
   - `POST .../alerts/api` (website): `config` (public push key), `save`, `get`, `remove`, `test`. Accepts only the site's origins and real push services (FCM, Apple, Mozilla, Windows). Changing or removing a sign-up needs its browser's auth secret. Cap of 300 sign-ups.
   - `POST .../alerts/tick` (pg_cron, every minute, `supabase/cron.sql`): reads Sleeper and `status.json`, finds events, sends. Checks a random `x-alerts-cron` secret generated inside the database.
@@ -93,6 +93,13 @@ About 40 new routes, all static and built from the same two data files. `lib/sit
 - Checked live: origin checks (403 without the site origin), CORS preflight, save, get, a hijack attempt with the wrong auth (403), a non-push-service endpoint (400), the test push (Google answered 410 for a fake device, so encryption and signing work under Deno), the one-a-minute test limit (429), remove, and two ticks (200). Not yet checked: a push reaching a real phone, and any event firing live.
 - Each season: update `LEAGUE_ID` in the function and reseed records if wanted.
 - Free plan projects pause after a week of low activity; the per-minute database queries should count as activity, unconfirmed. Supabase emails the owner a week before pausing.
+
+## Alerts, step 3 on Sleeper (December 17, 2026; function version 3 live, site pushed)
+- New types in `supabase/functions/alerts/logic.ts`: `points` (a starter's new points, per owner, about once a minute; off by default in the UI), `bigplay` (a starter adds `BIG_PLAY` = 12 or more in one update; league-wide; an owner who also has `points` gets only the points update via `coveredBy`), `injury` (status change for a rostered player; daily because Sleeper's player table is fetched once a day).
+- State: `alerts.state` keys `pts` (each starter's points last run) and `injury`. First run of a week, and first run ever, only take a baseline. Nothing is sent once every NFL game of the week is complete (stat corrections). Teams with no matchup (eliminated) get no points alerts: roster 1 has `matchup_id: null` in week 15.
+- Sleeper gives points, not plays, so big plays are detected by size, not by distance or type. Real play names need a paid feed (see `LIVE-DATA-RESEARCH.md` section 6); a MySportsFeeds quote request was drafted and is not sent.
+- Tests: 17 in `tests/alerts.test.ts`. The finished-week guard is pinned (the test fails without it). Smoke-tested detection on live Sleeper data (baseline, 184 injuries tracked, no events); a simulated update could not be shown on a real roster because the one I picked had no matchup.
+- Deployed: function `alerts` version 3. After deploy, ticks returned 200 with the new `pts` (8 rosters) and `injury` (184 players) baselines and sent nothing. Not yet seen live: an actual points or big-play alert, which needs a game in progress and a subscriber with those types on.
 
 ## Conventions to keep
 - Every page has an "In plain English" blurb (`<Plain>`) and every stat is in the glossary. Keep copy plain, sentence case, no em dashes.

@@ -7,7 +7,7 @@ import { useMyTeam } from "./useMyTeam";
 
 type Support = "checking" | "unsupported" | "ios-browser" | "ready";
 type Prefs = { categories: string[]; mineOnly: boolean; quietStart: number | null; quietEnd: number | null };
-const DEFAULTS: Prefs = { categories: ALERT_CATEGORIES.map((c) => c.id), mineOnly: false, quietStart: 23, quietEnd: 8 };
+const DEFAULTS: Prefs = { categories: ALERT_CATEGORIES.map((c) => c.id).filter((id) => id !== "points"), mineOnly: false, quietStart: 23, quietEnd: 8 };
 
 async function call(action: string, data: Record<string, unknown> = {}) {
   const r = await fetch(ALERTS_API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, ...data }) });
@@ -62,7 +62,7 @@ export function AlertsPanel({ teams }: { teams: { id: string; name: string }[] }
     await call("save", {
       subscription: s.toJSON(),
       ownerId: team?.id ?? null,
-      categories: team ? p.categories : p.categories.filter((c) => c !== "lineup"),
+      categories: team ? p.categories : p.categories.filter((c) => !ALERT_CATEGORIES.find((a) => a.id === c)?.needsTeam),
       mineOnly: team ? p.mineOnly : false,
       quietStart: p.quietStart,
       quietEnd: p.quietEnd,

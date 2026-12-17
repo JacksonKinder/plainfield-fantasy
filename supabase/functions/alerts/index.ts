@@ -157,6 +157,7 @@ type Meta = {
   owners: Record<number, string>;
   names: Record<string, string>;
   rosters: RosterRec[];
+  rosterPlayers?: Record<number, string[]>;
 };
 type Players = { date: string; afterMorning: boolean; map: Record<string, Player> };
 type SiteStatus = { at: number; season: string | null; latestWeek: number | null };
@@ -194,6 +195,7 @@ async function loadMeta(st: Record<string, unknown>, now: Date): Promise<Meta> {
     owners: Object.fromEntries(rosters.filter((r) => r.owner_id).map((r) => [r.roster_id, String(r.owner_id)])),
     names: Object.fromEntries(users.map((u) => [String(u.user_id), String(u.display_name ?? "A manager")])),
     rosters: rosters.map((r) => ({ roster_id: r.roster_id, wins: r.settings?.wins ?? 0, losses: r.settings?.losses ?? 0, ties: r.settings?.ties ?? 0 })),
+    rosterPlayers: Object.fromEntries(rosters.map((r) => [r.roster_id, (r.players ?? []).map(String)])),
   };
   await saveState("meta", meta);
   return meta;
@@ -262,6 +264,7 @@ async function tick(): Promise<Record<string, unknown>> {
     owners: meta.owners,
     names: meta.names,
     rosters: meta.rosters,
+    rosterPlayers: meta.rosterPlayers ?? {},
     matchups: matchups ?? [],
     transactions: txs.flat(),
     bracket: bracket ?? [],
@@ -270,7 +273,12 @@ async function tick(): Promise<Record<string, unknown>> {
     playersFreshToday: players.date === etDate(now) && players.afterMorning,
     siteLatestWeek: site.season === meta.season ? site.latestWeek : null,
   };
-  const before: DetectState = { records: st.records as DetectState["records"], recapWeek: st.recapWeek as number | undefined };
+  const before: DetectState = {
+    records: st.records as DetectState["records"],
+    recapWeek: st.recapWeek as number | undefined,
+    pts: st.pts as DetectState["pts"],
+    injury: st.injury as DetectState["injury"],
+  };
   const { events, state } = detect(data, before);
 
   // First run: remember everything that is already true without sending it, so nobody gets a pile of old news.
@@ -305,8 +313,14 @@ async function tick(): Promise<Record<string, unknown>> {
 
   if (state.records) await saveState("records", state.records);
   if (state.recapWeek !== undefined) await saveState("recapWeek", state.recapWeek);
+  if (state.pts) await saveState("pts", state.pts);
+  if (state.injury && JSON.stringify(state.injury) !== JSON.stringify(before.injury)) await saveState("injury", state.injury);
   if (firstRun) await saveState("baseline", { at: now.toISOString(), skipped: events.length });
-  if (now.getUTCHours() === 9 && now.getUTCMinutes() === 7) await sql`delete from alerts.sent where created_at < now() - interval '200 days'`;
+  if (now.getUTCHours() === 9 && now.getUTCMinutes() === 7) {
+    await sql`delete from alerts.sent where created_at < now() - interval '200 days'`;
+    // Points and big-play keys only guard against double sends within a day or two.
+    await sql`delete from alerts.sent where (key like 'pts:%' or key like 'big:%') and created_at < now() - interval '14 days'`;
+  }
   return { week, events: events.length, sent, firstRun };
 }
 
