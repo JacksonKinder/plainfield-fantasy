@@ -12,6 +12,7 @@ export type Bot = {
   reach: number | null; // average picks earlier than ADP; positive = reaches
   firstQb: number | null; // average round of first QB
   firstTe: number | null;
+  depth: number; // how fast pick weights fall off down the board: higher = digs deeper (reaches more than the league)
 };
 
 // Mirrors BANDS and DNA_POS in lib/identity.ts (that file reads the snapshot from disk, so it cannot ship to the browser).
@@ -64,8 +65,9 @@ export function reason(bot: Bot, round: number, pos: string, firstAtPos: boolean
 
 /**
  * One pick for a manager bot. `own` is the bot's picks so far, `rand` a seeded number in [0, 1).
- * Pool: the 8 best eligible players left, by ADP moved earlier by the manager's reach.
- * Weight: ADP-order decay times (the manager's share for that position in this round band + 0.05).
+ * Pool: the 8 best eligible players left by ADP.
+ * Weight: depth^slot (a manager who reaches more than the league looks further down the board) times
+ * (the manager's share for that position in this round band + 0.05).
  */
 export function managerPick(board: BoardRow[], taken: Set<string>, own: BoardRow[], round: number, bot: Bot, rand: number, noDef: boolean) {
   const count = (test: (pos: string) => boolean) => own.filter((p) => test(p.pos)).length;
@@ -79,17 +81,16 @@ export function managerPick(board: BoardRow[], taken: Set<string>, own: BoardRow
     if (p.pos === "TE") return round >= teFrom(bot) && tes < 2;
     return true;
   };
-  const reach = bot.reach ?? 0;
   const pool = left
     .filter(ok)
-    .sort((x, y) => x.adp - reach - (y.adp - reach))
+    .sort((x, y) => x.adp - y.adp)
     .slice(0, DECAY.length);
   if (!pool.length) {
     const p = left[0] ?? board.find((x) => !taken.has(x.name))!;
     return { player: p, why: "nothing left fits its rules, so it takes the best player left by ADP" };
   }
   const b = bandOf(round);
-  const weights = pool.map((p, j) => DECAY[j] * ((bot.share[b]?.[posIndex(p.pos)] ?? 0) + 0.05));
+  const weights = pool.map((p, j) => bot.depth ** j * ((bot.share[b]?.[posIndex(p.pos)] ?? 0) + 0.05));
   let x = rand * weights.reduce((s, w) => s + w, 0);
   let pick = pool[0];
   for (let j = 0; j < pool.length; j++) {

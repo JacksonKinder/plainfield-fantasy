@@ -1,0 +1,136 @@
+import { matchupDna, flexMix, GROUPS } from "@/lib/matchup";
+import { getModel, manager } from "@/lib/league";
+import { MatchupExplorer } from "@/components/MatchupExplorer";
+import { Chip, PageTitle, Plain, Scroll, Section } from "@/components/ui";
+import { pct, signed } from "@/lib/format";
+
+export const metadata = { title: "Matchup DNA" };
+
+const OWNER = "869661286601011200"; // kinderrrrrrrr, the site owner
+
+export default function MatchupDnaPage() {
+  const d = matchupDna();
+  const mix = flexMix();
+  const years = getModel().seasons.map((s) => s.year);
+  const ids = new Set(d.rows.map((r) => r.ownerId));
+  const managers = [...ids].map((id) => ({ id, name: manager(id).name, color: manager(id).color })).sort((a, b) => a.name.localeCompare(b.name));
+  const mostMet = [...d.pairs].sort((a, b) => b.meetings - a.meetings)[0];
+  const mine = d.pairs.filter((p) => p.a === OWNER || p.b === OWNER).sort((a, b) => b.meetings - a.meetings)[0];
+  const start: [string, string] = mine ? [OWNER, mine.a === OWNER ? mine.b : mine.a] : [mostMet.a, mostMet.b];
+  const decidedTotals = Object.fromEntries(GROUPS.map((g) => [g, d.pairs.reduce((a, p) => a + p.decided[g], 0)]));
+  const decidedAll = Object.values(decidedTotals).reduce((a, b) => a + b, 0) || 1;
+  const topDecider = [...GROUPS].sort((a, b) => decidedTotals[b] - decidedTotals[a])[0];
+  const best = (g: (typeof GROUPS)[number]) => [...d.rows].filter((r) => r.edge[g] != null).sort((a, b) => (b.edge[g] as number) - (a.edge[g] as number))[0];
+  return (
+    <>
+      <PageTitle title="Matchup DNA" sub="Where each manager's points come from, position by position, and which positions swing head-to-head games." />
+      <Plain>
+        <p>
+          Every starting lineup is split into position groups: QB, the two RB slots, the two WR slots, TE, FLEX (one slot through 2023, two since
+          2024), K, and DEF (2022 and 2023 only, before the defense slot became a second FLEX). Points count by the slot a player started in, so a
+          running back in a FLEX slot counts toward FLEX.
+        </p>
+        <p>
+          A manager&apos;s <strong>edge</strong> at a position is their average points there per game minus the league average for that season, over
+          every regular-season and playoff game. In a head-to-head series, a position&apos;s <strong>swing</strong> is how much it favored the
+          winner of a meeting. The position with the biggest swing toward the winner is the one that decided that game. Ties decide nothing.
+          Consolation and placement games are left out.
+        </p>
+        <p>
+          Across every meeting in league history, {topDecider} decided the most games ({pct(decidedTotals[topDecider] / decidedAll)} of decided
+          meetings).
+        </p>
+      </Plain>
+
+      <Section title="Head-to-head explorer">
+        <MatchupExplorer managers={managers} pairs={d.pairs} groups={GROUPS} start={start} />
+      </Section>
+
+      <Section title="Each manager's edge by position" note={<p className="mt-2 text-fog">Points a game above or below the league average at each position. Green is better than average, red is worse.</p>}>
+        <Scroll>
+          <table className="tbl">
+            <thead>
+              <tr>
+                <th>Manager</th>
+                <th className="r">Games</th>
+                {GROUPS.map((g) => (
+                  <th key={g} className="r">
+                    {g}
+                  </th>
+                ))}
+                <th className="r">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {d.rows.map((r) => (
+                <tr key={r.ownerId}>
+                  <td>
+                    <Chip id={r.ownerId} />
+                  </td>
+                  <td className="r num">{r.weeks}</td>
+                  {GROUPS.map((g) => {
+                    const v = r.edge[g];
+                    return (
+                      <td key={g} className={`r num ${v == null ? "text-fog" : v >= 1 ? "text-win" : v <= -1 ? "text-loss" : ""}`}>
+                        {v == null ? "" : signed(v)}
+                      </td>
+                    );
+                  })}
+                  <td className="r num font-semibold">{signed(r.total)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Scroll>
+      </Section>
+
+      <Section title="Position leaders">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {GROUPS.map((g) => {
+            const b = best(g);
+            if (!b) return null;
+            return (
+              <li key={g} className="rounded-md border border-chalk/10 bg-pitch/60 px-4 py-3">
+                <p className="display text-xl text-bulb">{g}</p>
+                <p className="mt-1">
+                  <Chip id={b.ownerId} />
+                </p>
+                <p className="num mt-1 text-sm text-fog">{signed(b.edge[g] as number)} a game over the league</p>
+              </li>
+            );
+          })}
+        </ul>
+      </Section>
+
+      <Section title="Who fills FLEX">
+        <Scroll>
+          <table className="tbl">
+            <thead>
+              <tr>
+                <th>Season</th>
+                <th className="r">RB</th>
+                <th className="r">WR</th>
+                <th className="r">TE</th>
+              </tr>
+            </thead>
+            <tbody>
+              {years
+                .filter((y) => mix[y])
+                .map((y) => (
+                  <tr key={y}>
+                    <td className="num">{y}</td>
+                    {["RB", "WR", "TE"].map((p) => (
+                      <td key={p} className="r num">
+                        {pct(mix[y][p] ?? 0)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </Scroll>
+        <p className="mt-2 text-sm text-fog">Share of all FLEX starts each season, every team and week.</p>
+      </Section>
+    </>
+  );
+}

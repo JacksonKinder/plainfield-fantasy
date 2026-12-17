@@ -12,10 +12,17 @@ export const metadata = { title: "Draft day" };
 const OWNER = "869661286601011200"; // kinderrrrrrrr, the site owner
 const r4 = (n: number) => Math.round(n * 1e4) / 1e4;
 
+// Depth: how fast a bot's pick weights fall off down the board. 0.47 is about the generic bots' falloff; each pick
+// a manager reaches beyond the league's average reach adds 0.05, each pick they wait takes 0.05 away (0.3 to 0.7).
+const BASE_DEPTH = 0.47;
+const depthOf = (reach: number | null, avg: number) => (reach == null ? BASE_DEPTH : Math.min(0.7, Math.max(0.3, BASE_DEPTH + 0.05 * (reach - avg))));
+
 function managerBots(): Bot[] {
   const dna = new Map(draftDna().map((d) => [d.id, d]));
-  return Object.values(getModel().managers)
-    .filter((m) => m.active)
+  const active = Object.values(getModel().managers).filter((m) => m.active);
+  const reaches = active.map((m) => dna.get(m.id)?.reach).filter((r): r is number => r != null);
+  const avgReach = reaches.length ? reaches.reduce((a, b) => a + b, 0) / reaches.length : 0;
+  return active
     .map((m) => {
       const d = dna.get(m.id);
       return {
@@ -27,6 +34,7 @@ function managerBots(): Bot[] {
         reach: d?.reach ?? null,
         firstQb: d?.firstQb ?? null,
         firstTe: d?.firstTe ?? null,
+        depth: r4(depthOf(d?.reach ?? null, avgReach)),
       };
     });
 }
@@ -48,16 +56,18 @@ export default function DraftDay() {
           </p>
           <p>
             <strong>Generic bots</strong> fill the other eleven seats. Each one takes one of the 4 best players left by ADP, picked at random with
-            weights of 55%, 25%, 13% and 7%. A bot takes at most 2 QBs (the second not before round 6), at most 2 TEs and no defense before
+            weights of 55%, 25%, 13% and 7%. A bot takes at most 2 QBs (the second not before round 6), at most 2 TEs and no kicker or defense before
             round 12.
           </p>
           <p>
             <strong>Real managers</strong> fills the seats with this season&apos;s other managers. You choose which manager you are. The order
             starts as a random shuffle; <strong>Shuffle order</strong> deals a new one and changing your draft slot swaps you into that seat. Each
-            manager bot drafts from its <strong>draft DNA</strong>, built from its real past drafts. It looks at the 8 best players left by ADP,
-            with every ADP moved earlier by the manager&apos;s reach (how many picks before ADP it usually takes players; a negative reach means after). A player&apos;s chance is
-            his slot weight (55%, 25%, 13% and 7%, then half the one before for each of the next 4) times the share of picks that manager spends on
-            his position in that part of the draft (rounds 1 to 3, 4 to 8, or 9 and later) plus 5 percentage points, so no position drops to zero.
+            manager bot drafts from its <strong>draft DNA</strong>, built from its real past drafts. It looks at the 8 best players left by ADP.
+            How far down that list it is willing to go comes from the manager&apos;s reach (how many picks before ADP it usually takes players)
+            compared with the league average: each step down the list keeps {Math.round(BASE_DEPTH * 100)}% of the weight of the one above it,
+            plus 5 points for every pick the manager reaches more than average and minus 5 for every pick less (kept between 30% and 70%). That
+            weight is multiplied by the share of picks the manager spends on that position in that part of the draft (rounds 1 to 3, 4 to 8, or 9
+            and later) plus 5 percentage points, so no position drops to zero.
           </p>
           <p>
             Hard rules for manager bots: no QB until one round before the manager&apos;s average first-QB round, no TE until one round before its
@@ -68,7 +78,7 @@ export default function DraftDay() {
             shows every pick by manager and round.
           </p>
         </Plain>
-        {b.rows.length ? <MockDraft board={b.rows.slice(0, 220)} year={b.year} bots={bots} me={me} noDef={noDef} /> : <p className="mt-4 text-fog">ADP data has not been loaded yet. Run npm run fetch-nfl.</p>}
+        {b.rows.length ? <MockDraft board={b.rows.slice(0, 220).map((r) => (r.pos === "PK" ? { ...r, pos: "K" } : r))} year={b.year} bots={bots} me={me} noDef={noDef} /> : <p className="mt-4 text-fog">ADP data has not been loaded yet. Run npm run fetch-nfl.</p>}
       </Section>
 
       <Section title="Keeper helper">
