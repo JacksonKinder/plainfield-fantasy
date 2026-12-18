@@ -3,6 +3,7 @@ import { getModel, manager } from "@/lib/league";
 import { careers } from "@/lib/stats";
 import { f1, pct, rec } from "@/lib/format";
 import { Chip, Plain, PageTitle, Section } from "@/components/ui";
+import { Helmet3D } from "@/components/Helmet";
 
 export const metadata = { title: "Teams and managers" };
 
@@ -17,9 +18,10 @@ export default function Teams() {
       <li key={c.id}>
         <Link
           href={`/teams/${encodeURIComponent(c.id)}`}
-          className="block rounded-lg border border-chalk/10 bg-pitch p-4 transition-colors hover:border-bulb/60 hover:bg-sideline"
+          className="relative block rounded-lg border border-chalk/10 bg-pitch p-4 transition-colors hover:border-bulb/60 hover:bg-sideline"
           style={{ borderTop: `4px solid ${manager(c.id).color}` }}
         >
+          <Helmet3D color={manager(c.id).color} className="absolute right-3 top-3" />
           <p className="text-lg font-semibold">
             <Chip id={c.id} link={false} />
           </p>

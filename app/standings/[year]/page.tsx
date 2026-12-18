@@ -1,6 +1,7 @@
-import { getModel, season } from "@/lib/league";
+import { getModel, manager, season } from "@/lib/league";
 import { f1, pct, rec, signed } from "@/lib/format";
 import { Chip, Plain, PageTitle, Scroll, YearTabs, Section } from "@/components/ui";
+import { StandingsView } from "@/components/StandingsView";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -33,6 +34,10 @@ export default async function Standings({ params }: { params: Promise<{ year: st
           {s.hasMedian && " Each week every team also plays a bonus game against the league's middle score, so a team can win twice in one week."}
         </p>
       </Plain>
+      <StandingsView
+        cutoff={s.playoffTeams}
+        teams={s.teams.map((t) => ({ id: t.ownerId, name: manager(t.ownerId).name, team: t.teamName, color: manager(t.ownerId).color, w: t.wins, l: t.losses, t: t.ties }))}
+      >
       <Scroll>
         <table className="tbl">
           <thead>
@@ -70,6 +75,7 @@ export default async function Standings({ params }: { params: Promise<{ year: st
           </tbody>
         </table>
       </Scroll>
+      </StandingsView>
 
       <Section title="How to read the extra columns">
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">

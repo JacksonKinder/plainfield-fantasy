@@ -4,6 +4,7 @@ import { pairHistory, pairs } from "@/lib/lists";
 import { careers } from "@/lib/stats";
 import { f1, f2, pct, rec } from "@/lib/format";
 import { Chip, Plain, PageTitle, Scroll, Section } from "@/components/ui";
+import { PlaybookRoutes } from "@/components/PlaybookRoutes";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -77,6 +78,12 @@ export default async function Pair({ params }: { params: Promise<{ a: string; b:
           <p className="text-sm">{meet(h.biggest)}</p>
         </div>
       </div>
+
+      {h.meetings.length > 0 && (
+        <Section title="The playbook">
+          <PlaybookRoutes a={{ name: A.name, color: A.color }} b={{ name: B.name, color: B.color }} games={h.meetings.map((m) => ({ season: m.season, week: m.week, aPts: m.aPts, bPts: m.bPts }))} />
+        </Section>
+      )}
 
       <Section title="Side by side">
         <Scroll>
