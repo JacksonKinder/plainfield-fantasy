@@ -1,6 +1,6 @@
 import { jinx, BUZZSAW_OVER, BUZZSAW_TOP, SHUFFLES, type Buzz } from "@/lib/gamelab";
 import { manager } from "@/lib/league";
-import { Chip, NameLink, PageTitle, Plain, Scroll, Section } from "@/components/ui";
+import { Chip, NameLink, PageTitle, Plain, Scroll, Section, Takeaway } from "@/components/ui";
 import { f1, pct, signed } from "@/lib/format";
 
 export const metadata = { title: "Jinx index" };
@@ -49,22 +49,15 @@ export default function Jinx() {
   );
   return (
     <>
-      <PageTitle title="Jinx index" sub="Do opponents save their best games for you? And the losses where you ran into a buzzsaw." />
+      <PageTitle title="Jinx index" sub="Do opponents play their best against you?" />
       <Plain>
         <p>
-          For every regular-season game, we take your opponent&apos;s score and compare it with that opponent&apos;s own average for the season, leaving
-          out the game itself so one big week does not raise its own bar. Your <strong>jinx index</strong> is how far above their average your
-          opponents played, on average. Positive means opponents play up against you.
+          <strong>Jinx index</strong> is how far above their own season average your opponents scored against you. Plus means opponents play up
+          against you. We also reshuffled opponents {SHUFFLES.toLocaleString()} times to see how often luck alone gives a number this far from zero.
         </p>
         <p>
-          To check whether that is more than chance, we reshuffled who played whom inside every week {SHUFFLES.toLocaleString()} times and counted
-          how often random opponents produced an index at least as far from zero. A small number there means the pattern is hard to explain by luck
-          alone. Most managers land near zero, which is what a fair schedule looks like.
-        </p>
-        <p>
-          A <strong>buzzsaw loss</strong> is a loss where your score was top {BUZZSAW_TOP} of the league that week and your opponent beat their own
-          average by {BUZZSAW_OVER} or more. A <strong>lucky dodge</strong> is the reverse: a win with a bottom {BUZZSAW_TOP} score against an
-          opponent who fell {BUZZSAW_OVER} or more below their average. Median games are not counted.
+          A <strong>buzzsaw loss</strong> is a loss with a top-{BUZZSAW_TOP} score while your opponent beat their own average by {BUZZSAW_OVER}+. A{" "}
+          <strong>lucky dodge</strong> is the reverse. Median games are not counted.
         </p>
       </Plain>
 
@@ -159,6 +152,15 @@ export default function Jinx() {
           </table>
         </Scroll>
       </Section>
+      <Takeaway
+        points={[
+          `${manager(worst.ownerId).name} has the worst jinx: opponents score ${f1(worst.index)} points over their own average against them. ${manager(best.ownerId).name} has the best luck, at ${signed(best.index)}.`,
+          worst.chance > 0.05
+            ? "Random schedules produce gaps like that often, so this is bad luck, not a real jinx."
+            : `Random schedules rarely produce a gap that big (${pct(worst.chance)} of the time), so this one may be more than luck.`,
+          buzzBoard[0] && `${manager(buzzBoard[0][0]).name} has taken the most buzzsaw losses (${buzzBoard[0][1]}): a great score, beaten by an opponent's career night.`,
+        ]}
+      />
     </>
   );
 }

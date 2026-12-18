@@ -1,5 +1,6 @@
 import { hotHand, HOT_PLAYER_SHARE, HOT_TEAM, MIN_STARTS, SHUFFLES, STREAK, type Test } from "@/lib/gamelab";
-import { Chip, PageTitle, Plain, Scroll, Section } from "@/components/ui";
+import { Chip, PageTitle, Plain, Scroll, Section, Takeaway } from "@/components/ui";
+import { manager } from "@/lib/league";
 import { f2, pct, signed } from "@/lib/format";
 
 export const metadata = { title: "Hot hand test" };
@@ -43,31 +44,17 @@ export default function HotHand() {
   const { team, streak, player } = h.tests;
   return (
     <>
-      <PageTitle title="Hot hand test" sub="Does a big week predict another one? Three tests, each checked against shuffled seasons." />
+      <PageTitle title="Hot hand test" sub="Does a big week make another one more likely?" />
       <Plain>
         <p>
-          A hot hand means a good week makes the next one more likely to be good. To test it, each test is run on the real seasons and then again on{" "}
-          {SHUFFLES.toLocaleString()} copies where the order of each team&apos;s (or player&apos;s) weeks is shuffled. Shuffling keeps every score
-          but destroys any momentum. If the real seasons beat almost all of the shuffled ones, momentum is real. <strong>Chance did as well</strong> is
-          the share of shuffled seasons that matched or beat the real result.
-        </p>
-        <p>
-          Why compare with shuffled seasons instead of zero? A hot week lifts a team&apos;s own average, so its other weeks look slightly below
-          average even when there is no pattern at all. The shuffled seasons carry the same quirk, so the comparison is fair.
+          Each test is run on the real seasons, then on {SHUFFLES.toLocaleString()} copies where each team&apos;s (or player&apos;s) weeks are
+          shuffled. Shuffling keeps every score but removes any momentum. <strong>Chance did as well</strong> is how often a shuffled season matched
+          the real result: a small number means real momentum.
         </p>
         <ul className="list-disc space-y-1 pl-5">
-          <li>
-            Team test: a hot week is {HOT_TEAM} or more points above the team&apos;s own season average. We look at the next week&apos;s score against
-            that average. Regular season only, {h.teamSeasons} team-seasons.
-          </li>
-          <li>
-            Streak test: games played after winning {STREAK} head-to-head games in a row. We compare actual wins with expected wins, the share of the
-            league that team&apos;s score would have beaten that week, so a good team winning a lot does not count as momentum.
-          </li>
-          <li>
-            Player test: QBs, RBs, WRs and TEs with at least {MIN_STARTS} starts in a season ({h.playerSeasons} player-seasons). A hot start is one of
-            his best {Math.round(HOT_PLAYER_SHARE * 100)}% of the season. We look at his next start against his own average.
-          </li>
+          <li>Teams: a hot week is {HOT_TEAM}+ points above the team&apos;s season average. We check the next week.</li>
+          <li>Streaks: wins above expected after {STREAK} straight wins, so a good team winning a lot does not count.</li>
+          <li>Players: QB, RB, WR and TE with {MIN_STARTS}+ starts. A hot start is one of his best {Math.round(HOT_PLAYER_SHARE * 100)}%.</li>
         </ul>
       </Plain>
 
@@ -133,6 +120,21 @@ export default function HotHand() {
           </table>
         </Scroll>
       </Section>
+      {(() => {
+        const real = [team, streak, player].filter((t) => t.chance < 0.05).length;
+        const top = h.managers[0];
+        const bottom = h.managers.at(-1);
+        return (
+          <Takeaway
+            points={[
+              real === 0
+                ? "None of the three tests found a hot hand. A big week does not make the next one more likely, so do not chase last week's points."
+                : `${real} of 3 tests found real momentum, so a hot week may carry over a little.`,
+              top && bottom && top.ownerId !== bottom.ownerId && `${manager(top.ownerId).name} has the streakiest scoring and ${manager(bottom.ownerId).name} bounces back and forth the most, but with about 14 games a season that is mostly noise.`,
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }
