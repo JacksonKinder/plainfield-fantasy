@@ -1,5 +1,6 @@
 import { hasNfl, waiverRadar } from "@/lib/nfl";
-import { Plain, PageTitle, Section } from "@/components/ui";
+import { Plain, PageTitle, Section, Takeaway } from "@/components/ui";
+import { f1 } from "@/lib/format";
 import { UsageTable } from "@/components/usage";
 
 export const metadata = { title: "Waiver radar" };
@@ -12,10 +13,9 @@ export default function WaiverRadar() {
       <PageTitle title="Waiver radar" sub={`Free agents worth a look, through week ${w.throughWeek}.`} />
       <Plain>
         <p>
-          These are players who are not on any team in the league right now. We rank them by a mix of two things: how many fantasy points they
-          have scored over the last four weeks, and how many points their chances (targets, carries, pass attempts) should have produced. A
-          player with good chances is more likely to keep producing than one who got lucky. Roster data comes from the last time the league
-          data was refreshed, so check Sleeper before you bid.
+          Players on no team in the league, ranked by a mix of their full PPR points over the last four weeks and the points their chances (targets,
+          carries, attempts) should have produced. Good chances keep producing more than a lucky week. Rosters are from the last data refresh, so check
+          Sleeper before you bid.
         </p>
       </Plain>
       <Section title="Best available overall">
@@ -28,11 +28,18 @@ export default function WaiverRadar() {
       ))}
       <Plain title="What the columns mean">
         <p>
-          <strong>Points a game</strong> is the season average. <strong>Last 4</strong> is the recent average. <strong>Expected</strong> and{" "}
-          <strong>Over / under</strong> are explained on the Regression radar page. <strong>Target share</strong> and <strong>Snaps</strong> show
-          how big a role the player has. A red tag is an injury report designation from the latest week.
+          <strong>Points a game</strong> is the season average and <strong>Last 4</strong> the recent one. <strong>Expected</strong> and{" "}
+          <strong>Over / under</strong> are explained on the Regression radar. Target share and snaps show the size of his role. A red tag is the latest
+          injury designation.
         </p>
       </Plain>
+      <Takeaway
+        points={[
+          w.top[0] && `${w.top[0].name} (${w.top[0].pos}, ${w.top[0].team}) ranks first among free agents: ${f1(w.top[0].last4)} points a game over the last four weeks, with chances worth ${f1(w.top[0].expPg)}.`,
+          ...(["QB", "RB", "WR", "TE"] as const).map((p) => w.byPos[p][0] && `Best ${p}: ${w.byPos[p][0].name} (${f1(w.byPos[p][0].last4)} over the last four weeks).`),
+          "Roster data is as of the last refresh, so confirm a player is still free before planning around him.",
+        ]}
+      />
       <p className="mt-6 text-sm text-fog">Based on {w.count} unrostered players with enough recent games. Source: nflverse.</p>
     </>
   );
