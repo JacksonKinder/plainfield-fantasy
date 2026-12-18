@@ -1,6 +1,7 @@
 import { hallOfFame, HOF } from "@/lib/narrative";
 import { rec } from "@/lib/format";
-import { Chip, Plain, PageTitle, Scroll, Section } from "@/components/ui";
+import { Chip, Plain, PageTitle, Scroll, Section, Takeaway } from "@/components/ui";
+import { manager } from "@/lib/league";
 
 export const metadata = { title: "Hall of fame" };
 
@@ -8,12 +9,11 @@ export default function HallOfFame() {
   const { classes, waiting } = hallOfFame();
   return (
     <>
-      <PageTitle title="Hall of fame" sub="The managers who have done enough to be enshrined, inducted one class at a time." />
+      <PageTitle title="Hall of fame" sub="The managers who have done enough to be enshrined." />
       <Plain>
         <p>
-          Hall of fame points: a title is worth {HOF.title}, a runner-up finish {HOF.runnerUp}, the top seed {HOF.topSeed}, a playoff trip{" "}
-          {HOF.playoffs}, and a winning regular season {HOF.winning}. A manager is inducted the first season they reach {HOF.threshold} points
-          with at least {HOF.minSeasons} finished seasons. Only finished seasons count, and the speeches are written from those totals.
+          Points: title {HOF.title}, runner-up {HOF.runnerUp}, top seed {HOF.topSeed}, playoff trip {HOF.playoffs}, winning season {HOF.winning}. A
+          manager is inducted the first season they reach {HOF.threshold} points with {HOF.minSeasons}+ finished seasons.
         </p>
       </Plain>
 
@@ -75,6 +75,18 @@ export default function HallOfFame() {
           </table>
         </Scroll>
       </Section>
+      {(() => {
+        const inducted = classes.flatMap((c) => c.members);
+        const next = waiting.filter((r) => r.active)[0];
+        return (
+          <Takeaway
+            points={[
+              inducted.length ? `${inducted.length} ${inducted.length === 1 ? "manager has" : "managers have"} made the hall of fame: ${inducted.map((r) => manager(r.ownerId).name).join(", ")}.` : "Nobody has reached the bar yet.",
+              next && `${manager(next.ownerId).name} is closest among current managers, with ${next.points} of ${HOF.threshold} points.`,
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }

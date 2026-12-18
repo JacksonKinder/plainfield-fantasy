@@ -13,17 +13,15 @@ export default function Keepers() {
       <PageTitle title="Keeper sheet" sub="Every roster ranked by keeper value, with each team's best keeper highlighted." />
       <Plain>
         <p>
-          This builds on the keeper helper on the draft day page. <strong>Cost</strong> is the round a player was drafted in {k.year}.{" "}
-          <strong>Worth</strong> is the round his points a game say he is worth (his rank among all rostered players, 12 to a round).{" "}
-          <strong>Keeper value</strong> is cost minus worth, so a big positive number means a steal.
+          <strong>Cost</strong> is the round a player was drafted in {k.year}. <strong>Worth</strong> is the round his points a game say he is worth
+          (rank among rostered players, 12 to a round). <strong>Keeper value</strong> is cost minus worth: a big plus is a steal.
           {k.adp && (
             <>
               {" "}
-              <strong>ADP round</strong> is the round the public market expected him to go in.
+              <strong>ADP round</strong> is where the public market expected him to go.
             </>
           )}{" "}
-          Players added after the draft have no draft round, so they are listed without a value. Check your league&apos;s keeper rule before you
-          decide.
+          Players added after the draft have no cost. Check your league&apos;s keeper rule before deciding.
         </p>
       </Plain>
       <Section title="Best keeper on each team">

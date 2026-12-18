@@ -69,10 +69,9 @@ export function DraftReceiptsView({ year }: { year: number }) {
       <YearTabs base="/drafts/draft-receipts" years={years} active={year} />
       <Plain>
         <p>
-          Gap is the pick number minus the market pick. A negative gap is a reach, a positive gap is a value. Points are regular season points, and
-          pos rank is where he finished among every player at his position that a team rostered. Each manager&apos;s two biggest reaches and two
-          best late picks (round 7 or later, taken at or after their market spot) are tagged from the result: <strong>told you so</strong> for a top 12 finish at his position,{" "}
-          <strong>yikes</strong> for 25th or worse. Kickers and defenses are left out.
+          Gap is the pick number minus the market pick: negative is a reach, positive is a value. Points are regular-season points, and pos rank is his
+          finish among players at his position. Each manager&apos;s two biggest reaches and two best late picks (round 7+) are tagged <strong>told you so</strong>{" "}
+          for a top-12 finish at his position or <strong>yikes</strong> for 25th or worse. Kickers and defenses are left out.
         </p>
         {d &&
           (d.mode === "adp" ? (
