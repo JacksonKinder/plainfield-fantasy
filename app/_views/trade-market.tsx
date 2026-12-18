@@ -1,7 +1,7 @@
 import { tradeMarket, MIN_GAMES, type MarketSide } from "@/lib/market";
-import { getModel } from "@/lib/league";
+import { getModel, manager } from "@/lib/league";
 import { f1, f2 } from "@/lib/format";
-import { NameLink, Plain, PageTitle, Scroll, Section } from "@/components/ui";
+import { NameLink, Plain, PageTitle, Scroll, Section, Takeaway } from "@/components/ui";
 import { MarketPlayers } from "@/components/MarketPlayers";
 
 export const metadata = { title: "Trade market index" };
@@ -32,31 +32,17 @@ export default function TradeMarket() {
   const newest = [...m.priced].sort((a, b) => b.when - a.when);
   return (
     <>
-      <PageTitle title="Trade market index" sub="What this league pays for each position, measured in points per game." />
+      <PageTitle title="Trade market index" sub="What this league pays for each position." />
       <Plain>
         <p>
-          A player&apos;s <strong>price</strong> at a trade is his points per game on any league roster that season, in the weeks before the trade
-          week. A game is a week on a league roster with a score other than 0, so byes and weeks he sat out do not count. He needs {MIN_GAMES} or
-          more games. Otherwise he is <strong>unpriced</strong> and left out of every sum and ratio on this page.
+          A player&apos;s <strong>price</strong> is his points per game on league rosters before the trade week (he needs {MIN_GAMES}+ games, or he
+          is left out). <strong>Paid</strong> is the total price a team gave, <strong>got</strong> the total it received, and the{" "}
+          <strong>price ratio</strong> is paid divided by got. A position&apos;s <strong>index</strong> is the median ratio of trades where that position
+          was the best player received: above 1.00 means the league pays a premium for it.
         </p>
         <p>
-          For each team in a trade, <strong>paid</strong> is the sum of the prices of the players it gave and <strong>got</strong> is the sum of
-          the prices of the players it received. The <strong>price ratio</strong> is paid divided by got. A side counts only when it gave and
-          received at least one priced player. Its <strong>headline position</strong> is the position of the highest-priced player it received.
-        </p>
-        <p>
-          The <strong>trade market index</strong> for a position is the middle (median) price ratio of the sides whose headline is that
-          position. 1.00 means a fair swap. Above 1 means the league pays a premium for that position, and below 1 means it gets a discount.
-        </p>
-        <p>
-          <strong>Hindsight return</strong> is a player&apos;s points per game on league rosters from the trade week to the end of the regular
-          season. A player who never scored again counts as 0. <strong>Return on price</strong> is the hindsight return of the priced players a
-          side received divided by what it got. Above 1 means they scored more after the trade than before it.
-        </p>
-        <p>
-          {m.priced.length} of the {m.sides} trade sides are priced. {m.unpriced} of the {m.players} players traded were unpriced, {m.earlyUnpriced}{" "}
-          of them in trades made in week {MIN_GAMES} or earlier, before anyone could have {MIN_GAMES} games. Draft picks are listed but not priced, and future seasons are ignored. In a two-team trade one
-          side&apos;s premium is the other side&apos;s discount, so the two lists of deals below mirror each other.
+          <strong>Return on price</strong> is how the players received scored after the trade compared with their price. Above 1 means they scored more
+          after than before. {m.priced.length} of {m.sides} trade sides are priced; draft picks are not.
         </p>
       </Plain>
 
@@ -233,6 +219,22 @@ export default function TradeMarket() {
           <p className="text-fog">No draft picks have changed hands in a trade in any season on record. If one does, it shows up here, without a price.</p>
         )}
       </Section>
+      {m.index.length > 0 && (() => {
+        const rich = [...m.index].filter((c) => c.n >= 5).sort((a, b) => b.index - a.index);
+        const top = rich[0];
+        const low = rich.at(-1);
+        const big = m.priciest[0];
+        return (
+          <Takeaway
+            points={[
+              top && `${top.pos} carries the biggest premium: managers pay ${f2(top.index)} points of price for every 1.00 they get back (${top.n} trades).`,
+              low && low.pos !== top?.pos && `${low.pos} is the bargain position, at ${f2(low.index)}.`,
+              big && `The steepest price paid was ${manager(big.ownerId).name} in ${big.season} week ${big.week}: ${f1(big.paid)} for ${f1(big.got)}.`,
+              "A ratio near 1.00 means a fair swap. Big gaps usually come from a manager paying extra to fill a hole.",
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }

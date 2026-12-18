@@ -1,7 +1,7 @@
 import { BUY_LINE, MIN_GAMES, WINDOW_WEEKS, deadlineReport, deadlineSummary, type Role } from "@/lib/market";
-import { getModel } from "@/lib/league";
+import { getModel, manager } from "@/lib/league";
 import { f1, rec, signed } from "@/lib/format";
-import { Chip, NameLink, Plain, PageTitle, Scroll, Section, YearTabs } from "@/components/ui";
+import { Chip, NameLink, Plain, PageTitle, Scroll, Section, Takeaway, YearTabs } from "@/components/ui";
 import { MarketPlayers } from "@/components/MarketPlayers";
 
 export const dynamicParams = false;
@@ -29,24 +29,15 @@ export default async function TradeDeadline({ params }: { params: Promise<{ year
       <YearTabs base="/trade-center/trade-deadline" years={seasons.map((s) => s.year)} active={year} />
       <Plain>
         <p>
-          The {year} trade deadline was week {d.deadline}. The <strong>deadline window</strong> is the {WINDOW_WEEKS} weeks up to and including
-          the deadline week, so this page counts trades completed in weeks {d.from} to {d.deadline}. The deadline was week 11 from 2022 to 2024
-          and week 12 from 2025 on.
+          The {year} deadline was week {d.deadline} (week 11 for 2022 to 2024, week 12 from 2025). We count trades from weeks {d.from} to {d.deadline}.
+          A player&apos;s <strong>price</strong> is his points per game before the trade (he needs {MIN_GAMES}+ games). A team&apos;s <strong>net</strong>{" "}
+          is the price it received minus the price it gave. <strong>Buyers</strong> netted +{BUY_LINE} or more, <strong>sellers</strong> -{BUY_LINE} or
+          less, everyone else is a <strong>holder</strong>.
         </p>
         <p>
-          A player&apos;s <strong>price</strong> is his points per game on any league roster that season before the trade week. A game is a week
-          with a score other than 0, and he needs {MIN_GAMES} or more games, otherwise he is unpriced and left out. A team&apos;s{" "}
-          <strong>net</strong> is the price of every player it received in the window minus the price of every player it gave.{" "}
-          <strong>Buyers</strong> netted +{BUY_LINE} points per game or more, <strong>sellers</strong> -{BUY_LINE} or less, and everyone else,
-          including teams that did not trade, is a <strong>holder</strong>.
-        </p>
-        <p>
-          The standing at the deadline is the record and rank after week {d.standingsWeek}, counting the weekly median game from 2023 on.{" "}
-          <strong>Contenders</strong> were in the top {d.playoffTeams}, the playoff spots, and pretenders were everyone else.{" "}
-          <strong>Final place</strong> is where the playoff teams finished in the bracket, then the rest by regular-season record, and it only
-          shows for finished seasons. <strong>Scoring change</strong> is a team&apos;s points per game in weeks {d.deadline + 1} to{" "}
-          {d.lastRegular} minus weeks 1 to {d.deadline}.
-          {!d.complete && ` The ${year} playoffs are still being played, so there are no final places yet.`}
+          Standing is the record and rank after week {d.standingsWeek} (median game counted from 2023). <strong>Contenders</strong> held a playoff spot
+          at the time. <strong>Scoring change</strong> is points per game in weeks {d.deadline + 1} to {d.lastRegular} minus weeks 1 to {d.deadline}.
+          {!d.complete && " Final places appear when the season ends."}
         </p>
       </Plain>
 
@@ -208,6 +199,23 @@ export default async function TradeDeadline({ params }: { params: Promise<{ year
         </Scroll>
         <p className="mt-3 text-sm text-fog">The number in brackets is how many teams had a final place.</p>
       </Section>
+      {(() => {
+        const buyers = d.rows.filter((r) => r.role === "buyer");
+        const sellers = d.rows.filter((r) => r.role === "seller");
+        const biggest = [...d.rows].sort((a, b) => Math.abs(b.net) - Math.abs(a.net))[0];
+        const b = summary.find((s) => s.role === "buyer");
+        const h = summary.find((s) => s.role === "holder");
+        return (
+          <Takeaway
+            points={[
+              `${buyers.length} ${buyers.length === 1 ? "team" : "teams"} bought and ${sellers.length} sold in ${year}.`,
+              biggest && Math.abs(biggest.net) >= BUY_LINE && `${manager(biggest.ownerId).name} made the biggest move, ${biggest.net > 0 ? "buying" : "selling"} ${f1(Math.abs(biggest.net))} points per game of price.`,
+              b && h && b.teams > 0 && h.teams > 0 && `Over all seasons, buyers changed their scoring by ${signed(b.ppgChange)} points a game after the deadline, holders by ${signed(h.ppgChange)}.`,
+              "A deadline trade rarely changes a season: judge it by the scoring change, not the headline.",
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }

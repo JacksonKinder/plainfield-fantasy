@@ -1,5 +1,6 @@
 import { BANDS, DNA_POS, draftDna } from "@/lib/identity";
-import { Chip, NameLink, Plain, PageTitle, Section } from "@/components/ui";
+import { Chip, NameLink, Plain, PageTitle, Section, Takeaway } from "@/components/ui";
+import { manager } from "@/lib/league";
 
 export const metadata = { title: "Draft DNA" };
 
@@ -12,9 +13,8 @@ export default function DraftDna() {
       <PageTitle title="Draft DNA" sub="What each manager takes, and when." />
       <Plain>
         <p>
-          Draft DNA is the mix of positions a manager picks in each stretch of the draft, across every season. Draft twin is the other manager whose
-          mix is closest. The match compares each fingerprint to the league average, so a high percent means the two lean away from the pack in the
-          same way.
+          Draft DNA is the share of picks at each position in each stretch of the draft, over every season. <strong>Draft twin</strong> is the
+          manager whose mix is closest, compared with the league average.
         </p>
       </Plain>
       <Section title="Fingerprints">
@@ -71,6 +71,20 @@ export default function DraftDna() {
           ))}
         </ul>
       </Section>
+      {(() => {
+        const qb = rows.filter((d) => d.firstQb != null).sort((a, b) => a.firstQb! - b.firstQb!);
+        const reach = rows.filter((d) => d.reach != null).sort((a, b) => a.reach! - b.reach!);
+        const twin = rows.filter((d) => d.twin && d.twin.sim > 0).sort((a, b) => b.twin!.sim - a.twin!.sim)[0];
+        return (
+          <Takeaway
+            points={[
+              qb[0] && `${manager(qb[0].id).name} takes a quarterback earliest, on average in ${f(qb[0].firstQb)}. ${manager(qb.at(-1)!.id).name} waits the longest, until ${f(qb.at(-1)!.firstQb)}.`,
+              reach.length > 1 && `${manager(reach[0].id).name} follows their own gut most, taking players ${Math.abs(reach[0].reach!).toFixed(1)} picks ${reach[0].reach! < 0 ? "earlier" : "later"} than market ADP. ${manager(reach.at(-1)!.id).name} is the other extreme (${Math.abs(reach.at(-1)!.reach!).toFixed(1)} picks ${reach.at(-1)!.reach! < 0 ? "earlier" : "later"}).`,
+              twin && `${manager(twin.id).name} and ${manager(twin.twin!.id).name} draft most alike, ${twin.twin!.sim}% match.`,
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }
