@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { FlashScore } from "@/components/FlashScore";
+import { TugBar } from "@/components/TugBar";
 
 type Team = { team: string; owner: string };
 type Match = { roster_id: number; matchup_id: number | null; points: number };
@@ -77,14 +79,15 @@ export function LiveBoard({ leagueId, teams, bracket }: { leagueId: string; team
                 <p className="text-sm text-fog">{teams[x.roster_id]?.owner}</p>
               </div>
               <div className="display num order-first col-span-2 flex items-baseline justify-center gap-3 text-5xl text-bulb sm:order-none sm:col-span-1 sm:text-6xl">
-                <span className={lead < 0 ? "opacity-50" : ""}>{x.points.toFixed(2)}</span>
+                <span className={lead < 0 ? "opacity-50" : ""}><FlashScore value={x.points} /></span>
                 <span className="text-base text-fog sm:text-xl">to</span>
-                <span className={lead > 0 ? "opacity-50" : ""}>{y.points.toFixed(2)}</span>
+                <span className={lead > 0 ? "opacity-50" : ""}><FlashScore value={y.points} /></span>
               </div>
               <div className="min-w-0 text-right">
                 <p className={`truncate text-lg font-semibold ${started && lead > 0 ? "opacity-60" : ""}`}>{teams[y.roster_id]?.team}</p>
                 <p className="text-sm text-fog">{teams[y.roster_id]?.owner}</p>
               </div>
+              <TugBar a={x.points} b={y.points} />
               {label && <p className="col-span-2 text-center text-sm text-bulb sm:col-span-3">{label}</p>}
             </li>
           );

@@ -5,6 +5,7 @@ import { f1, f2, rec, when } from "@/lib/format";
 import { Chip, Plain, Section, Scroll } from "@/components/ui";
 import { SeasonIntro } from "@/components/SeasonIntro";
 import { CountUp } from "@/components/CountUp";
+import { TugBar } from "@/components/TugBar";
 
 function ScoreRow({ g, i, final }: { g: Game; i: number; final: boolean }) {
   const year = g.season;
@@ -26,11 +27,12 @@ function ScoreRow({ g, i, final }: { g: Game; i: number; final: boolean }) {
     >
       {side(g.a, aWin, bWin, "left")}
       <div className="display num order-first col-span-2 flex items-baseline justify-center gap-3 text-5xl text-bulb sm:order-none sm:col-span-1 sm:text-6xl">
-        <span className={bWin ? "text-fog" : ""}><CountUp value={g.a.points} decimals={2} /></span>
+        <span className={`bulbs ${bWin ? "opacity-60" : ""}`}><CountUp value={g.a.points} decimals={2} /></span>
         <span className="text-base text-fog sm:text-xl">to</span>
-        <span className={aWin ? "text-fog" : ""}><CountUp value={g.b.points} decimals={2} /></span>
+        <span className={`bulbs ${aWin ? "opacity-60" : ""}`}><CountUp value={g.b.points} decimals={2} /></span>
       </div>
       {side(g.b, bWin, aWin, "right")}
+      {!final && <TugBar a={g.a.points} b={g.b.points} />}
     </li>
   );
 }
