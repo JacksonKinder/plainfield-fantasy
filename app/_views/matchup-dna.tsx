@@ -130,7 +130,7 @@ export default function MatchupDnaPage() {
         return (
           <Takeaway
             points={[
-              `${topDecider} decides the most head-to-head games (${pct(decidedTotals[topDecider] / decidedAll)}), so a strong ${topDecider} is worth the most in a single matchup.`,
+              `${topDecider} decides the most head-to-head games (${pct(decidedTotals[topDecider] / decidedAll)}), so it swings more games than any other position.`,
               `${manager(byTotal[0].ownerId).name} has the biggest all-around edge, ${signed(byTotal[0].total)} points a game over the league average. ${manager(byTotal.at(-1)!.ownerId).name} has the smallest (${signed(byTotal.at(-1)!.total)}).`,
             ]}
           />

@@ -74,12 +74,13 @@ export default function DraftDna() {
       {(() => {
         const qb = rows.filter((d) => d.firstQb != null).sort((a, b) => a.firstQb! - b.firstQb!);
         const reach = rows.filter((d) => d.reach != null).sort((a, b) => a.reach! - b.reach!);
+        const close = [...reach].sort((a, b) => Math.abs(a.reach!) - Math.abs(b.reach!))[0];
         const twin = rows.filter((d) => d.twin && d.twin.sim > 0).sort((a, b) => b.twin!.sim - a.twin!.sim)[0];
         return (
           <Takeaway
             points={[
               qb[0] && `${manager(qb[0].id).name} takes a quarterback earliest, on average in ${f(qb[0].firstQb)}. ${manager(qb.at(-1)!.id).name} waits the longest, until ${f(qb.at(-1)!.firstQb)}.`,
-              reach.length > 1 && `${manager(reach[0].id).name} follows their own gut most, taking players ${Math.abs(reach[0].reach!).toFixed(1)} picks ${reach[0].reach! < 0 ? "earlier" : "later"} than market ADP. ${manager(reach.at(-1)!.id).name} is the other extreme (${Math.abs(reach.at(-1)!.reach!).toFixed(1)} picks ${reach.at(-1)!.reach! < 0 ? "earlier" : "later"}).`,
+              reach.length > 1 && `${manager(reach[0].id).name} reaches the most, taking players ${Math.abs(reach[0].reach!).toFixed(1)} picks ${reach[0].reach! < 0 ? "earlier" : "later"} than market ADP on average. ${manager(close.id).name} sticks closest to the market (${Math.abs(close.reach!).toFixed(1)} picks off).`,
               twin && `${manager(twin.id).name} and ${manager(twin.twin!.id).name} draft most alike, ${twin.twin!.sim}% match.`,
             ]}
           />
