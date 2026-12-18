@@ -15,6 +15,8 @@ import { MyTeamChip } from "@/components/MyTeamChip";
 import { PaperToggle } from "@/components/PaperToggle";
 import { MyTeamStyle } from "@/components/MyTeamStyle";
 import { NavLinks } from "@/components/NavLinks";
+import { Freshness } from "@/components/Freshness";
+import { LiveTitle } from "@/components/LiveTitle";
 
 export const metadata: Metadata = {
   title: { default: "Plainfield Fantasy", template: "%s | Plainfield Fantasy" },
@@ -37,6 +39,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     ["Recaps", `/recaps/${y}`],
     ["Live", "/live"],
   ];
+  const rosters = Object.fromEntries(m.current.teams.map((t) => [t.ownerId, t.rosterId]));
+  const opponents: Record<number, number> = {};
+  for (const g of m.games) if (g.season === y && g.week === m.current.latestWeek) (opponents[g.a.rosterId] = g.b.rosterId), (opponents[g.b.rosterId] = g.a.rosterId);
   const groups = siteGroups(y).map((g) => ({ title: g.title, links: g.links.map((l) => [l.label, l.href] as [string, string]) }));
   return (
     <html lang="en" suppressHydrationWarning>
@@ -45,6 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Deco />
         <Motion />
         <MyTeamStyle />
+        <LiveTitle league={m.current.leagueId} week={m.current.latestWeek} rosters={rosters} opponents={opponents} />
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[70] focus:rounded focus:bg-bulb focus:px-3 focus:py-2 focus:text-turf">
           Skip to content
         </a>
@@ -55,7 +61,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </Link>
             <NavLinks links={nav} />
             <div className="order-2 ml-auto flex items-center gap-2 xl:order-3">
-              <MyTeamChip teams={Object.values(m.managers).filter((x) => x.active).map((x) => ({ id: x.id, name: x.name }))} />
+              <MyTeamChip teams={Object.values(m.managers).filter((x) => x.active).map((x) => ({ id: x.id, name: x.name, avatar: x.avatar }))} />
               <MoreMenu groups={groups} />
               <PaperToggle />
               <CommandPalette />
@@ -67,8 +73,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </main>
         <div className="sleeve" aria-hidden="true" />
         <footer className="mx-auto max-w-6xl px-4 pb-10 text-sm text-fog">
-          League data from Sleeper, NFL data from nflverse, ADP from Fantasy Football Calculator, verified player notes from Muffed (muffed.ai). League data last refreshed{" "}
-          {new Date(m.generatedAt).toLocaleString("en-US", { timeZone: "America/New_York" })}.{" "}
+          League data from Sleeper, NFL data from nflverse, ADP from Fantasy Football Calculator, verified player notes from Muffed (muffed.ai).{" "}
+          <Freshness at={m.generatedAt} />{" "}
           <a className="underline pointer-coarse:inline-block pointer-coarse:py-2.5" href="/calendar.ics">Calendar</a> · <a className="underline pointer-coarse:inline-block pointer-coarse:py-2.5" href="/exports">Downloads</a> · <Link className="underline pointer-coarse:inline-block pointer-coarse:py-2.5" href="/install">Get the app</Link>
         </footer>
       </body>

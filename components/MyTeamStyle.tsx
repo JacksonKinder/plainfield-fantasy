@@ -2,11 +2,12 @@
 
 import { isOwnerId, useMyTeam } from "./useMyTeam";
 
-/** Gives every link to the chosen manager's page an orange highlight, anywhere on the site. */
+/** Marks your team everywhere on the site: a glowing ring around your profile picture, a star by your name, and a soft highlight on your table rows. */
 export function MyTeamStyle() {
   const id = useMyTeam();
   if (!isOwnerId(id)) return null;
+  const link = `a[href="/teams/${id}"]:not([data-plain])`;
   return (
-    <style>{`a[href="/teams/${id}"]:not([data-plain]){background:rgb(255 132 51 / .16);border-radius:.3rem;box-shadow:0 0 0 3px rgb(255 132 51 / .16)}a[href="/teams/${id}"]:not([data-plain])::after{content:" \\2605";color:var(--color-bulb);font-size:.8em}`}</style>
+    <style>{`${link}{font-weight:700}${link}::after{content:" \\2605";color:var(--color-bulb);font-size:.8em}${link} img{box-shadow:0 0 0 2px var(--color-bulb),0 0 12px 2px rgb(255 132 51 / .55)!important}tr:has(${link}){background:rgb(246 248 255 / .07)}tr:has(${link})>td:first-child,tr:has(${link})>th:first-child{box-shadow:inset 3px 0 0 var(--color-bulb)}`}</style>
   );
 }

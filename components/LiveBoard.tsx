@@ -6,6 +6,7 @@ import { FlashScore } from "@/components/FlashScore";
 import { SoundToggle } from "@/components/SoundToggle";
 import { TugBar } from "@/components/TugBar";
 import { TdTakeover } from "@/components/TdTakeover";
+import { Freshness } from "@/components/Freshness";
 
 // A score this big gets the full-screen touchdown banner (once per team per week per browser session).
 const TD_POINTS = 150;
@@ -26,6 +27,7 @@ export function LiveBoard({ leagueId, teams, bracket }: { leagueId: string; team
 
   useEffect(() => {
     let stop = false;
+    let retries = 0;
     async function load() {
       try {
         const state = await (await fetch(`${API}/state/nfl`)).json();
@@ -36,8 +38,12 @@ export function LiveBoard({ leagueId, teams, bracket }: { leagueId: string; team
         setRows(ms);
         setUpdated(new Date());
         setFailed(false);
+        retries = 0;
       } catch {
-        if (!stop) setFailed(true);
+        if (!stop) {
+          setFailed(true);
+          if (retries++ < 3) setTimeout(() => !stop && load(), 8000 * retries); // try again soon: 8s, 16s, 24s
+        }
       }
     }
     reload.current = load;
@@ -88,9 +94,10 @@ export function LiveBoard({ leagueId, teams, bracket }: { leagueId: string; team
     <PullToRefresh onRefresh={() => reload.current()}>
       {td && <TdTakeover team={td.team} points={td.points} onDone={() => setTd(null)} />}
       <p className="mt-2 text-fog">
-        Week {week} · {started ? "scores are live" : "games have not started yet"} · updated {updated?.toLocaleTimeString("en-US", { timeZone: "America/New_York" })} ET
+        Week {week} · {started ? "scores are live" : "games have not started yet"} {updated && <Freshness at={updated.toISOString()} label="Scores updated" staleMin={3} />}
         {failed && " · last refresh failed, showing the previous numbers"}
       </p>
+      <p className="mt-1 text-xs text-fog">Scores refresh every minute while this page is open. They are provisional: the NFL can adjust stats through Tuesday.</p>
       <p className="mt-3"><SoundToggle /></p>
       <ul className="mt-6 overflow-hidden rounded-lg border border-bulb/40 bg-pitch">
         {shown.map(({ x, y, label }) => {

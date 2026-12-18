@@ -4,14 +4,15 @@ import { careers } from "@/lib/stats";
 import { f1, f2, rec, when } from "@/lib/format";
 import { Chip, Plain, Section, Scroll } from "@/components/ui";
 import { SeasonIntro } from "@/components/SeasonIntro";
-import { CountUp } from "@/components/CountUp";
-import { TugBar } from "@/components/TugBar";
+import { LiveScores, LiveTug } from "@/components/LiveGame";
 import { BracketFrame } from "@/components/BracketFrame";
 import { WeekInHistory } from "@/components/WeekInHistory";
 import { ManagerOfWeek } from "@/components/ManagerOfWeek";
+import { WinConfetti } from "@/components/WinConfetti";
 
-function ScoreRow({ g, i, final }: { g: Game; i: number; final: boolean }) {
+function ScoreRow({ g, i, final, leagueId }: { g: Game; i: number; final: boolean; leagueId: string }) {
   const year = g.season;
+  const live = { league: leagueId, week: g.week, aRoster: g.a.rosterId, bRoster: g.b.rosterId, aInit: g.a.points, bInit: g.b.points, final };
   const aWin = final && g.a.points > g.b.points;
   const bWin = final && g.b.points > g.a.points;
   const side = (s: Game["a"], win: boolean, lose: boolean, align: "left" | "right") => (
@@ -29,13 +30,9 @@ function ScoreRow({ g, i, final }: { g: Game; i: number; final: boolean }) {
       style={{ ["--i" as string]: i }}
     >
       {side(g.a, aWin, bWin, "left")}
-      <div className="display num order-first col-span-2 flex items-baseline justify-center gap-3 text-5xl text-bulb sm:order-none sm:col-span-1 sm:text-6xl">
-        <span className={`bulbs ${bWin ? "opacity-60" : ""}`}><CountUp value={g.a.points} decimals={2} /></span>
-        <span className="text-base text-fog sm:text-xl">to</span>
-        <span className={`bulbs ${aWin ? "opacity-60" : ""}`}><CountUp value={g.b.points} decimals={2} /></span>
-      </div>
+      <LiveScores {...live} />
       {side(g.b, bWin, aWin, "right")}
-      {!final && <TugBar a={g.a.points} b={g.b.points} />}
+      <LiveTug {...live} />
     </li>
   );
 }
@@ -113,6 +110,7 @@ export default function Home() {
 
   return (
     <>
+      {isFinal && <WinConfetti weekKey={`${cur.year}-${week}`} week={week} winners={shown.flatMap((g) => (g.a.points > g.b.points ? [g.a.ownerId] : g.b.points > g.a.points ? [g.b.ownerId] : []))} />}
       {champ && champ.team && <SeasonIntro team={champ.team} manager={manager(champ.id).name} year={champ.year} />}
       {cur.complete && (
         <aside className="mt-6 rounded-lg border border-bulb/50 bg-pitch p-5">
@@ -129,10 +127,11 @@ export default function Home() {
         <div className="mt-6 overflow-hidden rounded-lg border border-bulb/40 bg-pitch shadow-[0_0_60px_-20px_rgb(243_182_58/0.35)]">
           <ul>
             {shown.map((g, i) => (
-              <ScoreRow key={`${g.a.rosterId}-${g.b.rosterId}`} g={g} i={i} final={isFinal} />
+              <ScoreRow key={`${g.a.rosterId}-${g.b.rosterId}`} g={g} i={i} final={isFinal} leagueId={cur.leagueId} />
             ))}
           </ul>
         </div>
+        {!isFinal && <p className="mt-2 text-xs text-fog">Scores refresh every minute on game days. They are provisional: the NFL can adjust stats through Tuesday.</p>}
         {m.nflWeek > week && (
           <p className="mt-4">
             <Link href="/preview" className="font-semibold text-bulb underline">Week {m.nflWeek} previews</Link> <span className="text-fog">are up next.</span>

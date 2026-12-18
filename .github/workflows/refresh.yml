@@ -1,13 +1,21 @@
 # Refreshes league and NFL data on a schedule and commits the result, which triggers a new deploy.
-# Not tested here: it needs this project in a GitHub repository and Actions enabled.
+# Needs this project in a GitHub repository with Actions enabled.
+# Times are UTC. Game days in Eastern time spill into the next UTC day, so Thursday night and Monday night games
+# (Friday and Tuesday early morning UTC) have their own hourly lines. The live scores on the site do not wait for this job:
+# the browser asks Sleeper directly every minute on game days.
 name: Refresh data
 on:
   schedule:
-    - cron: "15 * * * 0,1,4"  # hourly on Sundays, Mondays and Thursdays (UTC)
-    - cron: "15 12 * * 2,3,5,6" # once a day on other days
+    - cron: "15 * * * 0,1,4"      # hourly on Sundays, Mondays and Thursdays
+    - cron: "15 0-5 * * 2,5"      # hourly after Monday night and Thursday night games (evening Eastern time)
+    - cron: "15 12 * * 2,3,5,6"   # once a day on other days (Tuesday and Wednesday catch the NFL's stat corrections)
   workflow_dispatch: {}
 permissions:
   contents: write
+  issues: write
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
 jobs:
   refresh:
     runs-on: ubuntu-latest
@@ -16,12 +24,31 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Keep the last good snapshot to compare against
+        run: cp data/snapshot.json "$RUNNER_TEMP/previous-snapshot.json"
       - run: node scripts/fetch-sleeper.mjs --fresh
       - run: node scripts/fetch-nfl.mjs --fresh
       - run: node scripts/fetch-bigplays.mjs --seasons 2026 --fresh # keeps the older seasons already saved
+      - name: Check the new data before publishing it
+        run: PREVIOUS_SNAPSHOT="$RUNNER_TEMP/previous-snapshot.json" node scripts/validate-data.mjs
       - name: Commit changes
         run: |
           git config user.name "plainfield-bot"
           git config user.email "plainfield-bot@users.noreply.github.com"
           git add data/snapshot.json data/nfl.json data/bigplays.json
-          git diff --cached --quiet || (git commit -m "Refresh league and NFL data" && git push)
+          git diff --cached --quiet || (git commit -m "Refresh league and NFL data" && git pull --rebase origin main && git push)
+      - name: Close the failure notice once a refresh works again
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for n in $(gh issue list --state open --label refresh-failed --json number -q '.[].number'); do gh issue close "$n" --comment "A refresh worked again."; done
+      - name: Open an issue if the refresh failed (GitHub emails you about it)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create refresh-failed --force --color d93f0b --description "The scheduled data refresh failed" || true
+          if [ -z "$(gh issue list --state open --label refresh-failed --json number -q '.[0].number')" ]; then
+            gh issue create --title "Data refresh failed" --label refresh-failed --body "The scheduled refresh failed or the new data did not pass its checks: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. The site keeps showing the last good data until this is fixed."
+          fi
