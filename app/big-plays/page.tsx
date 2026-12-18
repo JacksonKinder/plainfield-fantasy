@@ -1,12 +1,29 @@
 import { Plain, PageTitle } from "@/components/ui";
 import { BigPlayReplays } from "@/components/BigPlayReplays";
-import { bigPlays, hasBigPlays } from "@/lib/bigplays";
+import { bigPlays, hasBigPlays, playsForPlayer } from "@/lib/bigplays";
 
 export const metadata = { title: "Big play replays" };
 
-export default function BigPlaysPage() {
+type Search = { player?: string; season?: string; week?: string };
+
+export default async function BigPlaysPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const q = await searchParams;
   const have = hasBigPlays();
   const d = have ? bigPlays() : null;
+  // An alert opens here with ?player=<Sleeper id>&season=&week=: show that player's plays from that week if the data has them.
+  let plays = d?.plays ?? [];
+  let focusId: string | null = null;
+  let notice: string | null = null;
+  if (d && q.player && /^\w{1,12}$/.test(q.player) && /^\d{4}$/.test(q.season ?? "") && /^\d{1,2}$/.test(q.week ?? "")) {
+    const found = playsForPlayer(q.player, Number(q.season), Number(q.week));
+    if (found.length) {
+      const ids = new Set(plays.map((p) => p.id));
+      plays = [...plays, ...found.filter((p) => !ids.has(p.id))];
+      focusId = [...found].sort((a, b) => b.yards - a.yards)[0].id;
+    } else {
+      notice = `No replay for that play yet. Replays cover passes and runs of 40 yards or more and long touchdowns, and the play-by-play data posts some time after a game. Check back, or browse the biggest plays below.`;
+    }
+  }
   return (
     <>
       <PageTitle title="Big play replays" sub="The longest plays, replayed as dots on a field." />
@@ -22,7 +39,7 @@ export default function BigPlaysPage() {
         </p>
       </Plain>
       {d ? (
-        <BigPlayReplays plays={d.plays} seasons={d.seasons} total={d.total} />
+        <BigPlayReplays plays={plays} seasons={d.seasons} total={d.total} focusId={focusId} notice={notice} />
       ) : (
         <p className="mt-6 rounded-md border border-chalk/10 bg-pitch p-4">The play data has not been downloaded yet. Run <code>node scripts/fetch-bigplays.mjs</code>.</p>
       )}

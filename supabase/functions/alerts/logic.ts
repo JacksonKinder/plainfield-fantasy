@@ -297,6 +297,8 @@ const hashOf = (s: string) => {
   for (let i = 0; i < s.length; i++) x = ((x * 33) ^ s.charCodeAt(i)) >>> 0;
   return x.toString(36);
 };
+/** Where an alert about a player's big play opens: the replay page, set to that player and week (it says so if the play-by-play has not posted yet). */
+export const replayUrlFor = (pid: string, season: string, week: number) => `/big-plays?player=${encodeURIComponent(pid)}&season=${season}&week=${week}`;
 const signed = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(1)}`;
 const injuryLabel = (s: string) => ({ Out: "out", Doubtful: "doubtful", Questionable: "questionable", IR: "on IR", PUP: "on PUP", Sus: "suspended" } as Record<string, string>)[s] ?? s.toLowerCase();
 
@@ -332,6 +334,7 @@ export function detect(d: LeagueData, st: DetectState): { events: AlertEvent[]; 
   const name = (rid: number) => d.names[d.owners[rid]] ?? `Team ${rid}`;
   const pname = (pid: string) => d.players[pid]?.n ?? "a player";
   const y = d.season;
+  const replayUrl = (pid: string) => replayUrlFor(pid, y, d.week);
   const inSeason = d.seasonType === "regular" || d.seasonType === "post";
   const weekGames = d.schedule.filter((g) => g.week === d.week);
   const weekDone = weekGames.length > 0 && weekGames.every((g) => g.status === "complete");
@@ -502,7 +505,7 @@ export function detect(d: LeagueData, st: DetectState): { events: AlertEvent[]; 
             owners: [oppOwner],
             title: `${name(m.roster_id)} scored`,
             body: `${list(shownO)}. ${diff === 0 ? `Tied, ${f1(m.points)} each.` : `You ${diff > 0 ? "lead" : "trail"} ${f1(them.points)} to ${f1(m.points)}.`}`,
-            url: "/live",
+            url: replayUrl(scoring[0].pid),
             ttl: 600,
             coveredBy: scoring.some(isBigPlay) ? "bigplay" : undefined,
           });
@@ -519,7 +522,7 @@ export function detect(d: LeagueData, st: DetectState): { events: AlertEvent[]; 
             players: [c.pid],
             body: `${what.replace(" just added", ` on ${name(m.roster_id)}'s team just added`)}`,
             perOwner: { [owner]: { title: "Big play on your team", body: what } },
-            url: "/live",
+            url: replayUrl(c.pid),
             urgency: "high",
             ttl: 900,
             coveredBy: "points",
@@ -574,7 +577,7 @@ export function detect(d: LeagueData, st: DetectState): { events: AlertEvent[]; 
           players: [pid],
           title: `${isBig ? "Big play" : "Watch list"}: ${p?.n ?? pname(pid)}`,
           body: `${who} ${isBig ? "just added" : "added"} ${f1(delta)} points, ${f1(curW[pid])} so far, on ${name(w.rid)}'s team${w.starter ? "" : " (bench)"}.`,
-          url: "/live",
+          url: replayUrl(pid),
           urgency: isBig ? "high" : "normal",
           ttl: isBig ? 900 : 600,
           coveredBy: w.starter ? "points" : undefined,

@@ -668,3 +668,14 @@ test("rollover: records match what is already seeded, ids are swapped in place, 
   assert.match(sql, /O''Brien/);
   assert.ok(!/'players'/.test(sql), "the player table is kept");
 });
+
+test("alerts about a player's big play open that player's replay", () => {
+  const { state } = detect(tick1(), {});
+  const d2 = base({ matchups: [pm(1, 1, 24, ["p1", "p3"], { p1: 20, p3: 4 }), pm(2, 1, 22, ["p2", "p4"], { p2: 22, p4: 0 })], schedule: live });
+  const evs = detect(d2, state).events;
+  assert.equal(evs.find((e) => e.category === "bigplay" && e.players?.[0] === "p1")!.url, "/big-plays?player=p1&season=2026&week=15");
+  assert.equal(evs.find((e) => e.category === "opponent" && e.owners[0] === "a")!.url, "/big-plays?player=p2&season=2026&week=15");
+  assert.equal(evs.find((e) => e.category === "points")!.url, "/live", "a points update covers several players, so it stays on /live");
+  const w = detect(wd("2026-12-22T15:02:00Z", 22), detect(wd("2026-12-22T15:00:00Z", 5), {}).state).events.find((e) => e.category === "watch")!;
+  assert.equal(w.url, "/big-plays?player=p4&season=2026&week=15");
+});

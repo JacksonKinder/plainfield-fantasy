@@ -22,7 +22,7 @@ type MetaLink = { group: string; label: string; href: string; blurb: string };
 const sources: { links: MetaLink[]; terms: [string, string][] }[] = [party, fight, stadium, museum, gazette, value, market, formula, gamelab, matchup, churn, models, stock, projections, install, myteam, bigplays];
 
 // Party modes and immersive places get their own menu group; the new analytics get another.
-const PARTY = new Set(["/tournament", "/fight-night", "/stadium", "/museum", "/gazette", "/big-plays"]);
+const PARTY = new Set(["/tournament", "/fight-night", "/stadium", "/museum", "/gazette", "/big-plays", "/replay-vault"]);
 // Links that keep the group their own meta file declares (the rest are sorted into the two groups below).
 const OWN_GROUP = new Set(["/install", "/projections", "/me", "/whats-new", "/alerts"]);
 export const PARTY_GROUP = "Party and places";
