@@ -1,7 +1,7 @@
 import { manager } from "@/lib/league";
 import { eras, ERA_POINTS } from "@/lib/narrative";
 import { f1, rec } from "@/lib/format";
-import { Chip, NameLink, Plain, PageTitle, Section } from "@/components/ui";
+import { Chip, NameLink, Plain, PageTitle, Section, Takeaway } from "@/components/ui";
 
 export const metadata = { title: "Eras" };
 
@@ -11,12 +11,11 @@ export default function Eras() {
   const P = ERA_POINTS;
   return (
     <>
-      <PageTitle title="Eras" sub="League history split into chapters, by who ran the league at the time." />
+      <PageTitle title="Eras" sub="League history in chapters, by who ran the league." />
       <Plain>
         <p>
-          Each season gets a top manager. A title is worth {P.champion} points, leading the league in points {P.pfLeader}, finishing the season
-          with the best Elo rating {P.eloLeader}, and earning the top seed {P.topSeed}. The manager with the most points owns that season.
-          Back-to-back seasons owned by the same manager join into one era, and the era is named after them.
+          Each season's top manager earns points: {P.champion} for the title, {P.pfLeader} for leading in points, {P.eloLeader} for the best Elo
+          rating, {P.topSeed} for the top seed. Back-to-back seasons for the same manager join into one era named after them.
         </p>
       </Plain>
 
@@ -74,6 +73,20 @@ export default function Eras() {
           </div>
         </Section>
       ))}
+      {list.length > 0 && (() => {
+        const longest = [...list].sort((a, b) => b.seasons.length - a.seasons.length)[0];
+        const owners = new Set(list.map((e) => e.top)).size;
+        const current = list.find((e) => e.ongoing) ?? list.at(-1)!;
+        return (
+          <Takeaway
+            points={[
+              `${years.length} seasons split into ${list.length} ${list.length === 1 ? "era" : "eras"}, shared by ${owners} ${owners === 1 ? "manager" : "managers"}.`,
+              longest.seasons.length > 1 && `The longest era belongs to ${manager(longest.top).name}: ${longest.seasons.length} seasons (${longest.from} to ${longest.to}).`,
+              `${manager(current.top).name} owns the ${current.ongoing ? "current" : "latest"} era.`,
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }

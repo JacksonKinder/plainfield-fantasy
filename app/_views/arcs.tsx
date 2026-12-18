@@ -1,6 +1,6 @@
 import { manager } from "@/lib/league";
 import { arcs, dynasties, type ArcKind } from "@/lib/narrative";
-import { Chip, Plain, PageTitle, Section } from "@/components/ui";
+import { Chip, Plain, PageTitle, Section, Takeaway } from "@/components/ui";
 import { RankSpark } from "@/components/NarrativeSpark";
 
 export const metadata = { title: "Season arcs" };
@@ -18,15 +18,14 @@ export default function Arcs() {
   const dyn = dynasties();
   return (
     <>
-      <PageTitle title="Season arcs" sub="The storylines each season wrote for itself, found automatically in the weekly standings." />
+      <PageTitle title="Season arcs" sub="The storylines each season wrote, found in the weekly standings." />
       <Plain>
         <p>
-          We replay the standings week by week and look for five shapes. The comeback is the playoff team that sat lowest after week 4. The
-          collapse is the best team after week 4 that still missed the playoffs. The Cinderella is the lowest seed (bottom half of the playoff
-          field) to win a playoff game, with the most wins first. Wire to wire means first place in every weekly standing; when nobody manages
-          that, the pacesetter is whoever led at least half the weeks.
+          We replay the standings week by week. A <strong>comeback</strong> is the playoff team that sat lowest after week 4. A{" "}
+          <strong>collapse</strong> is the best team after week 4 that missed the playoffs. A <strong>Cinderella</strong> is a bottom-half playoff seed that
+          won a playoff game. <strong>Wire to wire</strong> is first place every week; if nobody did that, the <strong>pacesetter</strong> led at least
+          half the weeks. Lines show rank by week, with the playoff cut dashed.
         </p>
-        <p>Each line shows rank by week, with first place at the top. The dashed line is the playoff cut. A story only appears when the numbers back it up.</p>
       </Plain>
 
       {seasons.map((s) => (
@@ -89,6 +88,22 @@ export default function Arcs() {
           <p className="text-fog">Nobody has reached back-to-back semifinals yet.</p>
         )}
       </Section>
+      {(() => {
+        const all = seasons.flatMap((s) => s.arcs);
+        const by = (k: ArcKind) => all.filter((a) => a.kind === k);
+        const tally = new Map<string, number>();
+        for (const a of all) tally.set(a.ownerId, (tally.get(a.ownerId) ?? 0) + 1);
+        const star = [...tally].sort((a, b) => b[1] - a[1])[0];
+        return (
+          <Takeaway
+            points={[
+              `${all.length} storylines across ${seasons.length} seasons: ${by("comeback").length} comebacks, ${by("collapse").length} collapses, ${by("cinderella").length} Cinderella runs.`,
+              star && star[1] > 1 && `${manager(star[0]).name} has been part of the most storylines (${star[1]}).`,
+              dyn.length > 0 && `${dyn.length} ${dyn.length === 1 ? "dynasty window has" : "dynasty windows have"} opened, with ${manager(dyn[0].ownerId).name} reaching the final four ${dyn[0].years.length} years running.`,
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }

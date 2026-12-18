@@ -1,6 +1,7 @@
 import { hallOfShame } from "@/lib/stories";
 import { f1, f2, pct, signed } from "@/lib/format";
-import { Chip, Plain, PageTitle, Scroll, Section } from "@/components/ui";
+import { Chip, Plain, PageTitle, Scroll, Section, Takeaway } from "@/components/ui";
+import { manager } from "@/lib/league";
 
 export const metadata = { title: "Hall of shame" };
 
@@ -10,11 +11,7 @@ export default function Shame() {
     <>
       <PageTitle title="Hall of shame" sub="The moments everyone would like to forget." />
       <Plain>
-        <p>
-          Every league has them. This page collects the worst scores, the biggest lineup mistakes, the worst trades, the biggest draft busts, and
-          the unluckiest seasons, all pulled from real results. It is meant for laughs. Everybody on this page is also on a leaderboard
-          somewhere else.
-        </p>
+        <p>The worst scores, lineup mistakes, trades, draft busts and unluckiest seasons, all from real results. It is for laughs: everyone here is on a leaderboard somewhere else.</p>
       </Plain>
 
       <Section title="Lowest scores ever">
@@ -162,6 +159,24 @@ export default function Shame() {
           </ul>
         </Section>
       </div>
+      {(() => {
+        const tally = new Map<string, number>();
+        for (const id of [...h.lowest.map((x) => x.ownerId), ...h.blunders.map((x) => x.ownerId), ...h.losing.map((x) => x.ownerId)]) tally.set(id, (tally.get(id) ?? 0) + 1);
+        const worst = [...tally].sort((a, b) => b[1] - a[1])[0];
+        const low = h.lowest[0];
+        const blunder = h.blunders[0];
+        const streak = h.losing[0];
+        return (
+          <Takeaway
+            points={[
+              low && `The lowest score ever was ${manager(low.ownerId).name}'s ${f2(low.points)} in ${low.season} week ${low.week}.`,
+              blunder && `The worst lineup call cost ${manager(blunder.ownerId).name} ${f1(blunder.gap)} points in ${blunder.season} week ${blunder.week}.`,
+              streak && `The longest losing streak is ${streak.length} games, by ${manager(streak.ownerId).name}.`,
+              worst && worst[1] > 1 && `${manager(worst[0]).name} appears on these lists the most (${worst[1]} times), which says as much about being around a long time as playing badly.`,
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }
