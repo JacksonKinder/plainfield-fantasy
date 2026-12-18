@@ -1,6 +1,6 @@
 import { DRAFT_POS, FLEX_POS, SLOT_GROUPS, titleFormula, type Finish, type Trait } from "@/lib/formula";
 import { f1, f2, pct, signed } from "@/lib/format";
-import { NameLink, Plain, PageTitle, Scroll, Section } from "@/components/ui";
+import { NameLink, Plain, PageTitle, Scroll, Section, Takeaway } from "@/components/ui";
 
 export const metadata = { title: "Title formula" };
 
@@ -13,32 +13,17 @@ export default function TitleFormula() {
   const clear = formula.filter((f) => Math.abs(f.d) >= 2 * f.se).length;
   return (
     <>
-      <PageTitle title="Title formula" sub="What playoff teams and champions do differently, from the lineup to the draft." />
+      <PageTitle title="Title formula" sub="What playoff teams and champions do differently." />
       <Plain>
         <p>
-          Every number here uses the regular season only, the weeks before the playoffs start in week 15, for all {teams.length} team-seasons from 2022
-          to 2026.
+          Every number is regular season only, for all {teams.length} team-seasons. <strong>Slot share</strong> is the share of a team&apos;s starting
+          points from each slot (QB, RB, WR, TE, FLEX, K, DEF). <strong>Star power</strong> is the share from its 3 best scorers.{" "}
+          <strong>Depth</strong> is bench points per week. <strong>Draft shape</strong> is the positions taken in rounds 1 to 3.
         </p>
         <p>
-          Slot share is the part of a team&apos;s starting points that came from each slot group: QB, the RB slots, the WR slots, TE, FLEX, K and DEF. An
-          empty slot counts as 0, and the shares add up to 100%. FLEX fill is the share of filled FLEX starts that went to an RB, a WR or a TE. Star power is
-          the share of starting points from the team&apos;s 3 best scorers, counting only what each scored while in that team&apos;s lineup. Depth is bench
-          points per week: points scored by rostered players who were not started, divided by weeks played. Draft shape is how many RBs, WRs, QBs and TEs
-          the team took in rounds 1 to 3.
-        </p>
-        <p>
-          Teams fall into four groups: champions, runners-up, other playoff teams and non-playoff teams. Only {titles} titles have been decided (2022 to
-          2025), so the champion averages rest on {titles} teams. 2026 is still in its playoffs, so its 6 playoff teams sit with the other playoff teams
-          and its other 6 teams with the non-playoff teams.
-        </p>
-        <p>
-          The formula ranks every trait by standardized difference: the playoff-team average minus everyone else&apos;s average, divided by the standard
-          deviation across all team-seasons. The 5 biggest gaps, plus or minus, make the list. DEF share only uses 2022 and 2023, the seasons with a DEF
-          slot. Each gap comes with a rough standard error for groups this size; a gap smaller than twice its standard error could easily be chance.
-        </p>
-        <p>
-          In 2022 and 2023 the lineup had 1 FLEX plus a DEF. From 2024 the DEF slot became a second FLEX, so the FLEX and DEF shares shift between the
-          two eras.
+          The formula ranks each trait by the playoff-team average minus everyone else&apos;s, in standard deviations, and keeps the 5 biggest. Only{" "}
+          {titles} titles have been decided, so champion averages rest on {titles} teams. A gap under twice its standard error could easily be chance.
+          Lineups changed in 2024: the DEF slot became a second FLEX.
         </p>
       </Plain>
 
@@ -243,6 +228,17 @@ export default function TitleFormula() {
           </table>
         </Scroll>
       </Section>
+      {formula.length > 0 && (
+        <Takeaway
+          points={[
+            `The trait that most separates playoff teams is ${formula[0].trait.label.toLowerCase()}: ${formula[0].d > 0 ? "playoff teams have more of it" : "playoff teams have less of it"} than everyone else.`,
+            clear === 0
+              ? "No trait clears twice its standard error, so no single recipe reliably builds a playoff team here."
+              : `${clear} of the top 5 traits are clearly more than chance.`,
+            `Only ${titles} titles have been decided, so any pattern for champions specifically is a hint, not a rule.`,
+          ]}
+        />
+      )}
     </>
   );
 }
