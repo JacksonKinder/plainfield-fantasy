@@ -115,7 +115,7 @@ export default function Home() {
       {cur.complete && (
         <aside className="mt-6 rounded-lg border border-bulb/50 bg-pitch p-5">
           <p className="display text-3xl text-bulb">It is the offseason</p>
-          <p className="mt-1">The {cur.year} season is over. Look back at the <Link className="text-bulb underline" href={`/yearbook/${cur.year}`}>yearbook</Link>, find a keeper in <Link className="text-bulb underline" href="/tools/draft-day">draft day</Link>, or relive it in <Link className="text-bulb underline" href="/wrapped">Wrapped</Link>.</p>
+          <p className="mt-1">The {cur.year} season is over. Look back at the <Link className="text-bulb underline" href={`/yearbook/${cur.year}`}>yearbook</Link>, find a keeper in <Link className="text-bulb underline" href="/drafts/draft-day">draft day</Link>, or relive it in <Link className="text-bulb underline" href="/wrapped">Wrapped</Link>.</p>
         </aside>
       )}
       <section className="pt-10">

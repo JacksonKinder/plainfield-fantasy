@@ -66,7 +66,7 @@ export function DraftReceiptsView({ year }: { year: number }) {
   return (
     <>
       <PageTitle title="Draft receipts" sub="The boldest picks of each draft, and how they aged." />
-      <YearTabs base="/draft-receipts" years={years} active={year} />
+      <YearTabs base="/drafts/draft-receipts" years={years} active={year} />
       <Plain>
         <p>
           Gap is the pick number minus the market pick. A negative gap is a reach, a positive gap is a value. Points are regular season points, and

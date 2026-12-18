@@ -35,7 +35,7 @@ export function wave3Links(y: number): { group: string; label: string; href: str
     .map((l) => ({
       ...l,
       href: l.href.replace(/\/2026$/, `/${y}`),
-      group: OWN_GROUP.has(l.href) ? l.group : PARTY.has(l.href) || l.href.startsWith("/redraft") ? PARTY_GROUP : ADVANCED_GROUP,
+      group: OWN_GROUP.has(l.href) ? l.group : PARTY.has(l.href) || l.href.startsWith("/drafts/redraft") ? PARTY_GROUP : ADVANCED_GROUP,
     }));
 }
 

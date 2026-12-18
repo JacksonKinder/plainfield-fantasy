@@ -12,7 +12,11 @@ export default async function Unlock({ searchParams }: { searchParams: Promise<{
           <span className="mb-1 block text-sm text-fog">Password</span>
           <input type="password" name="password" required autoFocus className="w-full rounded-md border border-chalk/20 bg-pitch px-3 py-2" />
         </label>
-        {sp.error && <p role="alert" className="text-loss">That password did not work. Try again.</p>}
+        {sp.error && (
+          <p role="alert" className="text-loss">
+            {sp.error === "2" ? "Too many wrong tries. Wait a few minutes, then try again." : "That password did not work. Try again."}
+          </p>
+        )}
         <button type="submit" className="rounded-full bg-bulb px-5 py-2 font-bold text-turf">
           Enter
         </button>

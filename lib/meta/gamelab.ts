@@ -1,7 +1,7 @@
 // Sitemap links and glossary terms for the jinx index and the hot hand test.
 export const links = [
-  { group: "Analytics", label: "Jinx index", href: "/jinx", blurb: "Do opponents play up against you? Plus every buzzsaw loss." },
-  { group: "Analytics", label: "Hot hand test", href: "/hot-hand", blurb: "Does a big week predict another one? Tested against shuffled seasons." },
+  { group: "Analytics", label: "Jinx index", href: "/luck-and-skill/jinx", blurb: "Do opponents play up against you? Plus every buzzsaw loss." },
+  { group: "Analytics", label: "Hot hand test", href: "/luck-and-skill/hot-hand", blurb: "Does a big week predict another one? Tested against shuffled seasons." },
 ];
 
 export const terms: [string, string][] = [

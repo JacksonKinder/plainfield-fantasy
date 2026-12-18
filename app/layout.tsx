@@ -49,7 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <header className="glass-bar sticky top-0 z-20 border-b border-chalk/10">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
-            <Link href="/" className="display wordmark order-1 shrink-0 text-2xl text-bulb">
+            <Link href="/" className="display wordmark order-1 shrink-0 text-2xl text-bulb pointer-coarse:py-2">
               Plainfield Fantasy
             </Link>
             <NavLinks links={nav} />
@@ -66,7 +66,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <footer className="mx-auto max-w-6xl px-4 pb-10 text-sm text-fog">
           League data from Sleeper, NFL data from nflverse, ADP from Fantasy Football Calculator, verified player notes from Muffed (muffed.ai). League data last refreshed{" "}
           {new Date(m.generatedAt).toLocaleString("en-US", { timeZone: "America/New_York" })}.{" "}
-          <a className="underline" href="/calendar.ics">Calendar</a> · <a className="underline" href="/exports">Downloads</a> · <Link className="underline" href="/install">Get the app</Link>
+          <a className="underline pointer-coarse:inline-block pointer-coarse:py-2.5" href="/calendar.ics">Calendar</a> · <a className="underline pointer-coarse:inline-block pointer-coarse:py-2.5" href="/exports">Downloads</a> · <Link className="underline pointer-coarse:inline-block pointer-coarse:py-2.5" href="/install">Get the app</Link>
         </footer>
       </body>
     </html>

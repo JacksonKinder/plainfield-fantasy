@@ -1,7 +1,7 @@
 // Menu links and glossary terms for wins above replacement and start/sit hit rate. Merged into the sitemap and glossary by the coordinator.
 export const links = [
   { group: "Analytics", label: "Wins above replacement", href: "/war", blurb: "How many games each starter won his team over a waiver-wire fill-in." },
-  { group: "Analytics", label: "Start/sit hit rate", href: "/start-sit/2026", blurb: "How often each manager started the right player, with the close calls." },
+  { group: "Analytics", label: "Start/sit hit rate", href: "/lineup-center/start-sit/2026", blurb: "How often each manager started the right player, with the close calls." },
 ];
 
 export const terms: [string, string][] = [

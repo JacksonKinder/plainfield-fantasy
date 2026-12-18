@@ -1,7 +1,7 @@
 // Sitemap links and glossary terms for the party-mode pages (folded into lib/sitemap.ts and the glossary).
 export const links = [
   { group: "Fun and keepsakes", label: "All-time tournament", href: "/tournament", blurb: "Every team-season in one bracket, played with real weekly scores." },
-  { group: "Analytics", label: "Re-draft", href: "/redraft/2026", blurb: "Every draft redone with hindsight: where each pick should have gone." },
+  { group: "Analytics", label: "Re-draft", href: "/drafts/redraft/2026", blurb: "Every draft redone with hindsight: where each pick should have gone." },
 ];
 
 export const terms: [string, string][] = [

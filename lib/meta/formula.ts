@@ -1,7 +1,7 @@
 // Menu links and glossary terms for the title formula and round value pages. Merged into the sitemap and glossary by the coordinator.
 export const links = [
-  { group: "Analytics", label: "Title formula", href: "/title-formula", blurb: "How champions and playoff teams built their lineups, rosters and drafts, and the 5 traits that separate them from the rest." },
-  { group: "Analytics", label: "Round value", href: "/round-value", blurb: "What each draft round returns at QB, RB, WR and TE: points per game, hit rate and the best value round." },
+  { group: "Analytics", label: "Title formula", href: "/title-odds/title-formula", blurb: "How champions and playoff teams built their lineups, rosters and drafts, and the 5 traits that separate them from the rest." },
+  { group: "Analytics", label: "Round value", href: "/drafts/round-value", blurb: "What each draft round returns at QB, RB, WR and TE: points per game, hit rate and the best value round." },
 ];
 
 export const terms: [string, string][] = [

@@ -46,7 +46,7 @@ export function CommandPalette() {
   };
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="whitespace-nowrap rounded-full border border-chalk/25 px-3 py-1 text-sm text-fog hover:text-chalk" aria-label="Search the site">
+      <button type="button" onClick={() => setOpen(true)} className="pointer-coarse:min-h-11 pointer-coarse:inline-flex pointer-coarse:items-center whitespace-nowrap rounded-full border border-chalk/25 px-3 py-1 text-sm text-fog hover:text-chalk" aria-label="Search the site">
         Search <kbd className="ml-1 hidden text-xs sm:inline">⌘K</kbd>
       </button>
       {open && (

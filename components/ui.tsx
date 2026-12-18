@@ -64,7 +64,7 @@ export function Chip({ id, link = true }: { id: string; link?: boolean }) {
     </span>
   );
   return link ? (
-    <Link href={`/teams/${encodeURIComponent(id)}`} className="hover:text-bulb">
+    <Link href={`/teams/${encodeURIComponent(id)}`} className="hover:text-bulb pointer-coarse:inline-block pointer-coarse:py-2">
       {inner}
     </Link>
   ) : (
@@ -80,7 +80,7 @@ export function YearTabs({ base, years, active }: { base: string; years: number[
           key={y}
           href={`${base}/${y}`}
           aria-current={y === active ? "page" : undefined}
-          className={`num rounded-full border px-4 py-1.5 text-sm font-semibold ${
+          className={`num rounded-full border px-4 py-1.5 text-sm font-semibold pointer-coarse:py-2.5 ${
             y === active ? "border-bulb bg-bulb text-turf" : "border-chalk/20 text-fog hover:border-chalk/60 hover:text-chalk"
           }`}
         >

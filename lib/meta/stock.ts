@@ -1,6 +1,6 @@
 // Sitemap links and glossary terms for roster stock and historical comps.
 export const links = [
-  { group: "Analytics", label: "Roster stock", href: "/roster-stock/2026", blurb: "Each team's lineup strength week by week, with every trade and pickup marked." },
+  { group: "Analytics", label: "Roster stock", href: "/lineup-center/roster-stock/2026", blurb: "Each team's lineup strength week by week, with every trade and pickup marked." },
   { group: "Analytics", label: "Historical comps", href: "/comps", blurb: "The past team-seasons each current team looks most like, and how they finished." },
 ];
 

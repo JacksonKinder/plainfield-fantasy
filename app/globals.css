@@ -633,3 +633,9 @@ html[data-paper] button.bg-bulb, html[data-paper] a.bg-bulb { background-image: 
 @media print { .flake, .snap-wipe { display: none !important; } }
 /* The search palette sits over busy content, so it gets a nearly solid background. */
 .palette-pop { background-color: color-mix(in oklab, var(--color-turf) 94%, transparent); }
+
+/* The phone menu scrolls sideways: fade its right edge so it is clear there is more. */
+@media (max-width: 1279px) {
+  .nav-scroll { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); scrollbar-width: none; }
+  .nav-scroll::-webkit-scrollbar { display: none; }
+}

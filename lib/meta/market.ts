@@ -1,7 +1,7 @@
 // Menu links and glossary terms for the trade market index and the trade deadline report. Merged into the sitemap and glossary by the coordinator.
 export const links = [
-  { group: "Analytics", label: "Trade market index", href: "/trade-market", blurb: "What the league pays for each position in a trade, and what buyers got back." },
-  { group: "Analytics", label: "Trade deadline report", href: "/trade-deadline/2026", blurb: "Who bought and who sold at each trade deadline, and how it worked out." },
+  { group: "Analytics", label: "Trade market index", href: "/trade-center/trade-market", blurb: "What the league pays for each position in a trade, and what buyers got back." },
+  { group: "Analytics", label: "Trade deadline report", href: "/trade-center/trade-deadline/2026", blurb: "Who bought and who sold at each trade deadline, and how it worked out." },
 ];
 
 export const terms: [string, string][] = [

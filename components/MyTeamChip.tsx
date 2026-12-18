@@ -9,7 +9,7 @@ export function MyTeamChip({ teams }: { teams: { id: string; name: string }[] })
   return (
     <Link
       href="/me"
-      className="max-w-[9.5rem] truncate rounded-full border border-bulb/50 px-3 py-1 text-sm font-semibold text-bulb hover:bg-bulb hover:text-turf"
+      className="pointer-coarse:min-h-11 pointer-coarse:inline-flex pointer-coarse:items-center max-w-[9.5rem] truncate rounded-full border border-bulb/50 px-3 py-1 text-sm font-semibold text-bulb hover:bg-bulb hover:text-turf"
       title={mine ? "Your team" : "Choose your team"}
     >
       {mine ? `\u2605 ${mine.name}` : "Pick your team"}

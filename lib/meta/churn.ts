@@ -1,6 +1,6 @@
 // Sitemap link and glossary terms for roster churn.
 export const links = [
-  { group: "Analytics", label: "Roster churn vs winning", href: "/churn", blurb: "Do busy managers win more? Moves, turnover and all-play, every season." },
+  { group: "Analytics", label: "Roster churn vs winning", href: "/waiver-center/churn", blurb: "Do busy managers win more? Moves, turnover and all-play, every season." },
 ];
 
 export const terms: [string, string][] = [

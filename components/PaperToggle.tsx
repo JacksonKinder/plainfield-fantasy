@@ -21,7 +21,7 @@ export function PaperToggle() {
           localStorage.setItem("pf-paper", next ? "1" : "0");
         } catch {}
       }}
-      className="whitespace-nowrap rounded-full border border-chalk/25 px-3 py-1 text-sm text-fog hover:text-chalk aria-pressed:bg-chalk/15 aria-pressed:text-chalk"
+      className="pointer-coarse:min-h-11 pointer-coarse:inline-flex pointer-coarse:items-center whitespace-nowrap rounded-full border border-chalk/25 px-3 py-1 text-sm text-fog hover:text-chalk aria-pressed:bg-chalk/15 aria-pressed:text-chalk"
     >
       Paper
     </button>
