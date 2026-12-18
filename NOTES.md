@@ -156,3 +156,8 @@ Last build: 995 static pages, no errors, 0 broken internal links. Checked in a b
 1. More polish (desktop and mobile review of main pages, copy and number spot checks).
 2. Deploy to Vercel: put the project in git, create the project, set `SITE_PASSWORD`, deploy, verify, then optionally add a custom domain. Ask the owner before anything goes live.
 3. Decide on a database/auth provider if community features are wanted.
+
+## Hubs (added on the polish-and-consolidate branch)
+Related analysis pages are tabs inside eight hubs: `/luck-and-skill`, `/title-odds`, `/drafts`, `/trade-center`, `/lineup-center`, `/waiver-center`, `/league-history`, `/rivalry-center`. The page bodies live in `app/_views/<tab>.tsx` (the underscore keeps them out of routing). `app/_hub/hubs.ts` lists each hub's tabs; to add a tab, drop a view in `_views` and add one `plain(...)` or `yearly(...)` line there. Season tabs live at `/<hub>/<tab>/<year>`. Every old address redirects (list in `next.config.ts`). Detail pages like `/rivalries/[a]/[b]` and `/teams/[id]` did not move.
+Login: the `pf_access` cookie is signed, expires after 30 days, and six wrong passwords in ten minutes lock that visitor out (counts are per server instance, so it slows guessing but is not a hard wall).
+Checks: `npm test` and `npm run typecheck`.

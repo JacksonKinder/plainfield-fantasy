@@ -144,7 +144,7 @@ export default async function Pair({ params }: { params: Promise<{ a: string; b:
         </Scroll>
       </Section>
       <p className="mt-8 text-sm text-fog">
-        <Link href="/rivalries" className="text-bulb underline">
+        <Link href="/rivalry-center/rivalries" className="text-bulb underline">
           Back to the rivalry grid
         </Link>
       </p>

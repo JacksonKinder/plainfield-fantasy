@@ -16,7 +16,7 @@ export default function Trailers() {
           Each trailer shows the all-time record between two managers, how they have scored lately, their win chance, and the last time they
           met. Win chance comes from a simple model of each team&apos;s average and weekly swings. Trailers exist for this week and for every
           playoff week. For the full picture of this week, see the <Link href="/preview" className="underline hover:text-bulb">preview</Link>; for
-          every pair, the <Link href="/rivalries" className="underline hover:text-bulb">rivalries</Link> page.
+          every pair, the <Link href="/rivalry-center/rivalries" className="underline hover:text-bulb">rivalries</Link> page.
         </p>
       </Plain>
       {cur && (

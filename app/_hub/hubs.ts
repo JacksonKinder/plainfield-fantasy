@@ -37,6 +37,20 @@ import * as waiver_radar from "../_views/waiver-radar";
 import * as panic_meter from "../_views/panic-meter";
 import * as regression from "../_views/regression";
 import * as churn from "../_views/churn";
+import * as best_ever from "../_views/best-ever";
+import * as goat from "../_views/goat";
+import * as hall_of_fame from "../_views/hall-of-fame";
+import * as hall_of_shame from "../_views/hall-of-shame";
+import * as eras from "../_views/eras";
+import * as arcs from "../_views/arcs";
+import * as droughts from "../_views/droughts";
+import * as timeline from "../_views/timeline";
+import * as milestones from "../_views/milestones";
+import * as achievements from "../_views/achievements";
+import * as rivalries from "../_views/rivalries";
+import * as rivalry_heat from "../_views/rivalry-heat";
+import * as matchup_dna from "../_views/matchup-dna";
+import * as compare from "../_views/compare";
 
 export const luck_and_skill_hub: Hub = {
   slug: "luck-and-skill",
@@ -122,4 +136,34 @@ export const waiver_center_hub: Hub = {
   ],
 };
 
-export const HUBS: Hub[] = [luck_and_skill_hub, title_odds_hub, drafts_hub, trade_center_hub, lineup_center_hub, waiver_center_hub];
+export const league_history_hub: Hub = {
+  slug: "league-history",
+  title: "League history",
+  sub: "The league's story: the best, the worst, the eras, and the badges.",
+  tabs: [
+    plain("best-ever", "Best ever", "The top seasons, weeks and players in league history.", best_ever),
+    plain("goat", "GOAT ranking", "Every manager ranked on a points system for titles and wins.", goat),
+    plain("hall-of-fame", "Hall of fame", "Induction classes with speeches written from career numbers.", hall_of_fame),
+    plain("hall-of-shame", "Hall of shame", "The worst weeks, losses and decisions on record.", hall_of_shame),
+    plain("eras", "Eras", "League history split into chapters by who ran the league.", eras),
+    plain("arcs", "Season arcs", "Comebacks, collapses and Cinderellas.", arcs),
+    plain("droughts", "Droughts", "How long everyone has waited for a title, and the near misses.", droughts),
+    plain("timeline", "Timeline", "Every season's big moments in order.", timeline),
+    plain("milestones", "Milestones", "Career marks reached and coming up.", milestones),
+    plain("achievements", "Achievements", "Badges handed out automatically from league history.", achievements),
+  ],
+};
+
+export const rivalry_center_hub: Hub = {
+  slug: "rivalry-center",
+  title: "Rivalry center",
+  sub: "Head-to-head records, rivalry heat, and manager matchups.",
+  tabs: [
+    plain("rivalries", "Rivalries", "Head-to-head records for every pair of managers.", rivalries),
+    plain("rivalry-heat", "Rivalry heat", "Every rivalry scored 0 to 100, with a map of the hottest.", rivalry_heat),
+    plain("matchup-dna", "Matchup DNA", "What decides each manager's head-to-head results.", matchup_dna),
+    plain("compare", "Compare managers", "Pick any two managers and jump to their full head-to-head page.", compare),
+  ],
+};
+
+export const HUBS: Hub[] = [luck_and_skill_hub, title_odds_hub, drafts_hub, trade_center_hub, lineup_center_hub, waiver_center_hub, league_history_hub, rivalry_center_hub];

@@ -1,6 +1,6 @@
 // Sitemap link and glossary terms for Matchup DNA.
 export const links = [
-  { group: "Analytics", label: "Matchup DNA", href: "/matchup-dna", blurb: "Position-by-position edges for every manager and every head-to-head series." },
+  { group: "Analytics", label: "Matchup DNA", href: "/rivalry-center/matchup-dna", blurb: "Position-by-position edges for every manager and every head-to-head series." },
 ];
 
 export const terms: [string, string][] = [

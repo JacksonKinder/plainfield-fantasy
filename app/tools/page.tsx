@@ -17,7 +17,7 @@ export default function Tools() {
     ["Keeper values", "/drafts/keepers", "Every rostered player's keeper value, ranked team by team, with the best keeper highlighted."],
     ["Playoff scenarios", "/title-odds/scenarios", "Click who wins each playoff game and see how likely that exact path is."],
     ["What-if scoring", "/tools/scoring", "Replay this season with standard, half-PPR, or 6-point passing TDs and see who would have moved up or down."],
-    ["Compare managers", "/compare", "Pick any two managers and jump to their full head-to-head page."],
+    ["Compare managers", "/rivalry-center/compare", "Pick any two managers and jump to their full head-to-head page."],
     ["Matchup previews", "/preview", "A broadcast-style preview of next week's games with win estimates and key players."],
     ["Roster strength", "/rosters", "How every team stacks up at QB, RB, WR, TE, and FLEX, with injury counts."],
     ["Defense vs position", "/defense-vs-position", "Which NFL defenses give up the most fantasy points to each position."],
