@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { FlashScore } from "@/components/FlashScore";
+import { SoundToggle } from "@/components/SoundToggle";
 import { TugBar } from "@/components/TugBar";
 import { TdTakeover } from "@/components/TdTakeover";
 
@@ -87,6 +88,7 @@ export function LiveBoard({ leagueId, teams, bracket }: { leagueId: string; team
         Week {week} · {started ? "scores are live" : "games have not started yet"} · updated {updated?.toLocaleTimeString("en-US", { timeZone: "America/New_York" })} ET
         {failed && " · last refresh failed, showing the previous numbers"}
       </p>
+      <p className="mt-3"><SoundToggle /></p>
       <ul className="mt-6 overflow-hidden rounded-lg border border-bulb/40 bg-pitch">
         {shown.map(({ x, y, label }) => {
           const lead = x.points === y.points ? 0 : x.points > y.points ? 1 : -1;

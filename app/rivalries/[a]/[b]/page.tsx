@@ -5,6 +5,7 @@ import { careers } from "@/lib/stats";
 import { f1, f2, pct, rec } from "@/lib/format";
 import { Chip, Plain, PageTitle, Scroll, Section } from "@/components/ui";
 import { PlaybookRoutes } from "@/components/PlaybookRoutes";
+import { TrophyBanner } from "@/components/Trophies";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -47,6 +48,7 @@ export default async function Pair({ params }: { params: Promise<{ a: string; b:
           </p>
         </div>
       </div>
+      <TrophyBanner a={a} b={b} />
       <Plain>
         <p>
           This page covers every regular-season and playoff game between these two managers. The <strong>feud meter</strong> goes up when they

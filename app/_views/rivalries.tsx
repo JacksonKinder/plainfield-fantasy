@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getModel, manager } from "@/lib/league";
 import { activeManagers, pair, rivalries } from "@/lib/stats";
 import { Chip, Plain, PageTitle, Scroll, Section } from "@/components/ui";
+import { TrophyCase } from "@/components/Trophies";
 
 export const metadata = { title: "Rivalries" };
 
@@ -80,6 +81,8 @@ export default function Rivalries() {
           </tbody>
         </table>
       </Scroll>
+
+      <TrophyCase />
 
       <div className="grid gap-x-10 lg:grid-cols-2">
         <Section title="Most played">

@@ -3,6 +3,7 @@ import { previews } from "@/lib/series";
 import { eloRatings } from "@/lib/analytics";
 import { UsageTable } from "@/components/usage";
 import { Chip, Plain, PageTitle } from "@/components/ui";
+import { HearRecap } from "@/components/HearRecap";
 
 export const metadata = { title: "Matchup previews" };
 
@@ -12,6 +13,14 @@ export default function Preview() {
   return (
     <>
       <PageTitle title={`Week ${p.week} previews`} sub="The tale of the tape for every game." />
+      <p className="mt-4">
+        <HearRecap
+          label="Hear the previews"
+          text={`Welcome to the Plainfield Fantasy Network. Here are the week ${p.week} previews. ${p.games
+            .map((g) => `${manager(g.a).name} against ${manager(g.b).name}. ${g.label}. We give ${g.winA >= 0.5 ? manager(g.a).name : manager(g.b).name} a ${Math.round(Math.max(g.winA, 1 - g.winA) * 100)} percent chance.`)
+            .join(" ")}`}
+        />
+      </p>
       <Plain>
         <p>
           Each card is a preview of an upcoming game. <strong>Typical score</strong> is what a team usually scores, from its season and its last six

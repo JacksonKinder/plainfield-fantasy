@@ -7,6 +7,7 @@ import { SeasonIntro } from "@/components/SeasonIntro";
 import { CountUp } from "@/components/CountUp";
 import { TugBar } from "@/components/TugBar";
 import { BracketFrame } from "@/components/BracketFrame";
+import { WeekInHistory } from "@/components/WeekInHistory";
 
 function ScoreRow({ g, i, final }: { g: Game; i: number; final: boolean }) {
   const year = g.season;
@@ -228,6 +229,8 @@ export default function Home() {
           </Section>
         </div>
       </div>
+
+      <WeekInHistory />
 
       <Section title="Latest moves">
         <ul className="divide-y divide-chalk/10 rounded-md border border-chalk/10 bg-pitch/60">

@@ -1,4 +1,5 @@
-import { getModel } from "@/lib/league";
+import { getModel, manager } from "@/lib/league";
+import { HearRecap } from "@/components/HearRecap";
 import { weeklyStories } from "@/lib/stories";
 import { Chip, Plain, PageTitle, YearTabs } from "@/components/ui";
 
@@ -32,6 +33,11 @@ export default async function Recaps({ params }: { params: Promise<{ year: strin
             <h2 className="display text-4xl">
               Week {w.week} <span className="text-xl text-bulb">{w.label}</span>
             </h2>
+            <p className="mt-2">
+              <HearRecap
+                text={`${year} season, week ${w.week}. ${[...w.paragraphs, ...w.awards.map((a) => `${a.title}: ${manager(a.who).name}. ${a.text}`)].join(" ")}`}
+              />
+            </p>
             <div className="mt-3 max-w-[68ch] space-y-3 leading-relaxed">
               {w.paragraphs.map((p, i) => (
                 <p key={i}>{p}</p>
