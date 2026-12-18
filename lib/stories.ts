@@ -174,8 +174,8 @@ export function achievements(): Badge[] {
   add("hardluck", "Hard luck", "The unluckiest career schedule.", unlucky ? [{ ownerId: unlucky.id, detail: `${f1(unlucky.luck)} wins from luck` }] : []);
   const sk = streaks().win[0];
   if (sk) add("streak", "Streak king", "The longest winning streak in league history.", [{ ownerId: sk.ownerId, detail: `${sk.length} wins in a row` }]);
-  const pm = cs.filter((c) => c.seasons >= 3).map((c) => [c.id, c.pf / c.seasons] as const).sort((a, b) => b[1] - a[1])[0];
-  if (pm) add("points", "Points machine", "The most points scored per season (3 or more seasons).", [{ ownerId: pm[0], detail: `${f1(pm[1])} per season` }]);
+  const pm = cs.filter((c) => c.seasons >= 3).map((c) => [c.id, c.ppg] as const).sort((a, b) => b[1] - a[1])[0];
+  if (pm) add("points", "Points machine", "The most regular-season points a game (3 or more seasons).", [{ ownerId: pm[0], detail: `${f1(pm[1])} a game` }]);
   const elo = [...eloRatings().entries()].filter(([id]) => manager(id).active).sort((a, b) => b[1].rating - a[1].rating)[0];
   if (elo) add("elo", "Elo king", "The highest Elo rating among current managers.", [{ ownerId: elo[0], detail: `${Math.round(elo[1].rating)} Elo` }]);
   return badges;

@@ -30,7 +30,7 @@ export default function Teams() {
             {rec(c.wins, c.losses, c.ties)} all time · {pct(c.winPct)}
           </p>
           <p className="num text-sm text-fog">
-            {c.titles} {c.titles === 1 ? "title" : "titles"} · {c.playoffs} playoff trips · {f1(c.pf / Math.max(1, c.seasons))} points a year
+            {c.titles} {c.titles === 1 ? "title" : "titles"} · {c.playoffs} playoff trips · {f1(c.ppg)} points a game
           </p>
         </Link>
       </li>

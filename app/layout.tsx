@@ -41,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   ];
   const rosters = Object.fromEntries(m.current.teams.map((t) => [t.ownerId, t.rosterId]));
   const opponents: Record<number, number> = {};
-  for (const g of m.games) if (g.season === y && g.week === m.current.latestWeek) (opponents[g.a.rosterId] = g.b.rosterId), (opponents[g.b.rosterId] = g.a.rosterId);
+  for (const g of [...m.games, ...m.liveGames]) if (g.season === y && g.week === m.current.latestWeek) (opponents[g.a.rosterId] = g.b.rosterId), (opponents[g.b.rosterId] = g.a.rosterId);
   const groups = siteGroups(y).map((g) => ({ title: g.title, links: g.links.map((l) => [l.label, l.href] as [string, string]) }));
   return (
     <html lang="en" suppressHydrationWarning>

@@ -1,7 +1,7 @@
 // Story-shaped views of league history: season arcs, rivalry heat, eras, droughts, hall of fame, forecast.
 import { getModel, isLeagueGame, teamIn, type Game, type SeasonView } from "./league";
 import { eloHistory, previews, teamParams, weekSnapshots } from "./series";
-import { nameOf } from "./stats";
+import { nameOf, seasonPct } from "./stats";
 import { pairHistory, pairs } from "./lists";
 import { pct, rec } from "./format";
 
@@ -405,7 +405,7 @@ export type HofRow = {
   losses: number;
   ties: number;
   pf: number;
-  bestWins: number;
+  bestRecord: { wins: number; losses: number; ties: number } | null; // best season by win rate
   inducted: number | null;
   speech: string;
 };
@@ -418,13 +418,13 @@ export function hallOfFame() {
     for (const t of s.teams) {
       const r =
         rows.get(t.ownerId) ??
-        ({ ownerId: t.ownerId, active: m.managers[t.ownerId].active, points: 0, seasons: 0, titleYears: [], runnerUpYears: [], topSeedYears: [], playoffs: 0, winning: 0, wins: 0, losses: 0, ties: 0, pf: 0, bestWins: 0, inducted: null, speech: "" } as HofRow);
+        ({ ownerId: t.ownerId, active: m.managers[t.ownerId].active, points: 0, seasons: 0, titleYears: [], runnerUpYears: [], topSeedYears: [], playoffs: 0, winning: 0, wins: 0, losses: 0, ties: 0, pf: 0, bestRecord: null, inducted: null, speech: "" } as HofRow);
       r.seasons++;
       r.wins += t.wins;
       r.losses += t.losses;
       r.ties += t.ties;
       r.pf += t.pf;
-      r.bestWins = Math.max(r.bestWins, t.wins);
+      if (!r.bestRecord || seasonPct(t) > seasonPct(r.bestRecord)) r.bestRecord = { wins: t.wins, losses: t.losses, ties: t.ties };
       if (t.finish === 1) r.titleYears.push(s.year);
       if (t.finish === 2) r.runnerUpYears.push(s.year);
       if (t.rank === 1) r.topSeedYears.push(s.year);
@@ -455,7 +455,7 @@ function speech(r: HofRow) {
   if (r.titleYears.length) parts.push(`Champion in ${list(r.titleYears)}. That banner never comes down.`);
   if (r.runnerUpYears.length) parts.push(`Played in the title game and came up one win short in ${list(r.runnerUpYears)}.`);
   if (r.topSeedYears.length) parts.push(`Finished the regular season as the top seed in ${list(r.topSeedYears)}.`);
-  parts.push(`${r.playoffs} playoff trip${r.playoffs === 1 ? "" : "s"} in ${r.seasons} tries, and a best regular season of ${r.bestWins} wins.`);
+  parts.push(`${r.playoffs} playoff trip${r.playoffs === 1 ? "" : "s"} in ${r.seasons} tries, and a best regular season of ${r.bestRecord ? rec(r.bestRecord.wins, r.bestRecord.losses, r.bestRecord.ties) : "none"}.`);
   return parts.join(" ");
 }
 

@@ -79,8 +79,8 @@ export default async function ManagerPage({ params }: { params: Promise<{ id: st
           ["Win rate", pct(c.winPct)],
           ["Titles", `${c.titles} (${c.runnerUps} runner-up)`],
           ["Playoff trips", `${c.playoffs} of ${c.seasons}`],
-          ["Points a season", f1(c.pf / Math.max(1, c.seasons))],
-          ["Best season", `${c.bestSeasonWins} wins`],
+          ["Points a game", f1(c.ppg)],
+          ["Best season", c.bestSeason ? `${rec(c.bestSeason.wins, c.bestSeason.losses, c.bestSeason.ties)} (${c.bestSeason.season})` : "None"],
           ["Total luck", signed(c.luck)],
           ["Seasons", String(c.seasons)],
         ].map(([k, v]) => (

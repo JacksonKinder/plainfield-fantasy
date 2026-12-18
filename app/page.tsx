@@ -93,7 +93,7 @@ export default function Home() {
   const m = getModel();
   const cur = m.current;
   const week = cur.latestWeek;
-  const weekGames = m.games
+  const weekGames = [...m.games, ...m.liveGames]
     .filter((g) => g.season === cur.year && g.week === week)
     .sort((a, b) => Number(b.kind === "playoff") - Number(a.kind === "playoff") || b.a.points + b.b.points - (a.a.points + a.b.points));
   const main = weekGames.filter((g) => g.kind !== "consolation");
@@ -103,7 +103,7 @@ export default function Home() {
   const prev = m.seasons.filter((s) => s.complete).at(-1);
   const champ = prev?.champion ? { id: prev.champion, team: teamIn(prev.year, prev.champion)?.teamName, year: prev.year } : null;
   const recent = m.moves.slice(0, 6);
-  const isFinal = cur.complete || (m.nflWeek > 0 && week < m.nflWeek);
+  const isFinal = week <= cur.lastFinalWeek;
   const round1 = cur.bracket.filter((g) => g.round === 1).length;
   const byes = cur.playoffTeams - 2 * round1;
   const top = careers().slice(0, 3);
