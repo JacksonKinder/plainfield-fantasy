@@ -17,3 +17,13 @@ export function youtubeId(url: unknown): string | null {
   const m = url.match(/^https:\/\/(?:www\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?:[?&#].*)?$/);
   return m ? m[1] : null;
 }
+
+/**
+ * An official video link saved in data/clips.json: only a video page on nfl.com, or a YouTube link (which can also be embedded).
+ * Anything else is ignored, so a typo or a pasted link to another site never reaches the page.
+ */
+export function officialClipUrl(url: unknown): string | null {
+  if (typeof url !== "string") return null;
+  if (youtubeId(url)) return url;
+  return /^https:\/\/(?:www\.)?nfl\.com\/videos\/[A-Za-z0-9][A-Za-z0-9._~%-]*\/?$/.test(url) ? url : null;
+}

@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { buildReplay, FIELD_X, FIELD_Y, type Frame } from "@/lib/replay";
 import { clipSearchUrl } from "@/lib/clips";
-import type { BigPlay } from "@/lib/bigplays";
+import { matchupStory, type PointLine } from "@/lib/consequence";
+import type { BigPlay, Stake } from "@/lib/bigplays";
 
 export const ord = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10 < 4 ? n % 10 : 0]}`;
 const cleanDesc = (d: string | null) => (d ?? "").replace(/^\([^)]*\)\s*/, "").replace(/^\(Shotgun\)\s*/, "");
@@ -177,23 +178,13 @@ export function ReplayPlayer({ play, extra }: { play: BigPlay; extra?: ReactNode
         <p className="mt-2 text-sm text-fog">{cleanDesc(play.desc)}</p>
 
         <div className="mt-4 border-t border-chalk/10 pt-4">
-          <p className="font-semibold">In our league</p>
-          {ts ? (
-            <p className="mt-1">
-              <strong className="text-bulb">{ts.teamName}</strong> ({ts.ownerName}) {ts.started ? "started" : "had on the bench"} {lastName(play.target.name)} that week
-              {ts.oppTeamName ? <>, against {ts.oppTeamName}</> : null}. The play was worth about <strong className="num text-bulb">{play.pts.target}</strong> points in our scoring.
-            </p>
-          ) : (
-            <p className="mt-1 text-fog">
-              {play.post ? "Playoff weeks are not matched to league rosters." : `${lastName(play.target.name)} was not on a league roster that week.`} In our scoring it would have been worth about{" "}
-              <span className="num">{play.pts.target}</span> points.
-            </p>
-          )}
-          {qs && play.pts.qb !== null ? (
-            <p className="mt-1 text-sm text-fog">
-              {qs.teamName} ({qs.ownerName}) {qs.started ? "started" : "had"} {lastName(play.qb?.name ?? null)}: about <span className="num">{play.pts.qb}</span> points for the throw.
-            </p>
-          ) : null}
+          <p className="font-semibold">Why it mattered in fantasy</p>
+          <Worth title={`${lastName(play.target.name)}${play.type === "pass" ? " (catch)" : " (run)"}`} lines={play.breakdown.target} total={play.pts.target} />
+          {play.breakdown.qb ? <Worth title={`${lastName(play.qb?.name ?? null)} (throw)`} lines={play.breakdown.qb} total={play.pts.qb ?? 0} /> : null}
+          <p className="mt-1 text-xs text-fog">Points use our league&apos;s own scoring for {play.season}. A close estimate: it does not model every setting.</p>
+
+          <Story who={lastName(play.target.name)} stake={ts} pts={play.pts.target} nobody={play.post ? "Playoff weeks are not matched to league rosters." : `${lastName(play.target.name)} was not on a league roster that week, so no team felt this one.`} />
+          {qs && play.pts.qb !== null ? <Story who={lastName(play.qb?.name ?? null)} stake={qs} pts={play.pts.qb} nobody="" quarterback /> : null}
           {extra}
         </div>
 
@@ -218,17 +209,65 @@ export function ReplayPlayer({ play, extra }: { play: BigPlay; extra?: ReactNode
                 Load the NFL clip
               </button>
             ) : null}
-            <a href={clipSearchUrl(play)} target="_blank" rel="noreferrer noopener" className="rounded-full border border-bulb px-5 py-2 font-semibold text-bulb">
-              Find the official highlight
+            {!play.clip && play.clipUrl ? (
+              <a href={play.clipUrl} target="_blank" rel="noreferrer noopener" className="rounded-full bg-bulb px-5 py-2 font-semibold text-turf">
+                Watch the NFL video
+              </a>
+            ) : null}
+            <a href={clipSearchUrl(play)} target="_blank" rel="noreferrer noopener" className={play.clipUrl || play.clip ? "text-sm text-fog underline" : "rounded-full border border-bulb px-5 py-2 font-semibold text-bulb"}>
+              {play.clipUrl || play.clip ? "Search for other angles" : "Find the official highlight"}
             </a>
           </div>
           <p className="mt-2 text-xs text-fog">
             {play.clip
               ? "The clip loads from YouTube only when you press the button. It is the NFL's own upload."
-              : "We do not copy NFL video. This opens a search for the league's official highlight on YouTube."}
+              : play.clipUrl
+                ? "Opens the NFL's own video of this play on nfl.com in a new tab. We do not copy or host NFL video."
+                : "We do not copy NFL video. This opens a search for the league's official highlight on YouTube."}
           </p>
         </div>
       </div>
     </section>
+  );
+}
+
+/** The points a play was worth, line by line, adding up to a total. */
+function Worth({ title, lines, total }: { title: string; lines: PointLine[]; total: number }) {
+  if (!lines.length) return null;
+  return (
+    <div className="mt-2 rounded-lg border border-chalk/10 bg-pitch/60 px-3 py-2">
+      <p className="flex items-baseline justify-between text-sm font-semibold">
+        <span>{title}</span>
+        <span className="num text-bulb">about {total} points</span>
+      </p>
+      <ul className="mt-1 space-y-0.5 text-sm text-fog">
+        {lines.map((l) => (
+          <li key={l.label} className="flex justify-between gap-3">
+            <span>{l.label}</span>
+            <span className="num">{l.pts > 0 ? "+" : ""}{l.pts}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Which league team had the player, what the final score was, and whether the play changed the result. */
+function Story({ who, stake, pts, nobody, quarterback }: { who: string; stake: Stake | null; pts: number; nobody: string; quarterback?: boolean }) {
+  if (!stake) return nobody ? <p className="mt-3 text-fog">{nobody}</p> : null;
+  const full = stake.myScore !== null && stake.oppScore !== null;
+  const lines = full ? matchupStory({ player: who, team: stake.teamName, opp: stake.oppTeamName, started: stake.started, pts, myScore: stake.myScore as number, oppScore: stake.oppScore as number }) : [];
+  return (
+    <div className="mt-3">
+      <p>
+        <strong className="text-bulb">{stake.teamName}</strong> ({stake.ownerName}) {stake.started ? "started" : "had on the bench"} {who}
+        {quarterback ? " at quarterback" : ""} that week{stake.oppTeamName ? <>, against {stake.oppTeamName}</> : null}.
+      </p>
+      {lines.map((l, i) => (
+        <p key={i} className="mt-1 text-sm text-fog">
+          {l}
+        </p>
+      ))}
+    </div>
   );
 }

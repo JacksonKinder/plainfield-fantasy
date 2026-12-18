@@ -2,13 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { VaultEntry } from "@/lib/bigplays";
-import { verdictText } from "@/lib/consequence";
 import { ReplayPlayer, lastName } from "./ReplayPlayer";
-
-const line = (e: VaultEntry) => {
-  const name = e.who === "target" ? e.target.name : e.qb?.name ?? null;
-  return verdictText(e.verdict, { team: e.stake.teamName, opp: e.stake.oppTeamName, player: lastName(name), pts: e.who === "target" ? e.pts.target : e.pts.qb ?? 0 });
-};
 
 export function ReplayVault({ entries, checked }: { entries: VaultEntry[]; checked: number }) {
   const [kind, setKind] = useState<"all" | "decided" | "bench">("all");
@@ -27,8 +21,7 @@ export function ReplayVault({ entries, checked }: { entries: VaultEntry[]; check
         extra={
           <p className={`mt-3 rounded-md border px-3 py-2 ${picked.verdict.kind === "decided" ? "border-win/50" : "border-loss/50"}`}>
             <strong className={picked.verdict.kind === "decided" ? "text-win" : "text-loss"}>{picked.verdict.kind === "decided" ? "This play won the matchup." : "This play was left on the bench."}</strong>{" "}
-            {line(picked)} Final: {picked.stake.myScore?.toFixed(2)} to {picked.stake.oppScore?.toFixed(2)}.
-          </p>
+</p>
         }
       />
       <section aria-label="Choose a play">

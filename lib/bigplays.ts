@@ -3,8 +3,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { manager, teamIn } from "./league";
-import { points, verdict, type Verdict } from "./consequence";
-import { youtubeId } from "./clips";
+import { pointsBreakdown, sumLines, verdict, type Breakdown, type Verdict } from "./consequence";
+import { officialClipUrl, youtubeId } from "./clips";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -27,8 +27,11 @@ export type BigPlay = RawPlay & {
   qbStake: Stake | null;
   /** Fantasy points the play was worth in the league's own scoring (approximate: see `points`). */
   pts: { target: number; qb: number | null };
-  /** An official video id from data/clips.json, if the owner has saved one for this play. */
+  /** The same points, line by line. */
+  breakdown: Breakdown;
+  /** A YouTube video id from data/clips.json (embeddable), and an official video link (nfl.com or YouTube), if one is saved for this play. */
   clip: string | null;
+  clipUrl: string | null;
 };
 /** A play that mattered to a league matchup, and why. */
 export type VaultEntry = BigPlay & { verdict: Verdict; who: "target" | "qb"; stake: Stake };
@@ -106,12 +109,15 @@ function scoringFor(season: number): Record<string, number> {
 }
 
 function decorate(p: RawPlay, scoring: Record<string, number>): BigPlay {
+  const breakdown = pointsBreakdown(scoring, p);
   return {
     ...p,
     targetStake: p.post ? null : stakeFor(p.season, p.week, p.target.id),
     qbStake: p.post || !p.qb ? null : stakeFor(p.season, p.week, p.qb.id),
-    pts: points(scoring, p),
+    pts: { target: sumLines(breakdown.target), qb: breakdown.qb ? sumLines(breakdown.qb) : null },
+    breakdown,
     clip: youtubeId(clips()[p.id]),
+    clipUrl: officialClipUrl(clips()[p.id]),
   };
 }
 
