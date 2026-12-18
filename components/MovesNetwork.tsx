@@ -27,8 +27,8 @@ export function MovesNetwork({ edges }: { edges: Edge[] }) {
           const p = pos.get(id)!;
           return (
             <g key={id}>
-              <circle cx={p.x} cy={p.y} r="22" fill={manager(id).color} stroke="#0e2a1c" strokeWidth="3" />
-              <text x={p.x} y={p.y + 5} textAnchor="middle" fontSize="15" fontWeight="700" fill="#0e2a1c">
+              <circle cx={p.x} cy={p.y} r="22" fill={manager(id).color} stroke="#091a46" strokeWidth="3" />
+              <text x={p.x} y={p.y + 5} textAnchor="middle" fontSize="15" fontWeight="700" fill="#091a46">
                 {initials(id)}
               </text>
             </g>
