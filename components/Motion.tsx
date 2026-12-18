@@ -37,10 +37,18 @@ export function Motion() {
       el.classList.add("rv");
       io.observe(el);
     }
+    // Charts that draw themselves wait (paused) until they scroll into view.
+    const charts = [...document.querySelectorAll<HTMLElement>("main svg.chart, main .drive-row, main .bracket-lines")].filter((el) => el.getBoundingClientRect().top > window.innerHeight * 0.95);
+    const cio = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) { e.target.classList.remove("draw-wait"); cio.unobserve(e.target); }
+    });
+    for (const el of charts) { el.classList.add("draw-wait"); cio.observe(el); }
     return () => {
       io.disconnect();
+      cio.disconnect();
       timers.forEach(clearTimeout);
       for (const el of cards) el.classList.remove("rv", "rv-in");
+      for (const el of charts) el.classList.remove("draw-wait");
     };
   }, [path]);
 

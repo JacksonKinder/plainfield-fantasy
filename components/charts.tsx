@@ -98,7 +98,7 @@ export function LineChart({
             </text>
           ) : null,
         )}
-        {series.map((s) => {
+        {series.map((s, n) => {
           let d = "";
           let pen = false;
           s.values.forEach((v, i) => {
@@ -110,7 +110,7 @@ export function LineChart({
             pen = true;
           });
           return (
-            <path key={s.id} d={d} fill="none" stroke={s.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" className="line">
+            <path key={s.id} d={d} pathLength={1} style={{ "--n": n } as React.CSSProperties} fill="none" stroke={s.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" className="line">
               <title>{s.label}</title>
             </path>
           );

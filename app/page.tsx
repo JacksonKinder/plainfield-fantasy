@@ -6,6 +6,7 @@ import { Chip, Plain, Section, Scroll } from "@/components/ui";
 import { SeasonIntro } from "@/components/SeasonIntro";
 import { CountUp } from "@/components/CountUp";
 import { TugBar } from "@/components/TugBar";
+import { BracketFrame } from "@/components/BracketFrame";
 
 function ScoreRow({ g, i, final }: { g: Game; i: number; final: boolean }) {
   const year = g.season;
@@ -40,24 +41,32 @@ function ScoreRow({ g, i, final }: { g: Game; i: number; final: boolean }) {
 function Bracket({ s }: { s: SeasonView }) {
   const seed = (id: string | null) => s.teams.find((t) => t.ownerId === id)?.rank;
   const rounds = [...new Set(s.bracket.map((g) => g.round))].sort((a, b) => a - b);
+  const byId = new Map(s.bracket.map((g) => [g.id, g]));
+  const links = s.bracket.flatMap((g) =>
+    g.slots.flatMap((sl, i) => {
+      const feeder = byId.get(sl.feeder?.game ?? -1);
+      return sl.feeder && feeder ? [{ from: feeder.id, to: g.id, slot: i as 0 | 1, lit: sl.feeder.kind === "w" && !!feeder.winner }] : [];
+    }),
+  );
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+    <BracketFrame links={links}>
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-14">
       {rounds.map((r) => (
-        <div key={r}>
+        <div key={r} className="md:flex md:flex-col">
           <h3 className="mb-2 font-semibold text-bulb">
             {s.bracket.find((g) => g.round === r && g.label !== "Third place" && g.label !== "Fifth place")?.label ?? "Consolation"} · week{" "}
             {s.bracket.find((g) => g.round === r)?.week}
           </h3>
-          <ul className="space-y-3">
+          <ul className="flex flex-col gap-3 md:flex-1 md:justify-around">
             {s.bracket
               .filter((g) => g.round === r)
               .map((g) => (
-                <li key={g.id} className="rounded-md border border-chalk/10 bg-pitch/60">
+                <li key={g.id} data-game={g.id} className="rounded-md border border-chalk/10 bg-pitch/60">
                   {g.label === "Third place" || g.label === "Fifth place" ? (
                     <p className="border-b border-chalk/10 px-3 py-1 text-xs text-fog">{g.label}</p>
                   ) : null}
                   {g.slots.map((sl, i) => (
-                    <p key={i} className={`flex items-center justify-between gap-3 px-3 py-2 ${i === 0 ? "border-b border-chalk/10" : ""} ${g.winner && sl.ownerId && g.winner !== sl.ownerId ? "opacity-50" : ""}`}>
+                    <p key={i} data-slot={`${g.id}-${i}`} className={`flex items-center justify-between gap-3 px-3 py-2 ${i === 0 ? "border-b border-chalk/10" : ""} ${g.winner && sl.ownerId && g.winner !== sl.ownerId ? "opacity-50" : ""}`}>
                       <span className="min-w-0 truncate">
                         {sl.ownerId ? (
                           <>
@@ -77,6 +86,7 @@ function Bracket({ s }: { s: SeasonView }) {
         </div>
       ))}
     </div>
+    </BracketFrame>
   );
 }
 

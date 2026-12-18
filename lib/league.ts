@@ -60,7 +60,7 @@ export type Move = {
   teams: { ownerId: string; rosterId: number; gets: string[]; gives: string[] }[];
 };
 
-export type BracketSlot = { ownerId: string | null; rosterId: number | null; from: string | null; points: number | null };
+export type BracketSlot = { ownerId: string | null; rosterId: number | null; from: string | null; points: number | null; feeder?: { game: number; kind: "w" | "l" } | null };
 export type BracketGame = { id: number; round: number; week: number; label: string; slots: [BracketSlot, BracketSlot]; winner: string | null };
 
 export type SeasonView = {
@@ -195,9 +195,10 @@ function build(): Model {
     games.push(...seasonGames);
 
     const slotOf = (t: unknown, from: any, week: number): BracketSlot => {
-      if (typeof t === "number") return { ownerId: ownerOf[t], rosterId: t, from: null, points: weekPoints[week]?.[t] ?? null };
+      const feeder = from?.w != null ? { game: Number(from.w), kind: "w" as const } : from?.l != null ? { game: Number(from.l), kind: "l" as const } : null;
+      if (typeof t === "number") return { ownerId: ownerOf[t], rosterId: t, from: null, points: weekPoints[week]?.[t] ?? null, feeder };
       const f = from?.w != null ? `Winner of game ${from.w}` : from?.l != null ? `Loser of game ${from.l}` : "TBD";
-      return { ownerId: null, rosterId: null, from: f, points: null };
+      return { ownerId: null, rosterId: null, from: f, points: null, feeder };
     };
     const bracket: BracketGame[] = wb.map((m: any) => {
       const week = playoffStart + m.r - 1;
