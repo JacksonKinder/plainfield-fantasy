@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { ViewTransition } from "react";
 import Link from "next/link";
 import Script from "next/script";
 import "@fontsource-variable/big-shoulders-display";
@@ -61,7 +62,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
           </div>
         </header>
-        <main id="main" className="mx-auto max-w-6xl px-4 pb-24">{children}</main>
+        <main id="main" className="mx-auto max-w-6xl px-4 pb-24">
+          <ViewTransition default="page-fade">{children}</ViewTransition>
+        </main>
         <div className="sleeve" aria-hidden="true" />
         <footer className="mx-auto max-w-6xl px-4 pb-10 text-sm text-fog">
           League data from Sleeper, NFL data from nflverse, ADP from Fantasy Football Calculator, verified player notes from Muffed (muffed.ai). League data last refreshed{" "}

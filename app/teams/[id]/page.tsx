@@ -37,13 +37,28 @@ export default async function ManagerPage({ params }: { params: Promise<{ id: st
     .filter((x) => x.p.w + x.p.l + x.p.t > 0)
     .sort((a, b) => b.p.w + b.p.l + b.p.t - (a.p.w + a.p.l + a.p.t));
   const badges = badgesFor(id);
+  // Every name this team has gone by, oldest first; seasons in a row under the same name are joined.
+  const nameRuns = [...rows].reverse().reduce<{ name: string; from: number; to: number }[]>((acc, { t, s }) => {
+    const last = acc.at(-1);
+    if (last && last.name === t.teamName) last.to = s.year;
+    else acc.push({ name: t.teamName, from: s.year, to: s.year });
+    return acc;
+  }, []);
   const usage = me.active && hasNfl() ? rosterUsage(id) : [];
-  const names = [...new Set(rows.map((r) => r.t.teamName))];
   const notes = me.active ? muffedNotes(id) : [];
 
   return (
     <>
       <PageTitle title={me.name} sub={me.active ? "Current manager" : "Former manager"} />
+      <Section title={nameRuns.length > 1 ? "Team names through the years" : "Team name"}>
+        <ol className="flex flex-wrap gap-2">
+          {nameRuns.map((n, k) => (
+            <li key={n.from} className={`rounded-full border px-3 py-1 text-sm ${k === nameRuns.length - 1 ? "border-bulb/60 text-chalk" : "border-chalk/15 text-fog"}`}>
+              <span className="font-semibold">{n.name}</span> <span className="num text-xs">{n.from === n.to ? n.from : `${n.from} to ${n.to}`}</span>
+            </li>
+          ))}
+        </ol>
+      </Section>
       <p className="mt-2 text-lg" style={{ color: me.color }}>
         <Chip id={id} link={false} />
       </p>
@@ -154,11 +169,6 @@ export default async function ManagerPage({ params }: { params: Promise<{ id: st
             </tbody>
           </table>
         </Scroll>
-        {names.length > 1 && (
-          <Plain title="Every team name">
-            <p>{names.join(" · ")}</p>
-          </Plain>
-        )}
       </Section>
 
       <Section title="Head-to-head against everyone">

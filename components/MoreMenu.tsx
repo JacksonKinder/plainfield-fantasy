@@ -15,7 +15,7 @@ export function MoreMenu({ groups }: { groups: Group[] }) {
   return (
     <details ref={ref} className="relative">
       <summary className="pointer-coarse:min-h-11 pointer-coarse:inline-flex pointer-coarse:items-center cursor-pointer list-none whitespace-nowrap rounded px-3 py-1.5 text-sm font-semibold text-fog hover:bg-chalk/10 hover:text-chalk">More</summary>
-      <div className="fixed inset-x-4 top-16 z-30 mx-auto grid max-h-[75vh] max-w-[60rem] grid-cols-1 gap-6 overflow-y-auto rounded-lg border border-chalk/20 bg-pitch p-5 shadow-2xl sm:grid-cols-2 lg:grid-cols-4">
+      <div className="fixed inset-x-4 top-full z-30 mt-2 mx-auto grid max-h-[75vh] max-w-[60rem] grid-cols-1 gap-6 overflow-y-auto rounded-lg border border-chalk/20 bg-pitch overlay-solid p-5 shadow-2xl sm:grid-cols-2 lg:grid-cols-4">
         {groups.map((g) => (
           <div key={g.title}>
             <p className="mb-2 font-semibold text-bulb">{g.title}</p>

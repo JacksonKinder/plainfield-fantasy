@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getModel } from "@/lib/league";
 import { PageTitle } from "@/components/ui";
+import { SwipeNav } from "@/components/SwipeNav";
 import type { Hub, Tab } from "./types";
 
 const find = (hub: Hub, key: string) => hub.tabs.find((t) => t.key === key);
@@ -16,8 +17,11 @@ export function defaultYear(t: Tab): number {
 export const tabHref = (hub: Hub, t: Tab) => (t.years ? `/${hub.slug}/${t.key}/${defaultYear(t)}` : `/${hub.slug}/${t.key}`);
 
 function Tabs({ hub, active }: { hub: Hub; active: string }) {
+  const at = hub.tabs.findIndex((t) => t.key === active);
+  const nb = (k: number) => (hub.tabs[k] ? tabHref(hub, hub.tabs[k]) : null);
   return (
     <>
+      <SwipeNav prev={nb(at - 1)} next={nb(at + 1)} priority={1} />
       <p className="pt-10 text-sm font-semibold uppercase tracking-wide text-bulb">
         <Link href={`/${hub.slug}`} className="hover:underline">{hub.title}</Link>
       </p>

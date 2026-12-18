@@ -639,3 +639,21 @@ html[data-paper] button.bg-bulb, html[data-paper] a.bg-bulb { background-image: 
   .nav-scroll { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); scrollbar-width: none; }
   .nav-scroll::-webkit-scrollbar { display: none; }
 }
+
+/* Menus and dialogs that float over the page: a solid panel, so the glowing backdrop never bleeds through the text. */
+.bg-pitch.overlay-solid {
+  background-color: color-mix(in oklab, var(--color-pitch) 90%, var(--color-turf));
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0) 40%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 24px 60px -12px rgb(2 8 30 / 0.85);
+}
+
+/* Page changes: the old page fades out quickly and the new one rises in. The header stays put. */
+::view-transition-old(.page-fade) { animation: 140ms ease-in both pf-fade-out; }
+::view-transition-new(.page-fade) { animation: 280ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both pf-rise-in; }
+@keyframes pf-fade-out { to { opacity: 0; } }
+@keyframes pf-rise-in { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

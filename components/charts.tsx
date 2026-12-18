@@ -1,6 +1,7 @@
 // Small dependency-free SVG charts. They render on the server, so they cost nothing at runtime.
 import type { ReactNode } from "react";
 import { f1, pct } from "@/lib/format";
+import { Scrubber } from "./Scrubber";
 
 /** The numbers behind a chart as a real table, folded under "Show data" so screen readers and curious readers can get at them. */
 export function ChartTable({ caption, columns, rows }: { caption: string; columns: string[]; rows: (string | number)[][] }) {
@@ -82,6 +83,7 @@ export function LineChart({
   const every = Math.ceil(labels.length / 14);
   return (
     <div>
+      <Scrubber W={W} padL={pad.l} padR={pad.r} labels={labels} series={series.map(({ label, color, values }) => ({ label, color, values }))}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} className="chart w-full">
         {ticks.map((t) => (
           <g key={t}>
@@ -116,6 +118,7 @@ export function LineChart({
           );
         })}
       </svg>
+      </Scrubber>
       <Legend items={series.map((s) => ({ label: s.label, color: s.color }))} />
       <ChartTable
         caption={ariaLabel}

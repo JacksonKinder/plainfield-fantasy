@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 type Row = { ownerId: string; teamName: string; w: number; l: number; t: number; pf: number; rank: number };
 type Snap = { week: number; rows: Row[] };
@@ -10,6 +10,25 @@ export function TimeMachine({ snaps, names, cutoff }: { snaps: Snap[]; names: Re
   const [i, setI] = useState(snaps.length - 1);
   const snap = snaps[i];
   const prev = i > 0 ? snaps[i - 1] : null;
+  const body = useRef<HTMLTableSectionElement>(null);
+  const tops = useRef<Map<string, number>>(new Map());
+  // When the week changes, rows slide from where they were to where they are now.
+  useLayoutEffect(() => {
+    const rows = [...(body.current?.querySelectorAll<HTMLElement>("tr[data-id]") ?? [])];
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    for (const tr of rows) {
+      const was = tops.current.get(tr.dataset.id!);
+      const now = tr.getBoundingClientRect().top;
+      if (!calm && was != null && was !== now) {
+        tr.style.transition = "none";
+        tr.style.transform = `translateY(${was - now}px)`;
+        void tr.offsetHeight;
+        tr.style.transition = "transform 520ms cubic-bezier(0.22, 1, 0.36, 1)";
+        tr.style.transform = "";
+      }
+      tops.current.set(tr.dataset.id!, now);
+    }
+  }, [i]);
   return (
     <div>
       <label className="block text-sm text-fog" htmlFor="tm-week">
@@ -39,12 +58,12 @@ export function TimeMachine({ snaps, names, cutoff }: { snaps: Snap[]; names: Re
               <th className="r">Points for</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody ref={body}>
             {snap.rows.map((r) => {
               const was = prev?.rows.find((x) => x.ownerId === r.ownerId)?.rank;
               const move = was ? was - r.rank : 0;
               return (
-                <tr key={r.ownerId} className={r.rank === cutoff ? "[&>td]:border-b-2 [&>td]:border-b-bulb/60" : ""}>
+                <tr key={r.ownerId} data-id={r.ownerId} className={r.rank === cutoff ? "[&>td]:border-b-2 [&>td]:border-b-bulb/60" : ""}>
                   <td className="num text-fog">{r.rank}</td>
                   <td>
                     <p className="font-semibold">{r.teamName}</p>

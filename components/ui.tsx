@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { getModel, manager } from "@/lib/league";
+import { SwipeNav } from "@/components/SwipeNav";
 
 /** A short, friendly explainer that sits on every page and next to every stat. */
 export function Plain({ title = "In plain English", children }: { title?: string; children: ReactNode }) {
@@ -73,8 +74,12 @@ export function Chip({ id, link = true }: { id: string; link?: boolean }) {
 }
 
 export function YearTabs({ base, years, active }: { base: string; years: number[]; active: number }) {
+  const sorted = [...years].sort((a, b) => a - b);
+  const at = sorted.indexOf(active);
+  const hrefOf = (k: number) => (sorted[k] != null ? `${base}/${sorted[k]}` : null);
   return (
     <nav aria-label="Season" className="mt-6 flex flex-wrap gap-2">
+      <SwipeNav prev={hrefOf(at - 1)} next={hrefOf(at + 1)} priority={2} />
       {years.map((y) => (
         <Link
           key={y}

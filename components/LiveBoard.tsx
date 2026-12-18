@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { PullToRefresh } from "@/components/PullToRefresh";
 import { FlashScore } from "@/components/FlashScore";
 import { SoundToggle } from "@/components/SoundToggle";
 import { TugBar } from "@/components/TugBar";
@@ -21,6 +22,7 @@ export function LiveBoard({ leagueId, teams, bracket }: { leagueId: string; team
   const [updated, setUpdated] = useState<Date | null>(null);
   const [failed, setFailed] = useState(false);
   const [td, setTd] = useState<{ team: string; points: number } | null>(null);
+  const reload = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
     let stop = false;
@@ -38,6 +40,7 @@ export function LiveBoard({ leagueId, teams, bracket }: { leagueId: string; team
         if (!stop) setFailed(true);
       }
     }
+    reload.current = load;
     load();
     const id = setInterval(() => {
       if (document.visibilityState === "visible") load();
@@ -82,7 +85,7 @@ export function LiveBoard({ leagueId, teams, bracket }: { leagueId: string; team
   const started = rows.some((r) => r.points > 0);
 
   return (
-    <>
+    <PullToRefresh onRefresh={() => reload.current()}>
       {td && <TdTakeover team={td.team} points={td.points} onDone={() => setTd(null)} />}
       <p className="mt-2 text-fog">
         Week {week} · {started ? "scores are live" : "games have not started yet"} · updated {updated?.toLocaleTimeString("en-US", { timeZone: "America/New_York" })} ET
@@ -113,6 +116,6 @@ export function LiveBoard({ leagueId, teams, bracket }: { leagueId: string; team
           );
         })}
       </ul>
-    </>
+    </PullToRefresh>
   );
 }

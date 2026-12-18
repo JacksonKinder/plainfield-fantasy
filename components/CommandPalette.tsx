@@ -51,7 +51,7 @@ export function CommandPalette() {
       </button>
       {open && (
         <div role="dialog" aria-modal="true" aria-label="Search" className="fixed inset-0 z-50 grid place-items-start bg-black/60 p-4 pt-24" onClick={() => setOpen(false)}>
-          <div className="palette-pop mx-auto w-full max-w-xl rounded-lg border border-chalk/20 bg-pitch shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="palette-pop mx-auto w-full max-w-xl rounded-lg border border-chalk/20 bg-pitch overlay-solid shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <input
               ref={input}
               value={q}
