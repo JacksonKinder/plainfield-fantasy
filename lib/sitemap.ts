@@ -1,100 +1,218 @@
-// One list of every page in the "More" menu, the Explore hub and search, so they never drift apart.
-// Wave 3 pages come from lib/meta/* through wave3Links().
-import { wave3Links, PARTY_GROUP, ADVANCED_GROUP, THIS_WEEK_GROUP } from "./meta";
+// One list of every page, grouped into the same five sections as the top menu. The "All pages" menu, the section
+// landing pages, /explore and search all read it, so they never drift apart. Feature pages from lib/meta/* are
+// sorted into a section by address below.
+import { wave3Links } from "./meta";
 
 export type SiteLink = { label: string; href: string; blurb: string };
-export type SiteGroup = { title: string; links: SiteLink[] };
+export type SiteSection = { title: string; links: SiteLink[] };
+export type SiteGroup = { key: SectionKey; title: string; href: string; blurb: string; sections: SiteSection[]; links: SiteLink[] };
+export type SectionKey = "week" | "history" | "analytics" | "tools" | "fun";
+
+const l = (label: string, href: string, blurb: string): SiteLink => ({ label, href, blurb });
+
+/** Which section and sub-list a lib/meta feature page goes in. Anything not listed is an advanced analytics page. */
+const FEATURE_HOME: Record<string, [SectionKey, string]> = {
+  "/projections": ["week", "This week"],
+  "/me": ["week", "This week"],
+  "/alerts": ["week", "App"],
+  "/whats-new": ["week", "App"],
+  "/install": ["week", "App"],
+  "/gazette": ["week", "This week"],
+  "/museum": ["history", "Story of the league"],
+  "/big-plays": ["fun", "Watch"],
+  "/replay-vault": ["fun", "Watch"],
+  "/tournament": ["fun", "Games"],
+  "/fight-night": ["fun", "Games"],
+  "/stadium": ["fun", "Games"],
+  "/drafts/redraft": ["analytics", "Drafts and moves"],
+};
 
 export function siteGroups(y: number): SiteGroup[] {
-  const extra = wave3Links(y);
-  const pick = (group: string) => extra.filter((l) => l.group === group).map(({ label, href, blurb }) => ({ label, href, blurb }));
-  return [
+  const groups: Omit<SiteGroup, "links">[] = [
     {
+      key: "week",
+      title: "This week",
+      href: "/",
+      blurb: "Scores, matchups and news for the current week.",
+      sections: [
+        {
+          title: "This week",
+          links: [
+            l("Live scores", "/live", "Game-day scores that update every minute."),
+            l("Matchup previews", "/preview", "This week's games and who is favored."),
+            l("Weekly recaps", `/recaps/${y}`, "A short story of every finished week."),
+            l("Weekly awards", `/awards/${y}`, "Top score, worst beat, bench blunders."),
+            l("Forecast", "/forecast", "This week as a weather report."),
+            l("Transactions", `/transactions/${y}`, "Every add, drop and trade."),
+          ],
+        },
+        { title: "App", links: [l("TV mode", "/tv", "A big-screen view for game day.")] },
+      ],
+    },
+    {
+      key: "history",
       title: "History",
-      links: [
-        { label: "Best ever", href: "/league-history/best-ever", blurb: "The top seasons, weeks and players in league history." },
-        { label: "GOAT ranking", href: "/league-history/goat", blurb: "Every manager ranked on a points system for titles and wins." },
-        { label: "Hall of fame", href: "/league-history/hall-of-fame", blurb: "Induction classes with speeches written from career numbers." },
-        { label: "Eras", href: "/league-history/eras", blurb: "League history split into chapters by who ran the league." },
-        { label: "Season arcs", href: "/league-history/arcs", blurb: "Comebacks, collapses and Cinderellas found in the weekly standings." },
-        { label: "Greatest games", href: "/greatest-games", blurb: "The 25 most dramatic games ever, each with a replay card." },
-        { label: "Droughts", href: "/league-history/droughts", blurb: "How long everyone has waited for a title, and the near misses." },
-        { label: "Rivalry heat", href: "/rivalry-center/rivalry-heat", blurb: "Every rivalry scored 0 to 100, with a map of the hottest." },
-        { label: "Rivalries", href: "/rivalry-center/rivalries", blurb: "Head-to-head records for every pair of managers." },
-        { label: "Timeline", href: "/league-history/timeline", blurb: "Every season's big moments in order." },
-        { label: "Milestones", href: "/league-history/milestones", blurb: "Career marks reached and coming up." },
-        { label: "Achievements", href: "/league-history/achievements", blurb: "Badges handed out automatically from league history." },
-        { label: "Hall of shame", href: "/league-history/hall-of-shame", blurb: "The worst weeks, losses and decisions on record." },
-        { label: "Yearbook", href: `/yearbook/${y}`, blurb: "A season on one page." },
-        { label: "Wrapped", href: "/wrapped", blurb: "Each manager's season, Spotify Wrapped style." },
-        { label: "Players", href: "/players", blurb: "Every player who has been on a league roster." },
+      href: "/history",
+      blurb: "Champions, records, rivalries and every season since 2022.",
+      sections: [
+        {
+          title: "Champions and records",
+          links: [
+            l("Trophy room", "/trophy-room", "Every champion and final."),
+            l("Records", "/records", "Highest scores, longest streaks, best seasons."),
+            l("Best ever", "/league-history/best-ever", "Top players, trades, picks and teams."),
+            l("GOAT ranking", "/league-history/goat", "Every manager ranked all time."),
+            l("Hall of fame", "/league-history/hall-of-fame", "Who has made it, and why."),
+            l("Hall of shame", "/league-history/hall-of-shame", "The worst weeks and decisions."),
+            l("Greatest games", "/greatest-games", "The 25 most dramatic games."),
+          ],
+        },
+        {
+          title: "Teams and rosters",
+          links: [
+            l("Roster history", "/rosters/history", "Any team's roster, week by week."),
+            l("Players", "/players", "Every player who has been on a roster."),
+            l("Rivalries", "/rivalry-center/rivalries", "Head-to-head records for every pair."),
+            l("Rivalry heat", "/rivalry-center/rivalry-heat", "The hottest rivalries, scored 0 to 100."),
+          ],
+        },
+        {
+          title: "Story of the league",
+          links: [
+            l("Yearbook", `/yearbook/${y}`, "A season on one page."),
+            l("Timeline", "/league-history/timeline", "Each season's big moments in order."),
+            l("Eras", "/league-history/eras", "League history in chapters."),
+            l("Season arcs", "/league-history/arcs", "Comebacks, collapses and Cinderellas."),
+            l("Droughts", "/league-history/droughts", "How long everyone has waited for a title."),
+            l("Milestones", "/league-history/milestones", "Career marks reached and coming up."),
+            l("Achievements", "/league-history/achievements", "Badges earned from real history."),
+          ],
+        },
       ],
     },
     {
+      key: "analytics",
       title: "Analytics",
-      links: [
-        { label: "Power rankings", href: `/title-odds/power-rankings/${y}`, blurb: "Who is really the best team right now." },
-        { label: "Title odds", href: "/title-odds/playoff-odds", blurb: "The bracket simulated 20,000 times." },
-        { label: "Clutch index", href: "/luck-and-skill/clutch", blurb: "Who wins the close and high-stakes games, and who does not." },
-        { label: "Skill vs luck", href: "/luck-and-skill/skill-vs-luck", blurb: "Wins earned versus wins gifted by the schedule." },
-        { label: "Consistency", href: "/luck-and-skill/consistency", blurb: "Floors, ceilings, boom weeks and bust weeks." },
-        { label: "Scoring inflation", href: "/inflation", blurb: "How scoring changed each year, with era-adjusted scores." },
-        { label: "Luck and schedule", href: `/luck-and-skill/luck/${y}`, blurb: "Luck and what records would look like on other schedules." },
-        { label: "Schedule heatmap", href: `/luck-and-skill/schedule-heatmap/${y}`, blurb: "Every team's record on every other team's schedule." },
-        { label: "Lineup efficiency", href: `/lineup-center/lineups/${y}`, blurb: "How close each manager got to the best possible lineup." },
-        { label: "Regret machine", href: `/lineup-center/regret/${y}`, blurb: "Losses that a better lineup would have won." },
-        { label: "Draft lab", href: `/drafts/draft-lab/${y}`, blurb: "Draft value pick by pick." },
-        { label: "Draft DNA", href: "/drafts/draft-dna", blurb: "Each manager's drafting fingerprint and draft twin." },
-        { label: "Draft receipts", href: "/drafts/draft-receipts", blurb: "The boldest picks and how they aged." },
-        { label: "Trade ledger", href: "/trade-center/trades", blurb: "Every trade and who won it." },
-        { label: "Trade psychology", href: "/trade-center/trade-psychology", blurb: "Sharks, suckers and the trade network." },
-        { label: "Waiver value", href: "/waiver-center/waivers", blurb: "The best waiver pickups." },
-        { label: "Waiver instincts", href: "/waiver-center/waiver-instincts", blurb: "Who grabs breakouts first and who misses them." },
-        { label: "Panic meter", href: "/waiver-center/panic-meter", blurb: "Drops that boomed and starters held too long." },
-        { label: "Charts", href: `/charts/${y}`, blurb: "Season charts." },
-        { label: "Time machine", href: `/time-machine/${y}`, blurb: "Standings at the end of any week." },
-      ],
-    },
-    { title: PARTY_GROUP, links: pick(PARTY_GROUP) },
-    { title: ADVANCED_GROUP, links: pick(ADVANCED_GROUP) },
-    { title: THIS_WEEK_GROUP, links: pick(THIS_WEEK_GROUP) },
-    {
-      title: "NFL and tools",
-      links: [
-        { label: "Lineup lab", href: `/lineup-center/lineup-lab/${y}`, blurb: "Change any past lineup and see if the result flips." },
-        { label: "Parallel league", href: "/parallel", blurb: "Replay history under different rules and crown new champions." },
-        { label: "Playoff path", href: "/title-odds/playoff-path", blurb: "What each team needs to win the title." },
-        { label: "Trade analyzer", href: "/trade-center/analyzer", blurb: "Weigh a trade idea." },
-        { label: "Trade history check", href: "/trade-center/history-check", blurb: "How similar past trades turned out." },
-        { label: "Draft day", href: "/drafts/draft-day", blurb: "Mock draft and keeper helper." },
-        { label: "Keeper values", href: "/drafts/keepers", blurb: "Every rostered player's keeper value." },
-        { label: "Regression radar", href: "/waiver-center/regression", blurb: "Players due to heat up or cool off." },
-        { label: "Waiver radar", href: "/waiver-center/waiver-radar", blurb: "Free agents worth a look." },
-        { label: "Roster strength", href: "/rosters", blurb: "Every roster by position." },
-        { label: "Defense vs position", href: "/defense-vs-position", blurb: "Which NFL defenses give up points." },
-        { label: "Matchup previews", href: "/preview", blurb: "This week's games, previewed." },
-        { label: "Transactions", href: `/transactions/${y}`, blurb: "Every add, drop and trade." },
-        { label: "TV mode", href: "/tv", blurb: "A big-screen view for game day." },
-        { label: "Downloads", href: "/exports", blurb: "The data as CSV and JSON." },
-        { label: "Glossary", href: "/glossary", blurb: "Every stat explained." },
+      href: "/analytics",
+      blurb: "Why things happened: luck, drafts, trades, lineups and odds.",
+      sections: [
+        {
+          title: "Start here",
+          links: [
+            l("Power rankings", `/title-odds/power-rankings/${y}`, "Who is really the best team right now."),
+            l("Title odds", "/title-odds/playoff-odds", "Each team's chance to win it all."),
+            l("Luck and schedule", `/luck-and-skill/luck/${y}`, "Who won more, or less, than their scores earned."),
+            l("Lineup efficiency", `/lineup-center/lineups/${y}`, "How close each team got to its best lineup."),
+            l("Charts", `/charts/${y}`, "The season in line charts."),
+            l("Time machine", `/time-machine/${y}`, "Standings at the end of any week."),
+          ],
+        },
+        {
+          title: "Luck and skill",
+          links: [
+            l("Skill vs luck", "/luck-and-skill/skill-vs-luck", "Wins earned versus wins handed out by the schedule."),
+            l("Clutch index", "/luck-and-skill/clutch", "Who wins the close and big games."),
+            l("Consistency", "/luck-and-skill/consistency", "Steady teams and boom-or-bust teams."),
+            l("Schedule heatmap", `/luck-and-skill/schedule-heatmap/${y}`, "Every record on every other schedule."),
+            l("Scoring inflation", "/inflation", "How scoring changed year to year."),
+          ],
+        },
+        {
+          title: "Drafts and moves",
+          links: [
+            l("Draft lab", `/drafts/draft-lab/${y}`, "Which picks paid off."),
+            l("Draft DNA", "/drafts/draft-dna", "How each manager drafts."),
+            l("Draft receipts", "/drafts/draft-receipts", "The boldest picks and how they aged."),
+            l("Trade ledger", "/trade-center/trades", "Every trade and who won it."),
+            l("Trade psychology", "/trade-center/trade-psychology", "Who wins trades and who loses them."),
+            l("Waiver value", "/waiver-center/waivers", "The best pickups."),
+            l("Waiver instincts", "/waiver-center/waiver-instincts", "Who grabs breakouts first."),
+            l("Panic meter", "/waiver-center/panic-meter", "Drops that came back to bite."),
+            l("Regret machine", `/lineup-center/regret/${y}`, "Losses a better lineup would have won."),
+          ],
+        },
+        { title: "Deep dives", links: [] },
       ],
     },
     {
-      title: "Fun and keepsakes",
-      links: [
-        { label: "Explore everything", href: "/explore", blurb: "Every page on the site in one place." },
-        { label: "Personalities", href: "/personalities", blurb: "Each manager's archetype, from real habits." },
-        { label: "Manager cards", href: "/cards", blurb: "Collectible cards with rarity tiers." },
-        { label: "Which manager are you?", href: "/quiz", blurb: "A quick quiz that matches your style to a manager." },
-        { label: "Weekly awards", href: `/awards/${y}`, blurb: "Choke of the week, bench blunders and more." },
-        { label: "Rivalry trailers", href: "/trailers", blurb: "Movie posters for the big matchups." },
-        { label: "Forecast", href: "/forecast", blurb: "A fantasy weather report for the week." },
-        { label: "Keepsake book", href: "/keepsake", blurb: "A printable book of a whole season." },
-        { label: "Print center", href: "/print", blurb: "Weekly newsletters and champion certificates." },
-        { label: "Season poster", href: "/poster", blurb: "A one-page season infographic." },
-        { label: "Year in review", href: "/reel", blurb: "An auto-playing slideshow of the season." },
-        { label: "Time capsule", href: "/time-capsule", blurb: "Preseason picks, scored when the season ends." },
+      key: "tools",
+      title: "Tools",
+      href: "/tools",
+      blurb: "Try trades, lineups, drafts and what-ifs.",
+      sections: [
+        {
+          title: "Try it yourself",
+          links: [
+            l("Trade analyzer", "/trade-center/analyzer", "See how a trade changes both lineups."),
+            l("Trade history check", "/trade-center/history-check", "How similar trades turned out."),
+            l("Lineup lab", `/lineup-center/lineup-lab/${y}`, "Change a past lineup and see if the result flips."),
+            l("Draft day", "/drafts/draft-day", "Mock draft against bots, plus keeper help."),
+            l("Keeper values", "/drafts/keepers", "Every player's keeper value."),
+            l("Playoff scenarios", "/title-odds/scenarios", "Pick winners and see the odds of that path."),
+            l("Playoff path", "/title-odds/playoff-path", "What each team needs to win the title."),
+            l("What-if scoring", "/tools/scoring", "This season under other scoring rules."),
+            l("Parallel league", "/parallel", "Replay history under different rules."),
+            l("Compare managers", "/rivalry-center/compare", "Any two managers, side by side."),
+          ],
+        },
+        {
+          title: "NFL data",
+          links: [
+            l("Roster strength", "/rosters", "Every roster by position."),
+            l("Waiver radar", "/waiver-center/waiver-radar", "Free agents worth a look."),
+            l("Regression radar", "/waiver-center/regression", "Players due to heat up or cool off."),
+            l("Defense vs position", "/defense-vs-position", "Which NFL defenses give up points."),
+          ],
+        },
+        {
+          title: "Reference",
+          links: [l("Glossary", "/glossary", "Every stat explained."), l("Downloads", "/exports", "The data as CSV and JSON."), l("Every page", "/explore", "The whole site in one list.")],
+        },
+      ],
+    },
+    {
+      key: "fun",
+      title: "Just for fun",
+      href: "/explore#fun",
+      blurb: "Cards, quizzes, replays and keepsakes.",
+      sections: [
+        {
+          title: "Managers",
+          links: [
+            l("Wrapped", "/wrapped", "Each manager's season as a story."),
+            l("Personalities", "/personalities", "Each manager's style, from real habits."),
+            l("Manager cards", "/cards", "Collectible cards with rarity tiers."),
+            l("Which manager are you?", "/quiz", "A quick quiz."),
+            l("Rivalry trailers", "/trailers", "Movie posters for the big matchups."),
+          ],
+        },
+        { title: "Games", links: [] },
+        { title: "Watch", links: [] },
+        {
+          title: "Keepsakes",
+          links: [
+            l("Keepsake book", "/keepsake", "A printable book of a season."),
+            l("Print center", "/print", "Newsletters and champion certificates."),
+            l("Season poster", "/poster", "A one-page season infographic."),
+            l("Year in review", "/reel", "An auto-playing season slideshow."),
+            l("Time capsule", "/time-capsule", "Preseason picks, scored at the end."),
+          ],
+        },
       ],
     },
   ];
+
+  // File each feature page into its section.
+  for (const f of wave3Links(y)) {
+    const base = f.href.replace(/\/\d{4}$/, "");
+    const [key, sub] = FEATURE_HOME[base] ?? ["analytics", "Deep dives"];
+    const g = groups.find((x) => x.key === key)!;
+    let sec = g.sections.find((s) => s.title === sub);
+    if (!sec) g.sections.push((sec = { title: sub, links: [] }));
+    if (!g.sections.some((s) => s.links.some((x) => x.href === f.href))) sec.links.push(l(f.label, f.href, f.blurb));
+  }
+  return groups.map((g) => {
+    const sections = g.sections.filter((s) => s.links.length);
+    return { ...g, sections, links: sections.flatMap((s) => s.links) };
+  });
 }
