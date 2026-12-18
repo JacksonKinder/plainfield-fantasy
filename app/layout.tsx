@@ -8,6 +8,7 @@ import { siteGroups } from "@/lib/sitemap";
 import { CommandPalette } from "@/components/CommandPalette";
 import { Deco } from "@/components/Deco";
 import { MoreMenu } from "@/components/MoreMenu";
+import { Motion } from "@/components/Motion";
 import { MyTeamChip } from "@/components/MyTeamChip";
 import { MyTeamStyle } from "@/components/MyTeamStyle";
 import { NavLinks } from "@/components/NavLinks";
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <Deco />
+        <Motion />
         <MyTeamStyle />
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[70] focus:rounded focus:bg-bulb focus:px-3 focus:py-2 focus:text-turf">
           Skip to content
@@ -48,7 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               Plainfield Fantasy
             </Link>
             <NavLinks links={nav} />
-            <div className="order-2 ml-auto flex items-center gap-2 sm:order-3">
+            <div className="order-2 ml-auto flex items-center gap-2 xl:order-3">
               <MyTeamChip teams={Object.values(m.managers).filter((x) => x.active).map((x) => ({ id: x.id, name: x.name }))} />
               <MoreMenu groups={groups} />
               <CommandPalette />
