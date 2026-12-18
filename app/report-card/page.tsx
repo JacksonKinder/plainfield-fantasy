@@ -323,7 +323,7 @@ export default function ReportCardPage() {
       </Section>
       <Takeaway
         points={[
-          `The site's win chances earn a ${o.model.grade}: the favorite won ${pct(o.model.accuracy)} of ${o.model.games} games.`,
+          `The site's win chances get a grade of ${o.model.grade}: the favorite won ${pct(o.model.accuracy)} of ${o.model.games} games.`,
           o.model.skill < 0.02
             ? "That is no better than a coin flip, so treat any win chance on this site as a rough guide, not a prediction."
             : "That beats a coin flip, but fantasy games are close to random, so treat a win chance as a guide, not a promise.",

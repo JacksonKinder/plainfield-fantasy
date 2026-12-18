@@ -231,7 +231,7 @@ export default function TitleFormula() {
       {formula.length > 0 && (
         <Takeaway
           points={[
-            `The trait that most separates playoff teams is ${formula[0].trait.label.toLowerCase()}: ${formula[0].d > 0 ? "playoff teams have more of it" : "playoff teams have less of it"} than everyone else.`,
+            `The trait that most separates playoff teams is "${formula[0].trait.label}": playoff teams have ${formula[0].d > 0 ? "more" : "less"} of it than everyone else.`,
             clear === 0
               ? "No trait clears twice its standard error, so no single recipe reliably builds a playoff team here."
               : `${clear} of the top 5 traits are clearly more than chance.`,
