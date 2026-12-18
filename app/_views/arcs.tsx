@@ -97,7 +97,7 @@ export default function Arcs() {
         return (
           <Takeaway
             points={[
-              `${all.length} storylines across ${seasons.length} seasons: ${by("comeback").length} comebacks, ${by("collapse").length} collapses, ${by("cinderella").length} Cinderella runs.`,
+              `${all.length} storylines across ${seasons.length} seasons: ${by("comeback").length} ${by("comeback").length === 1 ? "comeback" : "comebacks"}, ${by("collapse").length} ${by("collapse").length === 1 ? "collapse" : "collapses"}, ${by("cinderella").length} Cinderella ${by("cinderella").length === 1 ? "run" : "runs"}.`,
               star && star[1] > 1 && `${manager(star[0]).name} has been part of the most storylines (${star[1]}).`,
               dyn.length > 0 && `${dyn.length} ${dyn.length === 1 ? "dynasty window has" : "dynasty windows have"} opened, with ${manager(dyn[0].ownerId).name} reaching the final four ${dyn[0].years.length} years running.`,
             ]}

@@ -172,7 +172,7 @@ export default function Shame() {
               low && `The lowest score ever was ${manager(low.ownerId).name}'s ${f2(low.points)} in ${low.season} week ${low.week}.`,
               blunder && `The worst lineup call cost ${manager(blunder.ownerId).name} ${f1(blunder.gap)} points in ${blunder.season} week ${blunder.week}.`,
               streak && `The longest losing streak is ${streak.length} games, by ${manager(streak.ownerId).name}.`,
-              worst && worst[1] > 1 && `${manager(worst[0]).name} appears on these lists the most (${worst[1]} times), which says as much about being around a long time as playing badly.`,
+              worst && worst[1] > 1 && `${manager(worst[0]).name} appears on these lists the most (${worst[1]} times).`,
             ]}
           />
         );
