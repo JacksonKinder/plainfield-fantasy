@@ -3,6 +3,10 @@
 import { useEffect, useState } from "react";
 import { FlashScore } from "@/components/FlashScore";
 import { TugBar } from "@/components/TugBar";
+import { TdTakeover } from "@/components/TdTakeover";
+
+// A score this big gets the full-screen touchdown banner (once per team per week per browser session).
+const TD_POINTS = 150;
 
 type Team = { team: string; owner: string };
 type Match = { roster_id: number; matchup_id: number | null; points: number };
@@ -15,6 +19,7 @@ export function LiveBoard({ leagueId, teams, bracket }: { leagueId: string; team
   const [rows, setRows] = useState<Match[]>([]);
   const [updated, setUpdated] = useState<Date | null>(null);
   const [failed, setFailed] = useState(false);
+  const [td, setTd] = useState<{ team: string; points: number } | null>(null);
 
   useEffect(() => {
     let stop = false;
@@ -42,6 +47,18 @@ export function LiveBoard({ leagueId, teams, bracket }: { leagueId: string; team
     };
   }, [leagueId]);
 
+  useEffect(() => {
+    if (week == null) return;
+    for (const r of rows) {
+      if (r.points < TD_POINTS) continue;
+      const key = `pf-td-${week}-${r.roster_id}`;
+      if (sessionStorage.getItem(key)) continue;
+      sessionStorage.setItem(key, "1");
+      setTd({ team: teams[r.roster_id]?.team ?? "A team", points: r.points });
+      break;
+    }
+  }, [rows, week, teams]);
+
   if (failed && !rows.length)
     return <p className="mt-6 rounded-md border border-loss/40 bg-pitch p-4">Live scores could not be loaded right now. Open Sleeper for live numbers, or refresh this page.</p>;
   if (!rows.length) return <p className="mt-6 text-fog">Loading live scores...</p>;
@@ -65,6 +82,7 @@ export function LiveBoard({ leagueId, teams, bracket }: { leagueId: string; team
 
   return (
     <>
+      {td && <TdTakeover team={td.team} points={td.points} onDone={() => setTd(null)} />}
       <p className="mt-2 text-fog">
         Week {week} · {started ? "scores are live" : "games have not started yet"} · updated {updated?.toLocaleTimeString("en-US", { timeZone: "America/New_York" })} ET
         {failed && " · last refresh failed, showing the previous numbers"}

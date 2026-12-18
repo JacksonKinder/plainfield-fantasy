@@ -4,6 +4,8 @@ import { careers } from "@/lib/stats";
 import { f1, rec } from "@/lib/format";
 import { Chip, Plain, PageTitle, Section } from "@/components/ui";
 import { LeagueBanner } from "@/components/LeagueBanner";
+import { Trophy } from "@/components/Trophy";
+import { Confetti } from "@/components/Confetti";
 
 export const metadata = { title: "Trophy room" };
 
@@ -13,6 +15,7 @@ export default function TrophyRoom() {
   const board = careers().filter((c) => c.titles || c.runnerUps);
   return (
     <>
+      {seasons[0]?.champion && <Confetti />}
       <PageTitle title="Trophy room" sub="Every champion in league history." />
       <LeagueBanner />
       <Plain>
@@ -27,7 +30,8 @@ export default function TrophyRoom() {
           const champ = s.champion;
           const ct = champ ? teamIn(s.year, champ) : null;
           return (
-            <article key={s.year} className="tilt rounded-lg border border-chalk/10 bg-pitch p-5">
+            <article key={s.year} className="tilt trophy-card relative rounded-lg border border-chalk/10 bg-pitch p-5">
+              {champ && ct && <Trophy className="absolute right-4 top-4 h-14 w-14" />}
               <p className="display num text-5xl text-bulb">{s.year}</p>
               {champ && ct ? (
                 <>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { manager } from "@/lib/league";
+import { getModel, manager } from "@/lib/league";
 
 /** A short, friendly explainer that sits on every page and next to every stat. */
 export function Plain({ title = "In plain English", children }: { title?: string; children: ReactNode }) {
@@ -31,6 +31,11 @@ export function Section({ title, children, note }: { title: string; children: Re
   );
 }
 
+/** The manager who won the most recent completed season: their name shimmers gold everywhere a Chip shows it. */
+function reigningChampion(): string | null {
+  return getModel().seasons.filter((s) => s.complete).at(-1)?.champion ?? null;
+}
+
 export function Chip({ id, link = true }: { id: string; link?: boolean }) {
   const m = manager(id);
   const inner = (
@@ -55,7 +60,7 @@ export function Chip({ id, link = true }: { id: string; link?: boolean }) {
           {m.name.slice(0, 2).toUpperCase()}
         </span>
       )}
-      <span>{m.name}</span>
+      <span className={reigningChampion() === id ? "champ-name" : undefined}>{m.name}</span>
     </span>
   );
   return link ? (
