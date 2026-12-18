@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "fetch-data": "node scripts/fetch-sleeper.mjs",
-    "fetch-nfl": "node scripts/fetch-nfl.mjs"
+    "fetch-nfl": "node scripts/fetch-nfl.mjs",
+    "fetch-plays": "node scripts/fetch-bigplays.mjs"
   },
   "dependencies": {
     "@fontsource-variable/big-shoulders-display": "^5.3.1",

@@ -18,9 +18,10 @@ jobs:
           node-version: 24
       - run: node scripts/fetch-sleeper.mjs --fresh
       - run: node scripts/fetch-nfl.mjs --fresh
+      - run: node scripts/fetch-bigplays.mjs --seasons 2026 --fresh # keeps the older seasons already saved
       - name: Commit changes
         run: |
           git config user.name "plainfield-bot"
           git config user.email "plainfield-bot@users.noreply.github.com"
-          git add data/snapshot.json data/nfl.json
+          git add data/snapshot.json data/nfl.json data/bigplays.json
           git diff --cached --quiet || (git commit -m "Refresh league and NFL data" && git push)
