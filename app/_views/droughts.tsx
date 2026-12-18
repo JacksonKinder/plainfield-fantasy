@@ -1,7 +1,7 @@
 import { manager } from "@/lib/league";
 import { droughts, soClose } from "@/lib/narrative";
 import { f2, rec } from "@/lib/format";
-import { Chip, NameLink, Plain, PageTitle, Scroll, Section } from "@/components/ui";
+import { Chip, NameLink, Plain, PageTitle, Scroll, Section, Takeaway } from "@/components/ui";
 
 export const metadata = { title: "Dynasties and droughts" };
 
@@ -12,12 +12,11 @@ export default function Droughts() {
   const close = soClose();
   return (
     <>
-      <PageTitle title="Dynasties and droughts" sub="How long each manager has been waiting, and the seasons that got away." />
+      <PageTitle title="Dynasties and droughts" sub="How long each manager has been waiting." />
       <Plain>
         <p>
-          A drought counts finished seasons since something last happened: a title, a playoff trip, or a playoff win. If it has never happened, the
-          count runs from the manager&apos;s first season. Seasons still being played only count once the result is settled, so this year&apos;s
-          playoff trips count now, but this year&apos;s title does not until the final is over.
+          A drought is the number of finished seasons since a title, a playoff trip or a playoff win. If it never happened, it counts from the
+          manager&apos;s first season. A season counts once its result is settled.
         </p>
       </Plain>
 
@@ -118,6 +117,21 @@ export default function Droughts() {
           </div>
         </div>
       </Section>
+      {(() => {
+        const act = rows.filter((r) => r.active);
+        const wait = [...act].sort((a, b) => b.titleDrought - a.titleDrought)[0];
+        const never = act.filter((r) => r.lastTitle == null).length;
+        const longest = [...runs].filter((r) => r.metric === "title").sort((a, b) => b.length - a.length)[0];
+        return (
+          <Takeaway
+            points={[
+              wait && `${manager(wait.ownerId).name} has waited the longest for a title among current managers: ${yrs(wait.titleDrought)}${wait.lastTitle == null ? " and counting, with no title yet" : ` since ${wait.lastTitle}`}.`,
+              `${never} of ${act.length} current managers have never won a title.`,
+              longest && `The longest title drought on record is ${yrs(longest.length)}, by ${manager(longest.ownerId).name}.`,
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }
