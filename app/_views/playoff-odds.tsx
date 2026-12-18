@@ -1,6 +1,6 @@
 import { playoffOdds } from "@/lib/analytics";
 import { pct } from "@/lib/format";
-import { Chip, Plain, PageTitle, Scroll } from "@/components/ui";
+import { Chip, Plain, PageTitle, Scroll, Takeaway } from "@/components/ui";
 
 export const metadata = { title: "Title odds" };
 
@@ -64,6 +64,20 @@ export default function PlayoffOdds() {
           up or flop. The top seeds that skip the first round already count as reaching the semifinals.
         </p>
       </Plain>
+      {o.undecided && o.rows.length > 0 && (() => {
+        const fav = [...o.rows].sort((a, b) => b.title - a.title);
+        const alive = fav.filter((r) => r.title > 0);
+        return (
+          <Takeaway
+            points={[
+              `${fav[0].teamName} is the favorite, winning the title in ${pct(fav[0].title)} of the simulations.`,
+              fav[1] && fav[1].title > 0 && `${fav[1].teamName} is next at ${pct(fav[1].title)}.`,
+              alive.length > 2 && `${alive.length} teams can still win it, and even the longest shot wins about ${pct(alive.at(-1)!.title)} of the time.`,
+              fav[0].title < 0.5 ? "No one is more likely than not to win, so the title is still wide open." : "One team is more likely than not to win, but one bad week can still end it.",
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }

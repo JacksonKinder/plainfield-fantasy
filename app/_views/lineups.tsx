@@ -1,7 +1,7 @@
 import { getModel } from "@/lib/league";
 import { lineups } from "@/lib/analytics";
 import { f1, pct } from "@/lib/format";
-import { Chip, Plain, PageTitle, Scroll, Section, YearTabs } from "@/components/ui";
+import { Chip, Plain, PageTitle, Scroll, Section, Takeaway, YearTabs } from "@/components/ui";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -92,6 +92,20 @@ export default async function Lineups({ params }: { params: Promise<{ year: stri
           </p>
         </Plain>
       </Section>
+      {teams.length > 0 && (() => {
+        const byEff = [...teams].sort((a, b) => b.efficiency - a.efficiency);
+        const byLeft = [...teams].sort((a, b) => b.left - a.left);
+        const avgLeft = teams.reduce((a, t) => a + t.left / Math.max(1, t.weeks), 0) / teams.length;
+        return (
+          <Takeaway
+            points={[
+              `${byEff[0].teamName} set the best lineups, scoring ${pct(byEff[0].efficiency)} of what its best possible lineups would have.`,
+              `${byLeft[0].teamName} left the most on the bench: ${f1(byLeft[0].left)} points over the regular season.`,
+              `The average team left about ${f1(avgLeft)} points a week on its bench. A few points a week is normal; nobody picks perfectly.`,
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }
