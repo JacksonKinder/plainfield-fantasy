@@ -144,8 +144,7 @@ export default function Home() {
           <Bracket s={cur} />
           <Plain>
             <p>
-              The bracket is the playoff tree. Win and you move on, lose and you are out. The number next to each team is its seed, which is its
-              regular-season rank.
+              The number next to each team is its seed (regular-season rank).
               {byes > 0 && ` The top ${byes} seeds skip the first round.`} Teams still to be decided show as the winner of an earlier game.
             </p>
           </Plain>
@@ -183,10 +182,10 @@ export default function Home() {
           </Scroll>
           <Plain>
             <p>
-              Teams are ranked by wins, then by total points scored. The orange line marks the playoff cutoff: the top {cur.playoffTeams} teams
-              get in. Record counts head-to-head games{cur.hasMedian ? " plus a bonus game each week against the league median" : ""}.{" "}
+              Ranked by wins, then points scored. The orange line is the playoff cutoff (top {cur.playoffTeams}).
+              {cur.hasMedian ? " Each week also counts a game against the league median." : ""}{" "}
               <Link href={`/standings/${cur.year}`} className="font-semibold text-bulb underline">
-                See the full table with luck stats
+                Full table with luck stats
               </Link>
               .
             </p>
