@@ -538,3 +538,98 @@ button.bg-bulb:active, a.bg-bulb:active { transform: translateY(1px) scale(0.99)
   .playbook .route-line { animation: none; stroke-dashoffset: 0; }
   .playbook .route-head, .playbook .route-yr { animation: none; opacity: 1; }
 }
+
+/* Stage 6: finishing touches ------------------------------------------------------------------------------------------ */
+
+/* Backdrop follows local time. Default (night) keeps the Bears aurora; day is a warm sunny sky, dusk is orange and purple. */
+html[data-sky="day"] body::before {
+  background:
+    radial-gradient(40% 36% at 12% 12%, rgb(255 190 90 / 0.8), transparent 70%),
+    radial-gradient(50% 42% at 88% 10%, rgb(110 200 255 / 0.7), transparent 70%),
+    radial-gradient(52% 46% at 72% 92%, rgb(46 110 255 / 0.8), transparent 72%),
+    radial-gradient(34% 30% at 8% 86%, rgb(255 140 60 / 0.45), transparent 70%),
+    radial-gradient(30% 26% at 50% 50%, rgb(120 170 255 / 0.3), transparent 70%);
+}
+html[data-sky="dusk"] body::before {
+  background:
+    radial-gradient(44% 38% at 14% 20%, rgb(255 96 40 / 0.85), transparent 70%),
+    radial-gradient(44% 38% at 86% 14%, rgb(170 90 255 / 0.6), transparent 70%),
+    radial-gradient(52% 46% at 72% 92%, rgb(60 70 230 / 0.8), transparent 72%),
+    radial-gradient(34% 30% at 8% 86%, rgb(255 90 10 / 0.55), transparent 70%),
+    radial-gradient(30% 26% at 50% 50%, rgb(130 100 255 / 0.3), transparent 70%);
+}
+html[data-sky="night"] body::before {
+  background:
+    radial-gradient(34% 30% at 14% 18%, rgb(255 106 19 / 0.55), transparent 70%),
+    radial-gradient(44% 38% at 86% 12%, rgb(56 160 255 / 0.4), transparent 70%),
+    radial-gradient(52% 46% at 72% 92%, rgb(30 70 220 / 0.8), transparent 72%),
+    radial-gradient(34% 30% at 8% 86%, rgb(255 90 10 / 0.35), transparent 70%),
+    radial-gradient(30% 26% at 50% 50%, rgb(60 90 230 / 0.28), transparent 70%);
+}
+.flake {
+  display: none; position: absolute; top: -12px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%;
+  background: rgb(255 255 255 / 0.85); box-shadow: 0 0 6px rgb(255 255 255 / 0.7); opacity: 0;
+  animation: snow var(--t) linear var(--d) infinite;
+}
+html[data-snow] .flake { display: block; }
+@keyframes snow {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  10% { opacity: 0.9; }
+  100% { transform: translate3d(var(--sway), 108vh, 0); opacity: 0.6; }
+}
+
+/* Orange buttons lean toward the cursor (the offset comes from components/Motion.tsx) and everything pill-shaped presses with a spring. */
+button.bg-bulb, a.bg-bulb { translate: var(--tx, 0) var(--ty, 0); transition: transform 180ms ease, filter 180ms ease, box-shadow 180ms ease, translate 160ms ease-out; }
+button.rounded-full:active, a.rounded-full:active { transform: scale(0.94); transition: transform 90ms ease; }
+button.rounded-full, a.rounded-full { transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 150ms, color 150ms, border-color 150ms; }
+
+/* Page-change wipe: a bright orange line sweeps across the top. */
+.snap-wipe { position: fixed; left: 0; top: 0; z-index: 70; height: 3px; width: 100%; pointer-events: none; transform: translateX(-101%); background: linear-gradient(90deg, transparent, #ff8433 40%, #fff 60%, #ff8433); box-shadow: 0 0 14px 2px rgb(255 106 19 / 0.8); }
+.snap-wipe.go { animation: snap-wipe 520ms cubic-bezier(0.3, 0.7, 0.2, 1); }
+@keyframes snap-wipe { from { transform: translateX(-101%); } to { transform: translateX(101%); } }
+
+/* Loading football. */
+.snap-ball { animation: snap-bob 700ms ease-in-out infinite alternate; filter: drop-shadow(0 6px 14px rgb(255 106 19 / 0.5)); }
+@keyframes snap-bob { from { transform: translateY(0) rotate(-8deg); } to { transform: translateY(-14px) rotate(8deg); } }
+
+/* Search palette: the panel pops in and each result deals in like a play card. */
+.palette-pop { animation: pop 220ms cubic-bezier(0.2, 1.2, 0.4, 1); transform-origin: top center; }
+@keyframes pop { from { opacity: 0; transform: translateY(-10px) scale(0.96); } }
+.play-li { animation: row-in 260ms ease-out backwards; animation-delay: calc(var(--i, 0) * 35ms); }
+.play-card { border: 1px solid transparent; transition: transform 160ms ease, border-color 160ms ease; }
+.play-card.sel { border-color: rgb(255 132 51 / 0.7); transform: translateX(4px); box-shadow: inset 3px 0 0 #ff8433; }
+.play-tag { font-size: 0.7rem !important; letter-spacing: 0.1em; text-transform: uppercase; border: 1px dashed rgb(246 248 255 / 0.3); border-radius: 4px; padding: 1px 6px; }
+
+/* Newspaper mode: cream paper, ink, serif type and halftone dots. Theme variables swap; the glass and glow effects are switched off. */
+html[data-paper] {
+  --color-turf: #efe6d0; --color-pitch: #e4d8bc; --color-sideline: #d8c9a8; --color-chalk: #241f18; --color-fog: #6a5f4c;
+  --color-bulb: #a3341a; --color-win: #2a7a4b; --color-loss: #b0283c; --color-sky: #27608a; --color-ember: #a3341a;
+  --font-body: Georgia, "Times New Roman", serif; --font-display: Georgia, "Times New Roman", serif;
+}
+html[data-paper] body { background-image: radial-gradient(rgb(36 31 24 / 0.1) 1px, transparent 1.3px); background-size: 5px 5px; }
+html[data-paper] body::before, html[data-paper] .deco, html[data-paper] .floodlight, html[data-paper] .snap-wipe { display: none; }
+html[data-paper] .display { font-weight: 900; letter-spacing: -0.01em; }
+html[data-paper] .bg-pitch, html[data-paper] [class*="bg-pitch/"] {
+  -webkit-backdrop-filter: none; backdrop-filter: none; background-image: none; background-color: var(--color-pitch);
+  box-shadow: 2px 2px 0 rgb(36 31 24 / 0.2); filter: none;
+}
+html[data-paper] .bg-sideline { background-image: none; box-shadow: none; }
+html[data-paper] .glass-bar { background: var(--color-pitch) !important; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; border-bottom: 3px double #241f18 !important; }
+html[data-paper] .wordmark, html[data-paper] .champ-name { background: none; -webkit-text-fill-color: #241f18; color: #241f18 !important; animation: none; filter: none; }
+html[data-paper] .champ-name::after { -webkit-text-fill-color: #8a5a00; }
+html[data-paper] .bulbs { background: none; -webkit-text-fill-color: var(--color-bulb); color: var(--color-bulb); filter: none; }
+html[data-paper] .tbl th { color: var(--color-fog); border-bottom-color: rgb(36 31 24 / 0.5); }
+html[data-paper] .tbl td { border-bottom-color: rgb(36 31 24 / 0.18); }
+html[data-paper] .yard, html[data-paper] .cutoff-line { border-top-color: rgb(36 31 24 / 0.45); }
+html[data-paper] .light-up { animation: none; }
+html[data-paper] button.bg-bulb, html[data-paper] a.bg-bulb { background-image: none; box-shadow: 2px 2px 0 #241f18; color: #efe6d0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .flake { display: none !important; }
+  .snap-wipe, .snap-ball, .palette-pop, .play-li { animation: none; }
+  button.bg-bulb, a.bg-bulb { translate: none; }
+  button.rounded-full, a.rounded-full { transition: none; }
+}
+@media print { .flake, .snap-wipe { display: none !important; } }
+/* The search palette sits over busy content, so it gets a nearly solid background. */
+.palette-pop { background-color: color-mix(in oklab, var(--color-turf) 94%, transparent); }

@@ -3,14 +3,60 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
-// Two site-wide effects, both skipped under "reduce motion":
+// Site-wide effects (the motion ones are skipped under "reduce motion"):
 // 1. Cards below the fold rise in one after another as they scroll into view (siblings are staggered).
 // 2. A soft floodlight follows the mouse (fine pointers only), brightening whatever it passes over.
+// 3. Orange buttons lean toward the cursor. 4. A quick orange wipe plays on page changes.
+// 5. The backdrop follows the visitor's local time (day, dusk, night) and drifts snow in December and January.
 export function Motion() {
   const path = usePathname();
   const light = useRef<HTMLDivElement>(null);
+  const snap = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
 
   useEffect(() => {
+    const d = new Date();
+    const h = d.getHours();
+    const root = document.documentElement;
+    root.dataset.sky = h >= 6 && h < 17 ? "day" : h >= 17 && h < 20 ? "dusk" : "night";
+    if (d.getMonth() === 11 || d.getMonth() === 0) root.dataset.snow = "1";
+  }, []);
+
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const el = snap.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.classList.remove("go");
+    void el.offsetWidth;
+    el.classList.add("go");
+  }, [path]);
+
+  useEffect(() => {
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let cur: HTMLElement | null = null;
+    const reset = (el: HTMLElement | null) => {
+      el?.style.removeProperty("--tx");
+      el?.style.removeProperty("--ty");
+    };
+    const lean = (e: PointerEvent) => {
+      const t = (e.target as Element).closest?.("button.bg-bulb, a.bg-bulb") as HTMLElement | null;
+      if (cur && cur !== t) reset(cur);
+      cur = t;
+      if (!t) return;
+      const r = t.getBoundingClientRect();
+      t.style.setProperty("--tx", `${(e.clientX - (r.left + r.width / 2)) * 0.18}px`);
+      t.style.setProperty("--ty", `${(e.clientY - (r.top + r.height / 2)) * 0.3}px`);
+    };
+    window.addEventListener("pointermove", lean, { passive: true });
+    return () => window.removeEventListener("pointermove", lean);
+  }, []);
+
+  useEffect(() => {
+    // Wait a moment so the page has finished hydrating before we touch its markup (changing it earlier causes hydration warnings).
+    const setup = () => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const cards = [...document.querySelectorAll<HTMLElement>("main .bg-pitch")].filter(
       (el) => !el.parentElement?.closest(".bg-pitch") && el.getBoundingClientRect().top > window.innerHeight * 0.95,
@@ -50,6 +96,15 @@ export function Motion() {
       for (const el of cards) el.classList.remove("rv", "rv-in");
       for (const el of charts) el.classList.remove("draw-wait");
     };
+    };
+    let undo: void | (() => void);
+    const t = window.setTimeout(() => {
+      undo = setup();
+    }, 350);
+    return () => {
+      clearTimeout(t);
+      if (typeof undo === "function") undo();
+    };
   }, [path]);
 
   useEffect(() => {
@@ -76,5 +131,10 @@ export function Motion() {
     };
   }, []);
 
-  return <div ref={light} className="floodlight" aria-hidden="true" />;
+  return (
+    <>
+      <div ref={light} className="floodlight" aria-hidden="true" />
+      <div ref={snap} className="snap-wipe" aria-hidden="true" />
+    </>
+  );
 }

@@ -28,6 +28,14 @@ function Ball() {
   );
 }
 
+const FLAKES = Array.from({ length: 26 }, (_, i) => ({
+  x: `${(i * 41 + 5) % 100}%`,
+  s: `${3 + ((i * 7) % 5)}px`,
+  t: `${9 + ((i * 5) % 9)}s`,
+  d: `-${(i * 1.7) % 12}s`,
+  sway: `${(i % 2 ? 1 : -1) * (20 + ((i * 13) % 50))}px`,
+}));
+
 export function Deco() {
   return (
     <div className="deco" aria-hidden="true">
@@ -62,6 +70,9 @@ export function Deco() {
           <Ball />
         </span>
       </span>
+      {FLAKES.map((f, i) => (
+        <span key={`f${i}`} className="flake" style={{ "--x": f.x, "--s": f.s, "--t": f.t, "--d": f.d, "--sway": f.sway } as React.CSSProperties} />
+      ))}
       {EMBERS.map((e, i) => (
         <span key={i} className={`ember${e.blue ? " blue" : ""}`} style={{ "--x": e.x, "--s": e.s, "--t": e.t, "--d": e.d, "--sway": e.sway } as React.CSSProperties} />
       ))}

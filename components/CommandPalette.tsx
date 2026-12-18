@@ -51,7 +51,7 @@ export function CommandPalette() {
       </button>
       {open && (
         <div role="dialog" aria-modal="true" aria-label="Search" className="fixed inset-0 z-50 grid place-items-start bg-black/60 p-4 pt-24" onClick={() => setOpen(false)}>
-          <div className="mx-auto w-full max-w-xl rounded-lg border border-chalk/20 bg-pitch shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="palette-pop mx-auto w-full max-w-xl rounded-lg border border-chalk/20 bg-pitch shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <input
               ref={input}
               value={q}
@@ -75,10 +75,10 @@ export function CommandPalette() {
             />
             <ul className="max-h-80 overflow-y-auto p-2">
               {results.map((r, i) => (
-                <li key={r.href + r.label}>
-                  <button type="button" onClick={() => go(r.href)} onMouseEnter={() => setSel(i)} className={`flex w-full items-center justify-between rounded px-3 py-2 text-left ${i === sel ? "bg-bulb/20" : ""}`}>
+                <li key={r.href + r.label} className="play-li" style={{ "--i": Math.min(i, 9) } as React.CSSProperties}>
+                  <button type="button" onClick={() => go(r.href)} onMouseEnter={() => setSel(i)} className={`play-card flex w-full items-center justify-between rounded px-3 py-2 text-left ${i === sel ? "sel bg-bulb/20" : ""}`}>
                     <span>{r.label}</span>
-                    <span className="text-sm text-fog">{r.hint}</span>
+                    <span className="play-tag text-sm text-fog">{r.hint}</span>
                   </button>
                 </li>
               ))}

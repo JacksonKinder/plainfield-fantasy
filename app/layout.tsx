@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import Script from "next/script";
 import "@fontsource-variable/big-shoulders-display";
 import "@fontsource-variable/hanken-grotesk";
 import "./globals.css";
@@ -10,6 +11,7 @@ import { Deco } from "@/components/Deco";
 import { MoreMenu } from "@/components/MoreMenu";
 import { Motion } from "@/components/Motion";
 import { MyTeamChip } from "@/components/MyTeamChip";
+import { PaperToggle } from "@/components/PaperToggle";
 import { MyTeamStyle } from "@/components/MyTeamStyle";
 import { NavLinks } from "@/components/NavLinks";
 
@@ -36,8 +38,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   ];
   const groups = siteGroups(y).map((g) => ({ title: g.title, links: g.links.map((l) => [l.label, l.href] as [string, string]) }));
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
+        <Script id="pf-paper" strategy="beforeInteractive">{"try{if(localStorage.getItem('pf-paper')==='1')document.documentElement.dataset.paper='1'}catch(e){}"}</Script>
         <Deco />
         <Motion />
         <MyTeamStyle />
@@ -53,6 +56,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <div className="order-2 ml-auto flex items-center gap-2 xl:order-3">
               <MyTeamChip teams={Object.values(m.managers).filter((x) => x.active).map((x) => ({ id: x.id, name: x.name }))} />
               <MoreMenu groups={groups} />
+              <PaperToggle />
               <CommandPalette />
             </div>
           </div>
