@@ -5,7 +5,8 @@
 // site's own origins), and /tick checks a random secret that only the database knows.
 import webpush from "web-push";
 import postgres from "postgres";
-import { detect, inQuiet, messageFor, parseKey, parseSave, type AlertEvent, type DetectState, type LeagueData, type Player, type RosterRec, type Sub } from "./logic.ts";
+import { ESPN_INJURIES_URL, liveInjuries } from "./espn.ts";
+import { DIGEST_MAX, detect, digestMessage, inQuiet, isMuted, messageFor, parseKey, parseSave, queueable, type AlertEvent, type DetectState, type LeagueData, type Player, type RosterRec, type Sub } from "./logic.ts";
 
 const LEAGUE_ID = "1387654482015293440"; // the 2026 Sleeper league; change this when next season's league is created
 const SITE = "https://www.plainfieldfantasy.link";
@@ -103,11 +104,11 @@ async function api(req: Request): Promise<Response> {
         if (n >= MAX_SUBS) return reply(429, { error: "sign-ups are full" });
       }
       await sql`
-        insert into alerts.subscriptions (endpoint, p256dh, auth, owner_id, categories, mine_only, quiet_start, quiet_end, tz)
-        values (${s.endpoint}, ${s.p256dh}, ${s.auth}, ${s.ownerId}, ${s.categories}, ${s.mineOnly}, ${s.quietStart}, ${s.quietEnd}, ${s.tz})
+        insert into alerts.subscriptions (endpoint, p256dh, auth, owner_id, categories, mine_only, quiet_start, quiet_end, tz, watch, league_level, digest)
+        values (${s.endpoint}, ${s.p256dh}, ${s.auth}, ${s.ownerId}, ${s.categories}, ${s.mineOnly}, ${s.quietStart}, ${s.quietEnd}, ${s.tz}, ${s.watch}, ${s.leagueLevel}, ${s.digest})
         on conflict (endpoint) do update set
           p256dh = excluded.p256dh, owner_id = excluded.owner_id, categories = excluded.categories, mine_only = excluded.mine_only,
-          quiet_start = excluded.quiet_start, quiet_end = excluded.quiet_end, tz = excluded.tz, updated_at = now(), failures = 0
+          quiet_start = excluded.quiet_start, quiet_end = excluded.quiet_end, tz = excluded.tz, watch = excluded.watch, league_level = excluded.league_level, digest = excluded.digest, updated_at = now(), failures = 0
         where alerts.subscriptions.auth = excluded.auth`;
       return reply(200, { saved: true });
     }
@@ -116,7 +117,7 @@ async function api(req: Request): Promise<Response> {
       const k = parseKey(body);
       if (!k) return reply(400, { error: "bad request" });
       const rows = await sql`
-        select owner_id, categories, mine_only, quiet_start, quiet_end, tz from alerts.subscriptions
+        select owner_id, categories, mine_only, quiet_start, quiet_end, tz, watch, league_level, digest, muted_until from alerts.subscriptions
         where endpoint = ${k.endpoint} and auth = ${k.auth}`;
       return reply(200, rows.length ? { saved: true, prefs: rows[0] } : { saved: false });
     }
@@ -139,6 +140,23 @@ async function api(req: Request): Promise<Response> {
       const r = await push(rows[0], { title: "Alerts are on", body: "This is a test from Plainfield Fantasy. League alerts will look like this.", url: "/alerts" }, "test");
       if (r === "gone") await sql`delete from alerts.subscriptions where endpoint = ${k.endpoint}`;
       return reply(r === "ok" ? 200 : 502, { sent: r === "ok" });
+    }
+
+    case "mute": {
+      // hours 24 mutes everything for a day, hours 0 turns it back on. Only the device's own secret can do either.
+      const k = parseKey(body);
+      if (!k || (body.hours !== 0 && body.hours !== 24)) return reply(400, { error: "bad request" });
+      const rows =
+        body.hours === 0
+          ? await sql`update alerts.subscriptions set muted_until = null where endpoint = ${k.endpoint} and auth = ${k.auth} returning muted_until`
+          : await sql`update alerts.subscriptions set muted_until = now() + interval '24 hours' where endpoint = ${k.endpoint} and auth = ${k.auth} returning muted_until`;
+      return reply(rows.length ? 200 : 404, { mutedUntil: rows[0]?.muted_until ?? null });
+    }
+
+    case "status": {
+      // When the every-minute check last finished. Nothing private in it.
+      const [h] = await sql`select value from alerts.state where key = 'health'`;
+      return reply(200, { lastTick: (h?.value as { at?: string } | undefined)?.at ?? null });
     }
 
     default:
@@ -234,6 +252,62 @@ async function loadSite(st: Record<string, unknown>, now: Date): Promise<SiteSta
   return site;
 }
 
+type LiveInj = { playersDate: string; at: number; map: Record<string, string> };
+
+// Game-day injury news from ESPN. Off until the owner turns it on, because ESPN's feed is undocumented and not licensed for this.
+// Turn on:  insert into alerts.config (key, value) values ('espn_injuries', 'on');   Turn off: delete that row.
+// Statuses stay until Sleeper's own table is refreshed (then Sleeper is trusted again) or ESPN lists the player differently.
+async function loadLiveInjury(st: Record<string, unknown>, now: Date, players: Players, want: string[], anyLive: boolean): Promise<Record<string, string>> {
+  const [on] = await sql`select value from alerts.config where key = 'espn_injuries'`;
+  if (on?.value !== "on") return {};
+  const old = st.liveInj as LiveInj | undefined;
+  const valid = old && old.playersDate === players.date ? old : null;
+  if (!anyLive || (valid && now.getTime() - valid.at < 5 * 60 * 1000)) return valid?.map ?? {};
+  try {
+    const found = liveInjuries(await getJson<unknown>(ESPN_INJURIES_URL), players.map, want);
+    const map = { ...(valid?.map ?? {}), ...found };
+    await saveState("liveInj", { playersDate: players.date, at: now.getTime(), map } satisfies LiveInj);
+    return map;
+  } catch (e) {
+    console.error("espn injuries", String(e)); // never let a side feed stop the main check
+    return valid?.map ?? {};
+  }
+}
+
+// Quiet-hour news waits here until quiet hours end, then goes out as one summary (flushDigests).
+async function queueForDigest(subId: number, key: string, m: Msg) {
+  const [{ n }] = await sql`select count(*)::int as n from alerts.pending where sub_id = ${subId}`;
+  if (n >= DIGEST_MAX) return;
+  await sql`insert into alerts.pending (sub_id, event_key, title, body, url)
+    values (${subId}, ${key}, ${m.title.slice(0, 200)}, ${m.body.slice(0, 1000)}, ${m.url.slice(0, 200)})
+    on conflict (sub_id, event_key) do nothing`;
+}
+
+async function flushDigests(now: Date): Promise<number> {
+  await sql`delete from alerts.pending where created_at < now() - interval '24 hours'`;
+  const rows = await sql<{ sub_id: number; title: string; body: string }[]>`select sub_id, title, body from alerts.pending order by sub_id, created_at`;
+  if (!rows.length) return 0;
+  const by = new Map<number, { title: string; body: string }[]>();
+  for (const r of rows) by.set(r.sub_id, [...(by.get(r.sub_id) ?? []), { title: r.title, body: r.body }]);
+  const subs = await sql<Sub[]>`select id, endpoint, p256dh, auth, tz, quiet_start, quiet_end, muted_until from alerts.subscriptions where id in ${sql([...by.keys()])}`;
+  let sent = 0;
+  for (const s of subs) {
+    if (inQuiet(now, s.tz, s.quiet_start, s.quiet_end) || isMuted(s, now)) continue; // still quiet or muted: keep waiting (rows expire after a day)
+    const r = await push(s, digestMessage(by.get(s.id) ?? []), "digest");
+    if (r === "ok") {
+      sent++;
+      await sql`delete from alerts.pending where sub_id = ${s.id}`;
+      await sql`update alerts.subscriptions set last_sent_at = now(), failures = 0 where id = ${s.id}`;
+    } else if (r === "gone") {
+      await sql`delete from alerts.subscriptions where id = ${s.id}`; // the waiting rows go with it
+    } else {
+      await sql`update alerts.subscriptions set failures = failures + 1 where id = ${s.id}`;
+      await sql`delete from alerts.subscriptions where id = ${s.id} and failures >= 20`;
+    }
+  }
+  return sent;
+}
+
 async function tick(): Promise<Record<string, unknown>> {
   const now = new Date();
   const st = await loadState();
@@ -252,6 +326,10 @@ async function tick(): Promise<Record<string, unknown>> {
   ]);
   const players = await loadPlayers(st, now);
   const site = await loadSite(st, now);
+  // Players on any device's watch list. Watch alerts are only built for these.
+  const watched = (await sql`select distinct unnest(watch) as pid from alerts.subscriptions`).map((r) => String(r.pid));
+  const anyLive = (schedule ?? []).some((g: { week: number; status: string }) => g.week === week && g.status === "in_game");
+  const liveInjury = await loadLiveInjury(st, now, players, [...Object.values(meta.rosterPlayers ?? {}).flat(), ...watched], anyLive);
 
   const data: LeagueData = {
     now,
@@ -272,12 +350,16 @@ async function tick(): Promise<Record<string, unknown>> {
     players: players.map,
     playersFreshToday: players.date === etDate(now) && players.afterMorning,
     siteLatestWeek: site.season === meta.season ? site.latestWeek : null,
+    watched,
+    liveInjury,
   };
   const before: DetectState = {
     records: st.records as DetectState["records"],
     recapWeek: st.recapWeek as number | undefined,
     pts: st.pts as DetectState["pts"],
     injury: st.injury as DetectState["injury"],
+    watch: st.watch as DetectState["watch"],
+    swing: st.swing as DetectState["swing"],
   };
   const { events, state } = detect(data, before);
 
@@ -288,9 +370,15 @@ async function tick(): Promise<Record<string, unknown>> {
   for (const ev of events) {
     const fresh = await sql`insert into alerts.sent (key, title) values (${ev.key}, ${ev.title}) on conflict (key) do nothing returning key`;
     if (!fresh.length || firstRun) continue;
-    subs ??= (await sql<Sub[]>`select id, endpoint, p256dh, auth, owner_id, categories, mine_only, quiet_start, quiet_end, tz from alerts.subscriptions`) as Sub[];
+    subs ??= (await sql<Sub[]>`select id, endpoint, p256dh, auth, owner_id, categories, mine_only, quiet_start, quiet_end, tz, watch, league_level, digest, muted_until from alerts.subscriptions`) as Sub[];
     let n = 0;
-    const targets = subs.filter((s) => messageFor(ev, s) && !inQuiet(now, s.tz, s.quiet_start, s.quiet_end));
+    const targets: Sub[] = [];
+    for (const s of subs) {
+      const msg = messageFor(ev, s);
+      if (!msg || isMuted(s, now)) continue;
+      if (!inQuiet(now, s.tz, s.quiet_start, s.quiet_end)) targets.push(s);
+      else if (s.digest && queueable(ev)) await queueForDigest(s.id, ev.key, msg); // news that keeps goes into the morning summary; the rest is skipped
+    }
     for (let i = 0; i < targets.length; i += 20) {
       await Promise.all(
         targets.slice(i, i + 20).map(async (s) => {
@@ -314,14 +402,19 @@ async function tick(): Promise<Record<string, unknown>> {
   if (state.records) await saveState("records", state.records);
   if (state.recapWeek !== undefined) await saveState("recapWeek", state.recapWeek);
   if (state.pts) await saveState("pts", state.pts);
+  if (state.swing) await saveState("swing", state.swing);
+  if (state.watch) await saveState("watch", state.watch);
+  else if (st.watch && !watched.length) await sql`delete from alerts.state where key = 'watch'`; // nobody watches anyone: drop the baselines so an old one is never reused
   if (state.injury && JSON.stringify(state.injury) !== JSON.stringify(before.injury)) await saveState("injury", state.injury);
   if (firstRun) await saveState("baseline", { at: now.toISOString(), skipped: events.length });
+  const digests = await flushDigests(now);
+  await saveState("health", { at: now.toISOString(), week, events: events.length, sent, digests });
   if (now.getUTCHours() === 9 && now.getUTCMinutes() === 7) {
     await sql`delete from alerts.sent where created_at < now() - interval '200 days'`;
     // Points and big-play keys only guard against double sends within a day or two.
-    await sql`delete from alerts.sent where (key like 'pts:%' or key like 'big:%') and created_at < now() - interval '14 days'`;
+    await sql`delete from alerts.sent where (key like 'pts:%' or key like 'big:%' or key like 'watch:%' or key like 'opp:%' or key like 'lead:%' or key like 'odds:%' or key like 'winj:%') and created_at < now() - interval '14 days'`;
   }
-  return { week, events: events.length, sent, firstRun };
+  return { week, events: events.length, sent, digests, firstRun };
 }
 
 Deno.serve(async (req) => {

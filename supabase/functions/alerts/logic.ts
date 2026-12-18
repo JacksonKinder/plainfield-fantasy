@@ -1,20 +1,27 @@
 // Pure logic for league alerts: input checks, quiet hours, who gets what, and event detection from Sleeper data.
 // No network, database or Deno APIs here, so the same file runs in the edge function and under `node --test`.
 
-export const CATEGORIES = ["finals", "close", "moves", "lineup", "playoffs", "champion", "records", "recap", "points", "bigplay", "injury"] as const;
+export const CATEGORIES = ["finals", "close", "moves", "lineup", "playoffs", "champion", "records", "recap", "points", "bigplay", "injury", "watch", "swing", "opponent"] as const;
 export type Category = (typeof CATEGORIES)[number];
+
+/** Most players one device can watch. */
+export const MAX_WATCH = 25;
+/** A watched player's gain has to reach this before it is worth a push (a short catch is under it). Smaller gains pile up until they do. */
+export const WATCH_MIN = 1;
 
 export type AlertEvent = {
   key: string; // unique; an event is sent at most once
   category: Category;
-  audience: "league" | "owners"; // "owners": only the managers in `owners` get it (lineup reminders)
+  audience: "league" | "owners" | "watchers"; // "owners": only the managers in `owners` get it (lineup reminders). "watchers": only devices with one of `players` on their watch list.
   owners: string[]; // managers this event is about
+  players?: string[]; // player ids this event is about (watch list matching)
   title: string;
   body: string;
   url: string;
   perOwner?: Record<string, { title: string; body: string }>;
   urgency?: "normal" | "high";
   ttl?: number; // seconds the push service may hold it
+  minor?: boolean; // league-wide news that is only worth a push to people who asked for everything, or whose own team it is about (waiver claims, recaps, close games)
   coveredBy?: Category; // the owner skips this one if they already get this category (a big play is also in their points update)
 };
 
@@ -29,7 +36,13 @@ export type Sub = {
   quiet_start: number | null;
   quiet_end: number | null;
   tz: string;
+  watch?: string[]; // player ids this device watches
+  league_level?: "big" | "all"; // "big": other teams' minor news is left out. Missing means "all".
+  digest?: boolean; // send quiet-hour news as one summary when quiet hours end
+  muted_until?: string | Date | null; // nothing is sent before this time
 };
+
+export type LeagueLevel = "big" | "all";
 
 /* ---------- input checks ---------- */
 
@@ -71,7 +84,13 @@ export type SaveInput = {
   quietStart: number | null;
   quietEnd: number | null;
   tz: string;
+  watch: string[];
+  leagueLevel: LeagueLevel;
+  digest: boolean;
 };
+
+// Sleeper player ids are digits, or a team abbreviation for a defense.
+const PLAYER_ID = /^[A-Za-z0-9]{1,12}$/;
 
 const hour = (v: unknown) => (v === null || v === undefined ? null : Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 23 ? (v as number) : undefined);
 
@@ -95,9 +114,20 @@ export function parseSave(body: unknown): { ok: true; value: SaveInput } | { ok:
   const qe = hour(b.quietEnd);
   if (qs === undefined || qe === undefined || (qs === null) !== (qe === null)) return { ok: false, error: "bad quiet hours" };
   if (!validTz(b.tz)) return { ok: false, error: "bad time zone" };
+  // The watch list is optional so older pages that do not send one still save.
+  if (b.watch !== undefined && (!Array.isArray(b.watch) || b.watch.length > MAX_WATCH || !b.watch.every((p) => typeof p === "string" && PLAYER_ID.test(p))))
+    return { ok: false, error: "bad watch list" };
+  const watch = [...new Set((b.watch ?? []) as string[])];
+  // Both are optional so older pages that do not send them still save, with the old behavior.
+  if (b.leagueLevel !== undefined && b.leagueLevel !== "big" && b.leagueLevel !== "all") return { ok: false, error: "bad league news setting" };
+  if (b.digest !== undefined && typeof b.digest !== "boolean") return { ok: false, error: "bad summary setting" };
   return {
     ok: true,
-    value: { endpoint: sub.endpoint as string, p256dh, auth, ownerId, categories, mineOnly: b.mineOnly, quietStart: qs, quietEnd: qe, tz: b.tz },
+    value: {
+      endpoint: sub.endpoint as string, p256dh, auth, ownerId, categories, mineOnly: b.mineOnly, quietStart: qs, quietEnd: qe, tz: b.tz, watch,
+      leagueLevel: (b.leagueLevel ?? "all") as LeagueLevel,
+      digest: (b.digest ?? false) as boolean,
+    },
   };
 }
 
@@ -123,14 +153,44 @@ export function inQuiet(now: Date, tz: string, start: number | null, end: number
 }
 
 /** The message one subscriber gets for an event, or null if they should not get it. Quiet hours are checked separately. */
-export function messageFor(ev: AlertEvent, sub: Pick<Sub, "owner_id" | "categories" | "mine_only">): { title: string; body: string; url: string } | null {
+export function messageFor(ev: AlertEvent, sub: Pick<Sub, "owner_id" | "categories" | "mine_only" | "watch" | "league_level">): { title: string; body: string; url: string } | null {
   if (!sub.categories.includes(ev.category)) return null;
   const mine = sub.owner_id !== null && ev.owners.includes(sub.owner_id);
+  const watching = (sub.watch ?? []).some((p) => ev.players?.includes(p));
+  if (ev.audience === "watchers") {
+    // The watch list is the person's own choice, so "only my team" does not apply.
+    if (!watching) return null;
+    if (ev.coveredBy && mine && sub.categories.includes(ev.coveredBy)) return null;
+    return { title: ev.title, body: ev.body, url: ev.url };
+  }
+  // A big play by a watched player reaches that person through the watch list instead.
+  if (ev.category === "bigplay" && watching && sub.categories.includes("watch")) return null;
   if (ev.audience === "owners" && !mine) return null;
   if (sub.mine_only && !mine) return null;
+  if (ev.minor && !mine && sub.league_level === "big") return null;
   if (ev.coveredBy && mine && sub.categories.includes(ev.coveredBy)) return null;
   const own = mine ? ev.perOwner?.[sub.owner_id as string] : undefined;
   return { title: own?.title ?? ev.title, body: own?.body ?? ev.body, url: ev.url };
+}
+
+/* ---------- mute and the quiet-hour summary ---------- */
+
+export const isMuted = (sub: Pick<Sub, "muted_until">, now: Date) => !!sub.muted_until && new Date(sub.muted_until).getTime() > now.getTime();
+
+/** Most events one device can have waiting for the end of quiet hours. */
+export const DIGEST_MAX = 20;
+
+/** News still worth reading in the morning. Anything that expires sooner (points, big plays, lead changes) is dropped during quiet hours instead. */
+export const queueable = (ev: Pick<AlertEvent, "ttl">) => ev.ttl === undefined || ev.ttl >= 6 * 3600;
+
+const clip = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1).trimEnd()}…`);
+
+/** One push for everything that came in during quiet hours: the first few items, then a count of the rest. */
+export function digestMessage(items: { title: string; body: string }[]): { title: string; body: string; url: string } {
+  const n = items.length;
+  const shown = items.slice(0, 3).map((i) => clip(`${i.title}: ${i.body}`, 110));
+  const more = n > 3 ? [`and ${n - 3} more`] : [];
+  return { title: `While you were away: ${n} update${n === 1 ? "" : "s"}`, body: [...shown, ...more].join("\n"), url: "/whats-new" };
 }
 
 /* ---------- event detection ---------- */
@@ -171,18 +231,72 @@ export type LeagueData = {
   players: Record<string, Player>;
   playersFreshToday: boolean; // player table (injuries) refreshed today, Eastern time
   siteLatestWeek: number | null; // newest week the website has built pages for
+  watched?: string[]; // every player id on any device's watch list; watch alerts are only built for these
+  liveInjury?: Record<string, string>; // player id -> status from a faster game-day source; wins over the player table until that table is refreshed
 };
 
 /** What the last run saw, so the next run can tell what changed. */
 export type DetectState = {
   records?: Records;
   recapWeek?: number;
-  pts?: { season: string; week: number; byRoster: Record<number, Record<string, number>> }; // each starter's points so far
-  injury?: Record<string, string>; // player id -> injury status ("" when healthy), for players on a roster
+  pts?: { season: string; week: number; byRoster: Record<number, Record<string, number>>; sentAt?: Record<number, number> }; // each starter's points so far, and when each roster was last sent a points update (ms)
+  injury?: Record<string, string>; // player id -> injury status ("" when healthy), for players on a roster or a watch list
+  watch?: { season: string; week: number; pts: Record<string, number>; sentAt: Record<string, number> }; // watched players' points so far, and when each was last sent (ms)
+  swing?: { season: string; week: number; byMatchup: Record<number, SwingState> }; // who led and who was favored in each matchup at the last look
 };
 
-/** One update that adds this many points to one starter is a big play (a long touchdown is about 12 or more). */
-export const BIG_PLAY = 12;
+/** `lead`: roster id ahead by at least LEAD_MIN (or the last leader while it is closer than that). `fav`: roster id with a clear edge in win chance. Times are when the last alert of each kind went out (ms). */
+export type SwingState = { lead: number | null; fav: number | null; leadAt?: number; favAt?: number };
+
+/** One update that adds this many points to one starter is a big play. The size depends on the position: a touchdown plus a long gain is about 10 for a skill player, but a quarterback's touchdown pass is only 4 points, a kicker's long field goal is 3 to 5, and a defense's pick-six is about 8. */
+export const BIG_PLAY = 12; // for a player whose position is not known
+export const BIG_PLAY_BY_POS: Record<string, number> = { QB: 12, RB: 10, WR: 10, TE: 10, K: 6, DEF: 8 };
+export const bigPlayAt = (pos?: string) => (pos && BIG_PLAY_BY_POS[pos]) || BIG_PLAY;
+/** An opponent's starter adding this many points in one update (a touchdown) is worth telling you about. */
+export const OPP_MIN = 6;
+/** A lead needs this many points to count as taken (so a back-and-forth inside it is not a lead change). */
+export const LEAD_MIN = 2;
+export const LEAD_GAP_MS = 5 * 60 * 1000;
+export const ODDS_GAP_MS = 15 * 60 * 1000;
+
+// Rough weekly points by position, used only for the win chance. It is a typical-week guess, not a projection.
+const AVG_PTS: Record<string, number> = { QB: 18, RB: 11, WR: 10, TE: 7, K: 8, DEF: 7 };
+const SD_PTS: Record<string, number> = { QB: 7, RB: 6, WR: 6.5, TE: 5, K: 3.5, DEF: 4.5 };
+const LEFT = { pending: 1, live: 0.5, done: 0 }; // share of a game still to play; Sleeper gives no clock, so a live game counts as half
+
+function erf(x: number) {
+  const t = 1 / (1 + 0.3275911 * Math.abs(x));
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+  return x < 0 ? -y : y;
+}
+
+/** Rough chance that `a` beats `b`: today's score plus a typical-week guess for each starter whose game is not over, spread by how much is left. Not a projection. */
+export function winProb(d: LeagueData, a: Matchup, b: Matchup): number {
+  const side = (m: Matchup) => {
+    let mean = m.points;
+    let variance = 0;
+    for (const pid of m.starters ?? []) {
+      if (!pid || pid === "0") continue;
+      const p = d.players[pid];
+      const left = LEFT[gameState(d, p?.t ?? null)];
+      mean += (AVG_PTS[p?.p ?? ""] ?? 8) * left;
+      variance += (SD_PTS[p?.p ?? ""] ?? 5) ** 2 * left;
+    }
+    return { mean, variance };
+  };
+  const A = side(a);
+  const B = side(b);
+  const sd = Math.sqrt(A.variance + B.variance);
+  if (sd === 0) return a.points > b.points ? 1 : a.points < b.points ? 0 : 0.5;
+  return 0.5 * (1 + erf((A.mean - B.mean) / sd / Math.SQRT2));
+}
+/** A team gets at most one points update per this long. Changes in between are held and arrive together in the next one. A big play skips the wait. */
+export const POINTS_GAP_MS = 3 * 60 * 1000;
+const hashOf = (s: string) => {
+  let x = 5381;
+  for (let i = 0; i < s.length; i++) x = ((x * 33) ^ s.charCodeAt(i)) >>> 0;
+  return x.toString(36);
+};
 const signed = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(1)}`;
 const injuryLabel = (s: string) => ({ Out: "out", Doubtful: "doubtful", Questionable: "questionable", IR: "on IR", PUP: "on PUP", Sus: "suspended" } as Record<string, string>)[s] ?? s.toLowerCase();
 
@@ -249,6 +363,7 @@ export function detect(d: LeagueData, st: DetectState): { events: AlertEvent[]; 
         category: "moves",
         audience: "league",
         owners,
+        minor: true,
         title: "Waiver claim",
         body: `${name(r)} added ${list(gets(r)) || "a player"}${drops.length ? `, dropping ${list(drops)}` : ""}.`,
         url: `/transactions/${y}`,
@@ -283,6 +398,7 @@ export function detect(d: LeagueData, st: DetectState): { events: AlertEvent[]; 
       category: "recap",
       audience: "league",
       owners: [],
+      minor: true,
       title: `Week ${d.siteLatestWeek} recap is up`,
       body: "Scores, awards and the gazette for the week are on the site.",
       url: `/recaps/${y}`,
@@ -306,7 +422,8 @@ export function detect(d: LeagueData, st: DetectState): { events: AlertEvent[]; 
       for (const pid of m.starters) {
         const p = d.players[pid];
         if (!p || !pid || pid === "0") continue;
-        if (p.t && playing.has(p.t) && p.i && INJURED.has(p.i)) issues.push(`${p.n} (${p.p}) is listed ${p.i === "Sus" ? "suspended" : p.i === "IR" ? "on IR" : p.i.toLowerCase()} and plays today.`);
+        const inj = d.liveInjury?.[pid] ?? p.i;
+        if (p.t && playing.has(p.t) && inj && INJURED.has(inj)) issues.push(`${p.n} (${p.p}) is listed ${inj === "Sus" ? "suspended" : inj === "IR" ? "on IR" : inj.toLowerCase()} and plays today.`);
         if (p.t && !hasGame.has(p.t)) issues.push(`${p.n} (${p.p}) is on a bye this week.`);
         if (!p.t) issues.push(`${p.n} (${p.p}) is not on an NFL team.`);
       }
@@ -328,6 +445,7 @@ export function detect(d: LeagueData, st: DetectState): { events: AlertEvent[]; 
   // Points scored by starters, and big plays. Compared with the last run, so the first run of a week only takes a baseline.
   if (inSeason && d.matchups.some((m) => m.starters?.length)) {
     const prev = st.pts && st.pts.season === y && st.pts.week === d.week ? st.pts.byRoster : null;
+    const sentAt: Record<number, number> = st.pts && st.pts.season === y && st.pts.week === d.week ? { ...st.pts.sentAt } : {};
     const cur: Record<number, Record<string, number>> = {};
     for (const m of d.matchups) {
       if (m.matchup_id === null || m.matchup_id === undefined || !m.starters) continue;
@@ -335,24 +453,34 @@ export function detect(d: LeagueData, st: DetectState): { events: AlertEvent[]; 
       for (const pid of m.starters) if (pid && pid !== "0") mine[pid] = m.players_points?.[pid] ?? 0;
       cur[m.roster_id] = mine;
     }
-    next.pts = { season: y, week: d.week, byRoster: cur };
+    next.pts = { season: y, week: d.week, byRoster: cur, sentAt };
     // Once every NFL game is over, later changes are stat corrections, so they stay quiet.
     if (prev && !weekDone) {
       for (const m of d.matchups) {
         const before = prev[m.roster_id];
         const owner = d.owners[m.roster_id];
         if (!before || !owner || !cur[m.roster_id]) continue;
+        // Only gains are news. A score going down is a stat correction, so it moves the baseline without an alert.
         const changes = Object.entries(cur[m.roster_id])
-          .filter(([pid, v]) => pid in before && Math.abs(v - before[pid]) >= 0.05)
+          .filter(([pid, v]) => pid in before && v - before[pid] >= 0.05)
           .map(([pid, v]) => ({ pid, delta: v - before[pid], total: v }))
-          .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+          .sort((a, b) => b.delta - a.delta);
         if (!changes.length) continue;
+        const isBigPlay = (c: { pid: string; delta: number }) => c.delta >= bigPlayAt(d.players[c.pid]?.p);
+        // Too soon after this team's last update: keep the old baseline so the next update carries everything that happened since.
+        const last = sentAt[m.roster_id];
+        if (!changes.some(isBigPlay) && last !== undefined && d.now.getTime() - last < POINTS_GAP_MS) {
+          cur[m.roster_id] = before;
+          continue;
+        }
+        sentAt[m.roster_id] = d.now.getTime();
         const them = d.matchups.find((x) => x.roster_id !== m.roster_id && x.matchup_id === m.matchup_id);
         const shown = changes.slice(0, 4).map((c) => `${pname(c.pid)} ${signed(c.delta)} (${c.total.toFixed(1)})`);
         const more = changes.length > 4 ? ` and ${changes.length - 4} more` : "";
         const score = them ? (m.points === them.points ? ` Tied with ${name(them.roster_id)}, ${f1(m.points)} each.` : ` You ${m.points > them.points ? "lead" : "trail"} ${name(them.roster_id)}, ${f1(m.points)} to ${f1(them.points)}.`) : "";
         out.push({
-          key: `pts:${y}:${d.week}:${m.roster_id}:${m.points.toFixed(2)}`,
+          // Built from each changed player's new total, so the same update never sends twice and two different updates never share a key.
+          key: `pts:${y}:${d.week}:${m.roster_id}:${hashOf(changes.map((c) => `${c.pid}=${c.total.toFixed(2)}`).join(","))}`,
           category: "points",
           audience: "owners",
           owners: [owner],
@@ -361,7 +489,25 @@ export function detect(d: LeagueData, st: DetectState): { events: AlertEvent[]; 
           url: "/live",
           ttl: 600,
         });
-        for (const c of changes.filter((x) => x.delta >= BIG_PLAY)) {
+        // Your opponent's touchdown-sized plays, told to the other manager in the matchup.
+        const oppOwner = them ? d.owners[them.roster_id] : undefined;
+        const scoring = changes.filter((c) => c.delta >= OPP_MIN);
+        if (them && oppOwner && scoring.length) {
+          const shownO = scoring.slice(0, 3).map((c) => `${pname(c.pid)}${d.players[c.pid] ? ` (${d.players[c.pid].p})` : ""} ${signed(c.delta)}`);
+          const diff = them.points - m.points;
+          out.push({
+            key: `opp:${y}:${d.week}:${m.roster_id}:${hashOf(scoring.map((c) => `${c.pid}=${c.total.toFixed(2)}`).join(","))}`,
+            category: "opponent",
+            audience: "owners",
+            owners: [oppOwner],
+            title: `${name(m.roster_id)} scored`,
+            body: `${list(shownO)}. ${diff === 0 ? `Tied, ${f1(m.points)} each.` : `You ${diff > 0 ? "lead" : "trail"} ${f1(them.points)} to ${f1(m.points)}.`}`,
+            url: "/live",
+            ttl: 600,
+            coveredBy: scoring.some(isBigPlay) ? "bigplay" : undefined,
+          });
+        }
+        for (const c of changes.filter(isBigPlay)) {
           const p = d.players[c.pid];
           const what = `${pname(c.pid)}${p ? ` (${p.p})` : ""} just added ${f1(c.delta)} points, ${f1(c.total)} so far.`;
           out.push({
@@ -370,6 +516,7 @@ export function detect(d: LeagueData, st: DetectState): { events: AlertEvent[]; 
             audience: "league",
             owners: [owner],
             title: "Big play",
+            players: [c.pid],
             body: `${what.replace(" just added", ` on ${name(m.roster_id)}'s team just added`)}`,
             perOwner: { [owner]: { title: "Big play on your team", body: what } },
             url: "/live",
@@ -382,12 +529,87 @@ export function detect(d: LeagueData, st: DetectState): { events: AlertEvent[]; 
     }
   }
 
+  // Watch list points: any player a device watches who is on a league roster, starter or bench, on any team.
+  // Built only for watched players, so a quiet league writes nothing. Gains under WATCH_MIN pile up until they count.
+  const watched = [...new Set(d.watched ?? [])];
+  if (!watched.length) delete next.watch; // nobody watches anyone: no baselines to keep
+  if (inSeason && watched.length && d.matchups.length) {
+    const prevW = st.watch && st.watch.season === y && st.watch.week === d.week ? st.watch : null;
+    const sentW: Record<string, number> = {};
+    const curW: Record<string, number> = {};
+    const where: Record<string, { rid: number; starter: boolean }> = {};
+    for (const m of d.matchups) {
+      for (const pid of watched) {
+        const v = m.players_points?.[pid];
+        if (v === undefined) continue;
+        curW[pid] = v;
+        where[pid] = { rid: m.roster_id, starter: !!m.starters?.includes(pid) };
+      }
+    }
+    for (const pid of Object.keys(curW)) if (prevW?.sentAt[pid] !== undefined) sentW[pid] = prevW.sentAt[pid];
+    next.watch = { season: y, week: d.week, pts: curW, sentAt: sentW };
+    if (prevW && !weekDone) {
+      for (const pid of Object.keys(curW)) {
+        const before = prevW.pts[pid];
+        if (before === undefined) continue; // first look at this player this week: baseline only
+        const delta = curW[pid] - before;
+        if (delta < 0.05) continue; // no change, or a stat correction downward: the baseline moves quietly
+        const isBig = delta >= bigPlayAt(d.players[pid]?.p);
+        const last = sentW[pid];
+        // Not enough yet, or too soon after the last one: keep the old baseline so the gain carries over.
+        if (!isBig && (delta < WATCH_MIN || (last !== undefined && d.now.getTime() - last < POINTS_GAP_MS))) {
+          curW[pid] = before;
+          continue;
+        }
+        sentW[pid] = d.now.getTime();
+        const p = d.players[pid];
+        const w = where[pid];
+        const owner = d.owners[w.rid];
+        const who = `${p?.n ?? pname(pid)}${p ? ` (${p.p}${p.t ? `, ${p.t}` : ""})` : ""}`;
+        out.push({
+          key: `watch:${y}:${d.week}:${pid}:${curW[pid].toFixed(2)}`,
+          category: "watch",
+          audience: "watchers",
+          owners: owner ? [owner] : [],
+          players: [pid],
+          title: `${isBig ? "Big play" : "Watch list"}: ${p?.n ?? pname(pid)}`,
+          body: `${who} ${isBig ? "just added" : "added"} ${f1(delta)} points, ${f1(curW[pid])} so far, on ${name(w.rid)}'s team${w.starter ? "" : " (bench)"}.`,
+          url: "/live",
+          urgency: isBig ? "high" : "normal",
+          ttl: isBig ? 900 : 600,
+          coveredBy: w.starter ? "points" : undefined,
+        });
+      }
+    }
+  }
+
   // Injury status changes for players on a roster. Sleeper's player table updates once a day, so this is a daily check.
   if (inSeason && d.rosterPlayers && Object.keys(d.players).length) {
     const now: Record<string, string> = {};
-    for (const pids of Object.values(d.rosterPlayers)) for (const pid of pids) if (d.players[pid]) now[pid] = d.players[pid].i ?? "";
+    const status = (pid: string) => d.liveInjury?.[pid] ?? d.players[pid].i ?? "";
+    for (const pids of Object.values(d.rosterPlayers)) for (const pid of pids) if (d.players[pid]) now[pid] = status(pid);
+    for (const pid of watched) if (d.players[pid]) now[pid] = status(pid); // watched players need not be on a roster
     if (st.injury) {
       const day = etDate(d.now);
+      for (const pid of watched) {
+        const p = d.players[pid];
+        const was = st.injury[pid];
+        if (!p || was === undefined || was === now[pid]) continue;
+        const rid = Object.entries(d.rosterPlayers).find(([, pids]) => pids.includes(pid))?.[0];
+        const owner = rid !== undefined ? d.owners[Number(rid)] : undefined;
+        out.push({
+          key: `winj:${pid}:${now[pid] || "healthy"}:${day}`,
+          category: "watch",
+          audience: "watchers",
+          owners: owner ? [owner] : [],
+          players: [pid],
+          title: `Watch list: ${p.n}`,
+          body: now[pid] ? `${p.n} (${p.p}) is now listed ${injuryLabel(now[pid])}.` : `${p.n} (${p.p}) is off the injury report.`,
+          url: owner ? `/teams/${owner}` : "/alerts",
+          ttl: 6 * 3600,
+          coveredBy: "injury",
+        });
+      }
       for (const [rid, pids] of Object.entries(d.rosterPlayers)) {
         const owner = d.owners[Number(rid)];
         if (!owner) continue;
@@ -426,6 +648,7 @@ export function detect(d: LeagueData, st: DetectState): { events: AlertEvent[]; 
           category: "close",
           audience: "league",
           owners: [d.owners[a.roster_id], d.owners[b.roster_id]].filter(Boolean),
+          minor: true,
           title: "Close game, late",
           body: `${name(hi.roster_id)} leads ${name(lo.roster_id)}, ${f1(hi.points)} to ${f1(lo.points)}, with the last games under way.`,
           url: "/live",
@@ -434,6 +657,83 @@ export function detect(d: LeagueData, st: DetectState): { events: AlertEvent[]; 
         });
       }
     }
+  }
+
+  // Lead changes and win-chance swings, told only to the two managers in the matchup. The first look at a matchup only takes a baseline.
+  // A lead has to be LEAD_MIN points to count, and each kind waits a while after its last alert, so a see-saw does not buzz you every minute.
+  if (!weekDone) {
+    const prevS = st.swing && st.swing.season === y && st.swing.week === d.week ? st.swing.byMatchup : {};
+    const curS: Record<number, SwingState> = {};
+    const nowMs = d.now.getTime();
+    for (const [a, b] of ps) {
+      const mid = a.matchup_id as number;
+      const was = prevS[mid];
+      const oa = d.owners[a.roster_id];
+      const ob = d.owners[b.roster_id];
+      const margin = a.points - b.points;
+      let lead: number | null = Math.abs(margin) >= LEAD_MIN ? (margin > 0 ? a.roster_id : b.roster_id) : (was?.lead ?? null);
+      const p = winProb(d, a, b); // chance that a wins
+      let fav: number | null =
+        p >= 0.7 ? a.roster_id : p <= 0.3 ? b.roster_id : was?.fav === a.roster_id && p >= 0.55 ? a.roster_id : was?.fav === b.roster_id && p <= 0.45 ? b.roster_id : null;
+      let leadAt = was?.leadAt;
+      let favAt = was?.favAt;
+      let leadEvent = false;
+      if (was && oa && ob) {
+        const pts = (r: number) => (r === a.roster_id ? a.points : b.points);
+        const other = (r: number) => (r === a.roster_id ? b : a);
+        if (lead !== null && was.lead !== null && lead !== was.lead) {
+          if (leadAt === undefined || nowMs - leadAt >= LEAD_GAP_MS) {
+            const o = other(lead);
+            const lo = d.owners[lead];
+            const oo = d.owners[o.roster_id];
+            out.push({
+              key: `lead:${y}:${d.week}:${mid}:${lead}:${a.points.toFixed(1)}-${b.points.toFixed(1)}`,
+              category: "swing",
+              audience: "owners",
+              owners: [oa, ob],
+              title: `${name(lead)} took the lead`,
+              body: `${name(lead)} leads ${name(o.roster_id)}, ${f1(pts(lead))} to ${f1(o.points)}.`,
+              perOwner: {
+                [lo]: { title: "You took the lead", body: `You lead ${name(o.roster_id)}, ${f1(pts(lead))} to ${f1(o.points)}.` },
+                [oo]: { title: "You lost the lead", body: `${name(lead)} leads you, ${f1(pts(lead))} to ${f1(o.points)}.` },
+              },
+              url: "/live",
+              urgency: "high",
+              ttl: 600,
+            });
+            leadAt = nowMs;
+            leadEvent = true;
+          } else lead = was.lead; // too soon after the last one: look again next time
+        }
+        if (fav !== null && fav !== was.fav) {
+          if (favAt !== undefined && nowMs - favAt < ODDS_GAP_MS) fav = was.fav;
+          else if (!leadEvent) {
+            const o = other(fav);
+            const pFav = fav === a.roster_id ? p : 1 - p;
+            const pct = Math.round(pFav * 100);
+            const fo = d.owners[fav];
+            const oo = d.owners[o.roster_id];
+            out.push({
+              key: `odds:${y}:${d.week}:${mid}:${fav}:${pct}`,
+              category: "swing",
+              audience: "owners",
+              owners: [oa, ob],
+              title: `${name(fav)} is the favorite`,
+              body: `Rough win chance ${pct}% for ${name(fav)} against ${name(o.roster_id)}, ${f1(pts(fav))} to ${f1(o.points)}.`,
+              perOwner: {
+                [fo]: { title: "You are the favorite", body: `Rough win chance ${pct}% against ${name(o.roster_id)}, ${f1(pts(fav))} to ${f1(o.points)}. A guess from the score and who still has games to play.` },
+                [oo]: { title: "You are the underdog", body: `${name(fav)} has the edge, your rough win chance is ${100 - pct}%. ${f1(o.points)} to ${f1(pts(fav))}. A guess from the score and who still has games to play.` },
+              },
+              url: "/live",
+              ttl: 900,
+            });
+            favAt = nowMs;
+          }
+        }
+      }
+      curS[mid] = { lead, fav, leadAt, favAt };
+    }
+    next.swing = { season: y, week: d.week, byMatchup: curS };
   }
 
   if (!weekDone) return { events: out, state: next };
