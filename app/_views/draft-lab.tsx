@@ -1,9 +1,8 @@
-import { getModel } from "@/lib/league";
+import { getModel, manager } from "@/lib/league";
 import { draftLab, type DraftPick } from "@/lib/analytics";
 import { draftVsAdp } from "@/lib/nfl";
-import { manager } from "@/lib/league";
 import { f1, signed } from "@/lib/format";
-import { Chip, Plain, PageTitle, Scroll, Section, YearTabs } from "@/components/ui";
+import { Chip, Plain, PageTitle, Scroll, Section, Takeaway, YearTabs } from "@/components/ui";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -68,10 +67,9 @@ export default async function DraftLab({ params }: { params: Promise<{ year: str
         <>
           <Plain>
             <p>
-              We look at every pick and ask: how many regular-season fantasy points did that player score for the whole league? Then we compare
-              it to what the picks around that spot (six before and six after) usually scored. A positive <strong>value</strong> means the pick
-              beat the typical player at that spot. A negative one means it fell short.
-              {d.partial && " This season is still in progress, so numbers are through the weeks played so far."}
+              A pick&apos;s <strong>value</strong> is the regular-season points that player scored on any team in the league, minus the average of the 12
+              picks around his spot (six before and six after). Positive means he beat a typical player taken there.
+              {d.partial && " This season is not over, so it counts the weeks played so far."}
             </p>
           </Plain>
 
@@ -118,8 +116,9 @@ export default async function DraftLab({ params }: { params: Promise<{ year: str
             </Scroll>
             <Plain>
               <p>
-                Total value adds up every pick&apos;s value, so it is the number of extra fantasy points a manager got from the draft compared to a
-                typical draft. It measures the draft only, not trades or waivers afterward. The main value does not adjust for position, so quarterbacks taken late often look like huge wins because they score so many points in this league. The position-adjusted column fixes that by comparing each pick only to the nearest picks at the same position. Worst early pick only looks at the first ten rounds.
+                Total value adds up every pick&apos;s value, so it is the extra points a manager got from the draft alone. Late quarterbacks often look
+                like huge wins because they score so much in this league, so position-adjusted compares each pick only with the 6 nearest picks at his
+                position. Worst early pick looks only at rounds 1 to 10.
               </p>
             </Plain>
           </Section>
@@ -128,10 +127,10 @@ export default async function DraftLab({ params }: { params: Promise<{ year: str
             <Section title="Against the market (ADP)">
               <Plain>
                 <p>
-                  ADP is <strong>average draft position</strong>: where a player usually goes in drafts across the internet (12-team PPR{a.drafts ? `, from ${a.drafts.toLocaleString()} drafts` : ""}). If a manager takes a player <em>earlier</em> than that, it is a <strong>reach</strong>. If
-                  they get him <em>later</em>, it is a <strong>value</strong>. The gap is how many picks off the market they were. This says
-                  nothing about whether the player was good. It only measures who followed the crowd and who did not. Matched {a.matched} of{" "}
-                  {a.total} picks. The rest went later than the ADP list covers.
+                  <strong>ADP</strong> (average draft position) is where a player usually goes in 12-team PPR drafts
+                  {a.drafts ? `, from ${a.drafts.toLocaleString()} drafts` : ""}, and taking him earlier is a <strong>reach</strong>, later a{" "}
+                  <strong>value</strong>. Only gaps of more than 8 picks count toward the reach and value totals. This shows who followed the crowd, not
+                  who picked well, for the {a.matched} of {a.total} picks on the ADP list.
                 </p>
               </Plain>
               <Scroll>
@@ -216,7 +215,7 @@ export default async function DraftLab({ params }: { params: Promise<{ year: str
           <Section title="Biggest busts (first eight rounds)">
             <PickTable rows={d.busts} />
             <Plain>
-              <p>A bust is an early pick that scored far fewer points than usual for that spot. Injuries cause many of these.</p>
+              <p>A bust is a pick in the first eight rounds that scored far fewer points than usual for its spot.</p>
             </Plain>
           </Section>
 
@@ -251,12 +250,33 @@ export default async function DraftLab({ params }: { params: Promise<{ year: str
             </Scroll>
             <Plain>
               <p>
-                Each box counts how many players at that position were taken in that round. Darker means more. It shows when runs happen, such as
-                everyone grabbing a quarterback or kicker at the same time. Avg points is how many fantasy points the average pick in that round
-                scored.
+                Each box counts the players taken at that position in that round, and darker means more. Avg points is what the average pick in that
+                round scored.
               </p>
             </Plain>
           </Section>
+          {(() => {
+            const top = d.grades[0];
+            const low = d.grades.at(-1)!;
+            const posTop = [...d.grades].sort((x, y) => y.totalPos - x.totalPos)[0];
+            const steal = d.steals[0];
+            const bust = d.busts[0];
+            const late = d.steals.filter((p) => p.round >= 8).length;
+            return (
+              <Takeaway
+                points={[
+                  `${manager(top.ownerId).name} had the best draft, ${f1(top.total)} points better than typical picks at the same spots.`,
+                  low.total < 0 && `${manager(low.ownerId).name} had the worst, ${f1(-low.total)} points short.`,
+                  posTop.ownerId !== top.ownerId && `Adjusted for position, ${manager(posTop.ownerId).name} comes out on top instead.`,
+                  steal && bust && `The best pick was ${steal.name} in round ${steal.round} (${signed(steal.value)}). The worst early pick was ${bust.name} in round ${bust.round} (${signed(bust.value)}).`,
+                  d.steals.length > 0 &&
+                    (late * 2 >= d.steals.length
+                      ? `${late} of the ${d.steals.length} biggest steals came in round 8 or later, so the draft is not decided in the first few rounds.`
+                      : `Only ${late} of the ${d.steals.length} biggest steals came in round 8 or later, so the early rounds mattered most this year.`),
+                ]}
+              />
+            );
+          })()}
         </>
       )}
     </>

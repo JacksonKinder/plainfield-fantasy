@@ -1,7 +1,7 @@
 import { consistency, type ConsRow } from "@/lib/insights";
 import { manager } from "@/lib/league";
 import { f1 } from "@/lib/format";
-import { Chip, Plain, PageTitle, Scroll, Section } from "@/components/ui";
+import { Chip, Plain, PageTitle, Scroll, Section, Takeaway } from "@/components/ui";
 import { InsightTabs } from "@/components/InsightTabs";
 import { InsightScatter } from "@/components/InsightScatter";
 
@@ -72,24 +72,33 @@ export default function Consistency() {
   ];
   return (
     <>
-      <PageTitle title="Consistency" sub="Who you can set your watch by, and who swings between hero and zero." />
+      <PageTitle title="Consistency" sub="Who you can count on, and who swings week to week." />
       <Plain>
         <p>
-          Every regular season week is a score. <strong>Floor</strong> is the 25th percentile week: a quarter of that manager&apos;s weeks were worse.{" "}
-          <strong>Ceiling</strong> is the 75th percentile week: a quarter were better. <strong>Volatility</strong> is the standard deviation of the
-          weekly scores, so a bigger number means a wider swing from week to week.
+          <strong>Floor</strong> is a manager&apos;s 25th percentile week (a quarter of their weeks were worse). <strong>Ceiling</strong> is the 75th
+          percentile week. <strong>Volatility</strong> is how far weekly scores swing from the average. A <strong>boom</strong> week is a top-3 score
+          in the league, a <strong>bust</strong> week is a bottom-3 score.
         </p>
-        <p>
-          A <strong>boom week</strong> is a score in the top 3 of the whole league that week. A <strong>bust week</strong> is a score in the bottom 3.
-          Profiles compare each manager to the others in the same view. The calmest third is Steady and strong or Steady but modest, depending on
-          whether the average is above or below the middle. The wildest third is Boom or bust (above the middle) or Erratic and low scoring (below it).
-          Everyone in between is Balanced. All-time numbers pool raw scores from every season, so
-          a manager from a higher scoring year will read a little higher.
-        </p>
+        <p>Profiles compare managers within the same view: the calmest third is Steady, the wildest third is Boom or bust or Erratic.</p>
       </Plain>
       <Section title="Average vs volatility">
         <InsightTabs tabs={tabs} />
       </Section>
+      {allTime.length > 1 && (() => {
+        const steady = [...allTime].sort((a, b) => a.vol - b.vol)[0];
+        const wild = [...allTime].sort((a, b) => b.vol - a.vol)[0];
+        const boom = [...allTime].sort((a, b) => b.boom - a.boom)[0];
+        return (
+          <Takeaway
+            points={[
+              `${manager(steady.ownerId).name} is the most predictable, with weekly scores that swing only ${f1(steady.vol)} points around the average.`,
+              `${manager(wild.ownerId).name} is the wildest, swinging ${f1(wild.vol)} points. Their best weeks are great and their worst are rough.`,
+              `${manager(boom.ownerId).name} has had the most boom weeks (${boom.boom}), meaning a top-3 score in the league.`,
+              "A steady team is easier to trust week to week, but in a playoff game a team that can boom is the one nobody wants to face.",
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }

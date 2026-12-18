@@ -20,8 +20,7 @@ export default function TrophyRoom() {
       <LeagueBanner />
       <Plain>
         <p>
-          This page is the league&apos;s history book. Each card shows who won the title that year, who they beat in the final, and who finished
-          third. A title means winning the championship game at the end of the playoffs. The regular-season leader does not get a trophy.
+          Each card shows the champion, who they beat in the final, and who finished third. Only the championship game wins a trophy, not the best regular season.
         </p>
       </Plain>
 

@@ -1,7 +1,7 @@
-import { getModel } from "@/lib/league";
+import { getModel, manager } from "@/lib/league";
 import { CLOSE_GAMES, CLOSE_GAP, startSit, type Decision } from "@/lib/value";
 import { f1, pct } from "@/lib/format";
-import { Chip, PageTitle, Plain, PlayerLink, Scroll, Section, YearTabs } from "@/components/ui";
+import { Chip, PageTitle, Plain, PlayerLink, Scroll, Section, Takeaway, YearTabs } from "@/components/ui";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -53,23 +53,14 @@ export default async function StartSitYear({ params }: { params: Promise<{ year:
   const lg = s.league;
   return (
     <>
-      <PageTitle title={`${year} start/sit hit rate`} sub="How often each manager started the right player when the bench had someone who could have played instead." />
+      <PageTitle title={`${year} start/sit hit rate`} sub="How often each manager started the better player." />
       <YearTabs base="/lineup-center/start-sit" years={getModel().seasons.map((x) => x.year)} active={year} />
       <Plain>
         <p>
-          A <strong>decision</strong> is a pair of players on the same team in the same regular-season week: one who started, and one on the
-          bench who could legally have taken his spot. That means the same position, or any running back, wide receiver or tight end for a flex
-          spot. Benched players who scored 0 or less are left out, since a 0 usually means a bye or an injury. Each pair counts once, so a deep
-          bench makes more decisions. Playoff weeks are not counted.
-        </p>
-        <p>
-          A <strong>hit</strong> is a decision where the starter scored at least as many points as the benched player. <strong>Hit rate</strong>{" "}
-          is hits divided by decisions.
-        </p>
-        <p>
-          A <strong>close call</strong> is a decision where the two players&apos; season averages before that week were within {CLOSE_GAP}{" "}
-          points of each other, and both had at least {CLOSE_GAMES} earlier games that season. A game here is a week with a score other than 0 on
-          any league roster. Guessing would get about half of close calls right, so 50% is the coin-flip mark.
+          A <strong>decision</strong> is a starter and a benched player who could legally have taken his spot (same position, or any RB, WR or TE
+          for flex) in the same regular-season week. Benched players who scored 0 or less are skipped. A <strong>hit</strong> is a starter who
+          scored at least as much. A <strong>close call</strong> is a pair whose season averages before that week were within {CLOSE_GAP} points,
+          each with at least {CLOSE_GAMES} earlier games. Guessing gets about half of close calls right, so 50% is the coin-flip mark.
         </p>
       </Plain>
 
@@ -140,10 +131,7 @@ export default async function StartSitYear({ params }: { params: Promise<{ year:
           ))}
         </ul>
         <Plain>
-          <p>
-            The ten decisions where the benched player beat the starter by the most points. Each benched player shows once per week, next to the
-            starter he beat by the most.
-          </p>
+          <p>The ten decisions where the benched player beat the starter by the most points.</p>
         </Plain>
       </Section>
 
@@ -158,12 +146,25 @@ export default async function StartSitYear({ params }: { params: Promise<{ year:
           <p className="text-fog">No close calls this season.</p>
         )}
         <Plain>
-          <p>
-            The ten close calls where the starter beat the benched player by the most points. Each starter shows once per week, next to the
-            benched player he beat by the most. The averages are season averages before that week.
-          </p>
+          <p>The ten close calls where the starter beat the benched player by the most points. Averages are season averages before that week.</p>
         </Plain>
       </Section>
+      {s.managers.length > 0 && (() => {
+        const best = [...s.managers].sort((a, b) => b.rate - a.rate)[0];
+        const worst = [...s.managers].sort((a, b) => a.rate - b.rate)[0];
+        return (
+          <Takeaway
+            points={[
+              `The league started the better player ${pct(lg.rate)} of the time when it had a choice.`,
+              `${manager(best.ownerId).name} had the best hit rate (${pct(best.rate)}) and ${manager(worst.ownerId).name} the lowest (${pct(worst.rate)}).`,
+              lg.closeRate != null &&
+                (Math.abs(lg.closeRate - 0.5) < 0.05
+                  ? `On close calls the league hit ${pct(lg.closeRate)}, basically a coin flip. When two players look equal, picking the right one is mostly luck.`
+                  : `On close calls the league hit ${pct(lg.closeRate)}, ${lg.closeRate > 0.5 ? "better" : "worse"} than a coin flip.`),
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }

@@ -1,7 +1,8 @@
 import { getModel, teamIn } from "@/lib/league";
 import { COMP_COUNT, comps, FEATURES, FORM_WEEKS, OUTLOOK_COUNT, pastCounts, type Profile } from "@/lib/stock";
 import { f1, pct, rec, signed } from "@/lib/format";
-import { Chip, NameLink, PageTitle, Plain, Scroll, Section } from "@/components/ui";
+import { Chip, NameLink, PageTitle, Plain, Scroll, Section, Takeaway } from "@/components/ui";
+import { manager } from "@/lib/league";
 
 export const metadata = { title: "Historical comps" };
 
@@ -26,29 +27,18 @@ export default function Comps() {
   const lastRegular = sv.playoffStart - 1;
   return (
     <>
-      <PageTitle title="Historical comps" sub={`Which past team-seasons each ${sv.year} team looks most like, and what became of them.`} />
+      <PageTitle title="Historical comps" sub={`Which past teams each ${sv.year} team looks most like.`} />
       <Plain>
         <p>
-          Every team-season gets a profile from its regular season (weeks 1 to {lastRegular}): its <strong>all-play win rate</strong>, its{" "}
-          <strong>win rate</strong> (wins plus half of ties, over games), its points per week, its weekly swings (the standard deviation of its
-          weekly scores), its <strong>form</strong> (average score over the last {FORM_WEEKS} regular-season weeks, {lastRegular - FORM_WEEKS + 1}{" "}
-          to {lastRegular}) and its final regular-season rank.
+          Each team-season gets a profile from its regular season (weeks 1 to {lastRegular}): all-play win rate, win rate, points per week, weekly
+          swings, <strong>form</strong> (last {FORM_WEEKS} weeks) and final rank. Points, swings and form are compared within their own season, so a
+          high-scoring year does not inflate anyone.
         </p>
         <p>
-          Points, swings and form are first turned into <strong>z-scores within their own season</strong>, so a high-scoring year does not make
-          every team in it look strong: 0 is that season&apos;s average and +1 is one standard deviation above it. Then each of the six features is
-          put on the same scale across all {n.total} team-seasons, each counts the same, and the distance between two teams is the straight-line
-          (Euclidean) distance between their profiles.
-        </p>
-        <p>
-          A <strong>comp</strong> is one of the {COMP_COUNT} closest team-seasons from {n.from} to {n.to}. The <strong>match score</strong> is
-          100 minus 25 times the distance, rounded and never below 0, so a distance of 1 scores 75 and a distance of 4 or more scores 0. The{" "}
-          <strong>comp outlook</strong> looks at the {OUTLOOK_COUNT} closest past team-seasons: the share that won the title, the share that
-          reached the final, and their average finish, where playoff teams count their playoff place (1 to 6) and the rest count their
-          regular-season rank (7 to 12).
-        </p>
-        <p>
-          There are only {n.teamSeasons} past team-seasons and {n.champions} champions to compare against, so this is a story, not a forecast.
+          A <strong>comp</strong> is one of the {COMP_COUNT} closest team-seasons from {n.from} to {n.to}. <strong>Match score</strong> is 100 minus 25
+          times the distance (never below 0). <strong>Comp outlook</strong> is the share of the {OUTLOOK_COUNT} closest past teams that won the title or
+          reached the final, plus their average finish. With only {n.teamSeasons} past team-seasons and {n.champions} champions, this is a story, not a
+          forecast.
         </p>
       </Plain>
 
@@ -124,6 +114,19 @@ export default function Comps() {
           </Section>
         );
       })}
+      {rows.length > 0 && (() => {
+        const best = [...rows].sort((a, b) => b.outlook.title - a.outlook.title)[0];
+        const worst = [...rows].sort((a, b) => a.outlook.avgFinish - b.outlook.avgFinish).at(-1)!;
+        return (
+          <Takeaway
+            points={[
+              best.outlook.title > 0 && `${manager(best.me.ownerId).name} looks most like past title teams: ${pct(best.outlook.title)} of their ${OUTLOOK_COUNT} closest comps won it all.`,
+              worst && `${manager(worst.me.ownerId).name}'s comps finished lowest, averaging place ${f1(worst.outlook.avgFinish)}.`,
+              "Past teams only tell a story, since the playoffs are a handful of games.",
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }

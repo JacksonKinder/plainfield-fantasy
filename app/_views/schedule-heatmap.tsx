@@ -1,7 +1,7 @@
 import { getModel, manager } from "@/lib/league";
 import { scheduleDifficulty } from "@/lib/insights";
 import { pct } from "@/lib/format";
-import { Chip, Plain, PageTitle, Scroll, Section, YearTabs } from "@/components/ui";
+import { Chip, Plain, PageTitle, Scroll, Section, Takeaway, YearTabs } from "@/components/ui";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -26,9 +26,8 @@ export default async function Heatmap({ params }: { params: Promise<{ year: stri
       <YearTabs base="/luck-and-skill/schedule-heatmap" years={getModel().seasons.map((s) => s.year)} active={year} />
       <Plain>
         <p>
-          Each row keeps its own scores all season. Each column is another team&apos;s schedule. A cell shows the record the row team would have
-          had against the column team&apos;s opponents. The outlined diagonal is the real record. Green means more than half wins, red means less.
-          This counts head to head games only, not the weekly median game, and a tie counts as neither a win nor a loss.
+          Each row keeps its own scores. Each column is another team&apos;s schedule. A cell is the record the row team would have had on that
+          schedule, and the outlined diagonal is the real record. Green is a winning record, red a losing one. Head-to-head games only.
         </p>
       </Plain>
 
@@ -132,13 +131,18 @@ export default async function Heatmap({ params }: { params: Promise<{ year: stri
             </table>
           </Scroll>
           <Plain title="How difficulty is measured">
-            <p>
-              For each schedule, we average what the other 11 teams would have won against it using their own scores. A lower win rate means a
-              harder schedule. Rank 1 is the hardest.
-            </p>
+            <p>We average what the other 11 teams would have won on each schedule. A lower win rate means a harder schedule, and rank 1 is the hardest.</p>
           </Plain>
         </div>
       </Section>
+      {hardest[0] && easiest[0] && (
+        <Takeaway
+          points={[
+            `${hardest[0].teamName} had the hardest schedule: an average team would have won only ${pct(hardest[0].easiness)} of its games on it. ${easiest[0].teamName} had the easiest, at ${pct(easiest[0].easiness)}.`,
+            "A schedule alone rarely changes a team's place by much, but in a close playoff race a few wins can decide who gets in.",
+          ]}
+        />
+      )}
     </>
   );
 }

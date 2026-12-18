@@ -46,6 +46,11 @@ export default async function TeamSeason({ params }: { params: Promise<{ id: str
   return (
     <>
       <PageTitle title={t.teamName} sub={`${me.name} · ${year}`} />
+      <p className="mt-2">
+        <Link href={`/rosters/history/${encodeURIComponent(id)}/${year}`} className="text-bulb underline pointer-coarse:inline-block pointer-coarse:py-2">
+          See this roster week by week
+        </Link>
+      </p>
       <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           ["Record", rec(t.wins, t.losses, t.ties)],

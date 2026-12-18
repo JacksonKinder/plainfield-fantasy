@@ -1,7 +1,7 @@
 import { getModel, manager } from "@/lib/league";
 import { eloRatings, powerRankings } from "@/lib/analytics";
 import { f1, pct } from "@/lib/format";
-import { Chip, Plain, PageTitle, Scroll, Section, YearTabs } from "@/components/ui";
+import { Chip, Plain, PageTitle, Scroll, Section, Takeaway, YearTabs } from "@/components/ui";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -104,6 +104,23 @@ export default async function Power({ params }: { params: Promise<{ year: string
           </p>
         </Plain>
       </Section>
+      {rows.length > 0 && (() => {
+        const hot = [...rows].sort((a, b) => b.last4 - b.seasonAvg - (a.last4 - a.seasonAvg))[0];
+        const cold = [...rows].sort((a, b) => a.last4 - a.seasonAvg - (b.last4 - b.seasonAvg))[0];
+        const byWins = [...rows].sort((a, b) => b.winPct - a.winPct);
+        const gap = rows.find((r) => Math.abs(r.rank - (byWins.findIndex((x) => x.ownerId === r.ownerId) + 1)) >= 4);
+        return (
+          <Takeaway
+            points={[
+              `${rows[0].teamName} is the strongest team: it would beat ${pct(rows[0].allPlay)} of the league in a typical week.`,
+              hot.last4 - hot.seasonAvg >= 5 && `${hot.teamName} is heating up: ${f1(hot.last4 - hot.seasonAvg)} points a week above its season average lately.`,
+              cold.last4 - cold.seasonAvg <= -5 && `${cold.teamName} is cooling off: ${f1(cold.seasonAvg - cold.last4)} points a week below its season average lately.`,
+              gap &&
+                `${gap.teamName} ranks ${gap.rank} here but ${byWins.findIndex((x) => x.ownerId === gap.ownerId) + 1} by win rate, so its record ${gap.rank < byWins.findIndex((x) => x.ownerId === gap.ownerId) + 1 ? "undersells" : "oversells"} it.`,
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }

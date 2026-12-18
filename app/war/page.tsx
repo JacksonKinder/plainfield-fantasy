@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getModel } from "@/lib/league";
 import { warAllTime, warSeason } from "@/lib/value";
 import { f1, f2 } from "@/lib/format";
-import { NameLink, PageTitle, Plain, PlayerLink, Scroll, Section, YearTabs } from "@/components/ui";
+import { NameLink, PageTitle, Plain, PlayerLink, Scroll, Section, Takeaway, YearTabs } from "@/components/ui";
 
 export const metadata = { title: "Wins above replacement" };
 
@@ -12,24 +12,16 @@ export default function War() {
   const positions = [...new Set(years.flatMap((y) => warSeason(y).replacement.map((r) => r.pos)))];
   return (
     <>
-      <PageTitle title="Wins above replacement" sub="The players who won the most games for the teams that started them, all time." />
+      <PageTitle title="Wins above replacement" sub="The players who won the most games for the teams that started them." />
       <YearTabs base="/war" years={years} active={0} />
       <Plain>
         <p>
-          <strong>WAR</strong> (wins above replacement) measures what a player added over a replacement-level player at his position, in the
-          weeks he started a regular-season game. The weekly median game and the playoffs are not counted, so WAR is in head-to-head wins only.
+          <strong>WAR</strong> (wins above replacement) is the head-to-head wins a player added over a replacement-level player at his position, in
+          the regular-season weeks he started. A WAR of 1.00 is about one extra win. Median games and playoffs are not counted.
         </p>
         <p>
-          <strong>Replacement score.</strong> For each season and position we take every player&apos;s average over the weeks he scored on a
-          league roster (a score of exactly 0 is left out, since it is almost always a bye or an injury), keep players with at least 4 such weeks,
-          and rank those averages. The replacement score is the R-th best. R is 12 times the lineup slots for that position, plus that
-          position&apos;s share of the season&apos;s flex starts times 12 times the flex slots (rounded), plus 1. Kickers and defenses use 13.
-        </p>
-        <p>
-          <strong>WAR for a week.</strong> Take the team&apos;s real score and find the share of the other 11 teams&apos; scores that week it
-          beats (a tie counts half). Then swap the player&apos;s points for the replacement score and do it again. The drop is his WAR for that
-          week. Season and career WAR are sums over every week he started. A WAR of 1.00 is about one extra head-to-head win. Pick a season above
-          for the full leaderboard and each manager&apos;s total.
+          The <strong>replacement score</strong> is the average of a typical waiver-wire starter at that position and season. For each week we find
+          the share of the other 11 teams&apos; scores the team beat, swap in the replacement score, and the drop is his WAR for that week.
         </p>
       </Plain>
 
@@ -157,6 +149,21 @@ export default function War() {
           </p>
         </Plain>
       </Section>
+      {careers.length > 0 && (() => {
+        const c = careers[0];
+        const b = bestSeasons[0];
+        const pos = ["QB", "RB", "WR", "TE"].map((p) => [p, careers.slice(0, 20).filter((x) => x.pos === p).length] as const).sort((x, y) => y[1] - x[1])[0];
+        return (
+          <Takeaway
+            points={[
+              `${c.name} (${c.pos}) has won the most games for his teams: ${f1(c.war)} wins above replacement over ${c.starts} starts.`,
+              b && `The best single season was ${b.name} in ${b.year}, at ${f1(b.war)} wins above replacement.`,
+              pos && pos[1] > 0 && `${pos[0]}s make up ${pos[1]} of the top 20 careers.`,
+              "A player's WAR is small compared with a whole team's record: no single player wins more than a few games a season.",
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }

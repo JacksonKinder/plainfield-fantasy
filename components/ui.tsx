@@ -3,12 +3,31 @@ import type { ReactNode } from "react";
 import { getModel, manager } from "@/lib/league";
 import { SwipeNav } from "@/components/SwipeNav";
 
-/** A short, friendly explainer that sits on every page and next to every stat. */
-export function Plain({ title = "In plain English", children }: { title?: string; children: ReactNode }) {
+/** How a page or stat works, folded into one line so the page leads with the numbers. Tap to open. */
+export function Plain({ title = "How this works", open = false, children }: { title?: string; open?: boolean; children: ReactNode }) {
   return (
-    <aside className="my-6 rounded-r-md border-l-4 border-bulb bg-pitch px-4 py-3 text-[0.95rem] leading-relaxed text-chalk/90">
-      <p className="mb-1 font-semibold text-bulb">{title}</p>
-      <div className="max-w-[68ch] space-y-2">{children}</div>
+    <details open={open} className="plain group my-4 rounded-md border border-chalk/10 bg-pitch/60 text-[0.95rem] leading-relaxed text-chalk/90">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2 font-semibold text-bulb pointer-coarse:py-3 [&::-webkit-details-marker]:hidden">
+        <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">&#9656;</span>
+        {title === "In plain English" ? "How this works" : title}
+      </summary>
+      <div className="max-w-[68ch] space-y-2 px-4 pb-3">{children}</div>
+    </details>
+  );
+}
+
+/** The bottom line of an analysis, in two or three plain sentences built from the real numbers. Goes after the data. */
+export function Takeaway({ points }: { points: ReactNode[] }) {
+  const shown = points.filter(Boolean);
+  if (!shown.length) return null;
+  return (
+    <aside aria-label="What this means" className="mt-12 rounded-lg border-2 border-bulb/70 bg-pitch p-5 shadow-[0_0_40px_-20px_rgb(243_182_58/0.5)]">
+      <p className="display text-3xl text-bulb">What this means</p>
+      <ul className="mt-3 max-w-[70ch] list-disc space-y-2 pl-5 text-[1.05rem] leading-snug marker:text-bulb">
+        {shown.map((p, i) => (
+          <li key={i}>{p}</li>
+        ))}
+      </ul>
     </aside>
   );
 }

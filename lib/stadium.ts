@@ -1,6 +1,6 @@
 // The stadium page: championship banners for the rafters and a locker for every manager.
 import { getModel, manager, teamIn, type TeamSeason } from "@/lib/league";
-import { careers } from "@/lib/stats";
+import { bySeasonRecord, careers } from "@/lib/stats";
 import { cardOf, identityIds, identityOf } from "@/lib/identity";
 import { rec } from "@/lib/format";
 
@@ -63,7 +63,7 @@ export function lockers(): StadiumLocker[] {
   return identityIds().map((id) => {
     const c = byId.get(id)!;
     const mine: TeamSeason[] = m.seasons.flatMap((s) => s.teams.filter((t) => t.ownerId === id));
-    const best = [...mine].sort((a, b) => b.wins - a.wins || b.pf - a.pf)[0];
+    const best = [...mine].sort(bySeasonRecord)[0];
     const done = m.seasons.filter((s) => s.complete);
     const card = cardOf(id);
     return {

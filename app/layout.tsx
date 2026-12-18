@@ -32,17 +32,22 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const nav: [string, string][] = [
     ["Standings", `/standings/${y}`],
     ["Teams", "/teams"],
-    ["Trophy room", "/trophy-room"],
-    ["Records", "/records"],
+    ["Rosters", "/rosters/history"],
+    ["History", "/history"],
     ["Analytics", "/analytics"],
     ["Tools", "/tools"],
-    ["Recaps", `/recaps/${y}`],
     ["Live", "/live"],
   ];
   const rosters = Object.fromEntries(m.current.teams.map((t) => [t.ownerId, t.rosterId]));
   const opponents: Record<number, number> = {};
-  for (const g of m.games) if (g.season === y && g.week === m.current.latestWeek) (opponents[g.a.rosterId] = g.b.rosterId), (opponents[g.b.rosterId] = g.a.rosterId);
-  const groups = siteGroups(y).map((g) => ({ title: g.title, links: g.links.map((l) => [l.label, l.href] as [string, string]) }));
+  for (const g of [...m.games, ...m.liveGames]) if (g.season === y && g.week === m.current.latestWeek) (opponents[g.a.rosterId] = g.b.rosterId), (opponents[g.b.rosterId] = g.a.rosterId);
+  // The menu shows each section's first list (its most useful pages); the section page has the rest.
+  const groups = siteGroups(y).map((g) => ({
+    title: g.title,
+    href: g.href === "/" ? "/explore#week" : g.href,
+    total: g.links.length,
+    links: (g.sections[0]?.links ?? []).slice(0, 7).map((l) => [l.label, l.href] as [string, string]),
+  }));
   return (
     <html lang="en" suppressHydrationWarning>
       <body>

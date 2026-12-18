@@ -9,7 +9,7 @@ export function GET() {
   const m = getModel();
   const y = m.current.year;
   const pages: [string, string][] = [
-    ["Standings", `/standings/${y}`], ["Teams", "/teams"], ["Trophy room", "/trophy-room"], ["Records", "/records"], ["Analytics", "/analytics"], ["Tools", "/tools"],
+    ["Standings", `/standings/${y}`], ["Teams", "/teams"], ["History", "/history"], ["Analytics", "/analytics"], ["Tools", "/tools"],
     ["Recaps", `/recaps/${y}`], ["Live scores", "/live"], ["Playoff scenarios", "/title-odds/scenarios"], ["What-if scoring", "/tools/scoring"], ["Compare managers", "/rivalry-center/compare"],
     ...siteGroups(y).flatMap((g) => g.links.map((l) => [l.label, l.href] as [string, string])),
   ];

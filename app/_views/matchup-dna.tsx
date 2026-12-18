@@ -1,7 +1,7 @@
 import { matchupDna, flexMix, GROUPS } from "@/lib/matchup";
 import { getModel, manager } from "@/lib/league";
 import { MatchupExplorer } from "@/components/MatchupExplorer";
-import { Chip, PageTitle, Plain, Scroll, Section } from "@/components/ui";
+import { Chip, PageTitle, Plain, Scroll, Section, Takeaway } from "@/components/ui";
 import { pct, signed } from "@/lib/format";
 
 export const metadata = { title: "Matchup DNA" };
@@ -23,22 +23,16 @@ export default function MatchupDnaPage() {
   const best = (g: (typeof GROUPS)[number]) => [...d.rows].filter((r) => r.edge[g] != null).sort((a, b) => (b.edge[g] as number) - (a.edge[g] as number))[0];
   return (
     <>
-      <PageTitle title="Matchup DNA" sub="Where each manager's points come from, position by position, and which positions swing head-to-head games." />
+      <PageTitle title="Matchup DNA" sub="Where each manager's points come from, and which positions decide games." />
       <Plain>
         <p>
-          Every starting lineup is split into position groups: QB, the two RB slots, the two WR slots, TE, FLEX (one slot through 2023, two since
-          2024), K, and DEF (2022 and 2023 only, before the defense slot became a second FLEX). Points count by the slot a player started in, so a
-          running back in a FLEX slot counts toward FLEX.
+          Lineups are split by the slot a player started in (QB, RB, WR, TE, FLEX, K, DEF, which existed only in 2022 and 2023). A manager&apos;s{" "}
+          <strong>edge</strong> is their points per game at a position minus the league average that season. A position&apos;s <strong>swing</strong>{" "}
+          in a meeting is how much it favored the winner; the biggest swing is the position that decided the game. Ties decide nothing, and
+          consolation and placement games are left out.
         </p>
         <p>
-          A manager&apos;s <strong>edge</strong> at a position is their average points there per game minus the league average for that season, over
-          every regular-season and playoff game. In a head-to-head series, a position&apos;s <strong>swing</strong> is how much it favored the
-          winner of a meeting. The position with the biggest swing toward the winner is the one that decided that game. Ties decide nothing.
-          Consolation and placement games are left out.
-        </p>
-        <p>
-          Across every meeting in league history, {topDecider} decided the most games ({pct(decidedTotals[topDecider] / decidedAll)} of decided
-          meetings).
+          Across all meetings, {topDecider} decided the most games ({pct(decidedTotals[topDecider] / decidedAll)} of decided meetings).
         </p>
       </Plain>
 
@@ -131,6 +125,17 @@ export default function MatchupDnaPage() {
         </Scroll>
         <p className="mt-2 text-sm text-fog">Share of all FLEX starts each season, every team and week.</p>
       </Section>
+      {d.rows.length > 1 && (() => {
+        const byTotal = [...d.rows].sort((a, b) => b.total - a.total);
+        return (
+          <Takeaway
+            points={[
+              `${topDecider} decides the most head-to-head games (${pct(decidedTotals[topDecider] / decidedAll)}), so it swings more games than any other position.`,
+              `${manager(byTotal[0].ownerId).name} has the biggest all-around edge, ${signed(byTotal[0].total)} points a game over the league average. ${manager(byTotal.at(-1)!.ownerId).name} has the smallest (${signed(byTotal.at(-1)!.total)}).`,
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }

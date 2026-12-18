@@ -1,5 +1,5 @@
 import { gameRecords, seasonRecords, streaks, type GameLine } from "@/lib/stats";
-import { f1, f2, signed } from "@/lib/format";
+import { f1, f2, rec, signed } from "@/lib/format";
 import { Chip, Plain, PageTitle, Scroll, Section } from "@/components/ui";
 
 function GameTable({ rows, margin }: { rows: GameLine[]; margin?: boolean }) {
@@ -126,11 +126,11 @@ export default function Records() {
           </div>
           <div>
             <h3 className="mb-2 font-semibold text-bulb">Best regular-season record</h3>
-            <SeasonTable rows={sr.bestRecord} show={(t) => `${t.wins}-${t.losses}`} />
+            <SeasonTable rows={sr.bestRecord} show={(t) => rec(t.wins, t.losses, t.ties)} />
           </div>
           <div>
             <h3 className="mb-2 font-semibold text-bulb">Worst regular-season record</h3>
-            <SeasonTable rows={sr.worstRecord} show={(t) => `${t.wins}-${t.losses}`} />
+            <SeasonTable rows={sr.worstRecord} show={(t) => rec(t.wins, t.losses, t.ties)} />
           </div>
           <div>
             <h3 className="mb-2 font-semibold text-bulb">Luckiest seasons</h3>

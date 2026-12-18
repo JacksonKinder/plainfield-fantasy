@@ -70,7 +70,8 @@ export type SeasonView = {
   playoffStart: number;
   playoffTeams: number;
   hasMedian: boolean;
-  latestWeek: number;
+  latestWeek: number; // newest week with any points, which may still be in progress
+  lastFinalWeek: number; // newest week whose scores are final
   teams: TeamSeason[]; // sorted by rank
   champion: string | null;
   runnerUp: string | null;
@@ -88,7 +89,8 @@ export type Model = {
   seasons: SeasonView[];
   current: SeasonView;
   managers: Record<string, Manager>;
-  games: Game[];
+  games: Game[]; // final games only: a week still being played is never counted in records or totals
+  liveGames: Game[]; // games in a week still being played (partial scores), for live scoreboards only
   moves: Move[];
   h2h: Record<string, Pair>; // key `${a}|${b}`
 };
@@ -105,6 +107,7 @@ function build(): Model {
   const players: Record<string, { name: string; pos: string; team: string }> = raw.players;
   const managers: Record<string, Manager> = {};
   const games: Game[] = [];
+  const liveGames: Game[] = [];
   const moves: Move[] = [];
   const seasons: SeasonView[] = [];
   const latestYear = Math.max(...raw.seasons.map((s: any) => Number(s.league.season)));
@@ -114,6 +117,9 @@ function build(): Model {
     const st = s.league.settings;
     const playoffStart: number = st.playoff_week_start;
     const hasMedian = st.league_average_match === 1;
+    // A week is final once Sleeper has scored it (stat corrections applied). Until then its scores are partial.
+    const lastScored: number = s.league.status === "complete" ? 99 : (st.last_scored_leg ?? 0);
+    const isFinal = (week: number) => week <= lastScored;
     const users: Record<string, any> = Object.fromEntries(s.users.map((u: any) => [u.user_id, u]));
     const ownerOf: Record<number, string> = {};
     const teamName: Record<number, string> = {};
@@ -167,6 +173,7 @@ function build(): Model {
     const seasonGames: Game[] = [];
     const weekPoints: Record<number, Record<number, number>> = {};
     let latestWeek = 0;
+    let lastFinalWeek = 0;
     for (const [wk, list] of Object.entries<any[]>(s.matchups)) {
       const week = Number(wk);
       const byId = new Map<number, any[]>();
@@ -177,6 +184,7 @@ function build(): Model {
       const anyPoints = list.some((m) => m.points > 0);
       if (!anyPoints) continue;
       latestWeek = Math.max(latestWeek, week);
+      if (isFinal(week)) lastFinalWeek = Math.max(lastFinalWeek, week);
       weekPoints[week] = Object.fromEntries(list.map((m) => [m.roster_id, r2(m.points ?? 0)]));
       for (const pair of byId.values()) {
         if (pair.length !== 2) continue;
@@ -189,7 +197,8 @@ function build(): Model {
           kind = info ? "playoff" : "consolation";
           label = info ? roundLabel(info) : "Consolation";
         }
-        seasonGames.push({ season: year, week, kind, label, a: side(x), b: side(y) });
+        const game: Game = { season: year, week, kind, label, a: side(x), b: side(y) };
+        (isFinal(week) ? seasonGames : liveGames).push(game);
       }
     }
     games.push(...seasonGames);
@@ -227,7 +236,7 @@ function build(): Model {
       let apWins = 0, apGames = 0, expected = 0;
       const mine: number[] = [];
       for (const [wk, pts] of Object.entries(weekPoints)) {
-        if (Number(wk) >= playoffStart) continue;
+        if (Number(wk) >= playoffStart || !isFinal(Number(wk))) continue;
         const others = Object.entries(pts).filter(([id]) => Number(id) !== rid).map(([, p]) => p);
         const me = pts[rid];
         if (me == null || !others.length) continue;
@@ -240,6 +249,14 @@ function build(): Model {
       const avg = mine.length ? mine.reduce((a, b) => a + b, 0) / mine.length : 0;
       const sd = mine.length ? Math.sqrt(mine.reduce((a, b) => a + (b - avg) ** 2, 0) / mine.length) : 0;
       const stt = r.settings;
+      // Points for and against are summed from the weekly scores shown everywhere else on the site, so totals always
+      // add up. (Sleeper's stored season total can miss a late stat correction: 2023 roster 9 is 1 point short there.)
+      let pf = 0, pa = 0;
+      for (const g of regular) {
+        const me = g.a.rosterId === rid ? g.a : g.b;
+        pf += me.points;
+        pa += (me === g.a ? g.b : g.a).points;
+      }
       return {
         season: year,
         rosterId: rid,
@@ -248,8 +265,8 @@ function build(): Model {
         wins: stt.wins,
         losses: stt.losses,
         ties: stt.ties ?? 0,
-        pf: r2(stt.fpts + (stt.fpts_decimal ?? 0) / 100),
-        pa: r2((stt.fpts_against ?? 0) + (stt.fpts_against_decimal ?? 0) / 100),
+        pf: r2(pf),
+        pa: r2(pa),
         rank: 0,
         madePlayoffs: playoffRoster.has(rid),
         finish: finishOf[rid] ?? null,
@@ -276,6 +293,7 @@ function build(): Model {
       playoffTeams: st.playoff_teams,
       hasMedian,
       latestWeek,
+      lastFinalWeek,
       teams,
       champion: s.league.status === "complete" ? byFinish(1) : null,
       runnerUp: s.league.status === "complete" ? byFinish(2) : null,
@@ -337,6 +355,7 @@ function build(): Model {
     current: seasons[seasons.length - 1],
     managers,
     games,
+    liveGames,
     moves,
     h2h,
   };
@@ -351,6 +370,11 @@ export function season(year: number): SeasonView {
   const s = getModel().seasons.find((x) => x.year === year);
   if (!s) throw new Error(`No season ${year}`);
   return s;
+}
+
+/** True once a week's scores are final. Pages that read raw weekly data use this to skip a week still being played. */
+export function isFinalWeek(year: number, week: number): boolean {
+  return week <= season(year).lastFinalWeek;
 }
 
 export function teamIn(year: number, ownerId: string): TeamSeason | undefined {

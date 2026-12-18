@@ -1,6 +1,6 @@
 // Matchup DNA: where each manager's points come from, position by position, and how those
 // position groups swing head-to-head meetings. Built at build time from slot-aligned starters.
-import { getModel, isLeagueGame } from "./league";
+import { getModel, isFinalWeek, isLeagueGame } from "./league";
 import { rawSnapshot, playerInfo } from "./analytics";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -23,7 +23,7 @@ function teamWeeks(): Map<string, TeamWeek> {
     const slots: string[] = s.league.roster_positions;
     const ownerOf: Record<number, string> = Object.fromEntries(s.rosters.map((r: any) => [r.roster_id, r.owner_id ?? `unowned-${r.roster_id}`]));
     for (const [wk, list] of Object.entries<any[]>(s.matchups)) {
-      if (!list.some((m) => m.matchup_id != null && m.points > 0)) continue;
+      if (!list.some((m) => m.matchup_id != null && m.points > 0) || !isFinalWeek(season, Number(wk))) continue;
       for (const m of list) {
         const g = Object.fromEntries(GROUPS.map((x) => [x, 0])) as Record<Group, number>;
         const flexPos: string[] = [];

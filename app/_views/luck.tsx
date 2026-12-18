@@ -1,7 +1,7 @@
 import { getModel, manager, season } from "@/lib/league";
 import { scheduleSwap } from "@/lib/analytics";
 import { f1, signed } from "@/lib/format";
-import { Chip, Plain, PageTitle, Scroll, Section, YearTabs } from "@/components/ui";
+import { Chip, Plain, PageTitle, Scroll, Section, Takeaway, YearTabs } from "@/components/ui";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -122,6 +122,15 @@ export default async function Luck({ params }: { params: Promise<{ year: string 
           </p>
         </Plain>
       </Section>
+      <Takeaway
+        points={[
+          byLuck[0].luck > 0.5 && `${byLuck[0].teamName} (${manager(byLuck[0].ownerId).name}) was the luckiest team: about ${f1(byLuck[0].luck)} more wins than its scores earned.`,
+          byLuck.at(-1)!.luck < -0.5 &&
+            `${byLuck.at(-1)!.teamName} (${manager(byLuck.at(-1)!.ownerId).name}) was the unluckiest: about ${f1(-byLuck.at(-1)!.luck)} fewer wins than its scores earned.`,
+          `${paRank[0].teamName} faced the toughest schedule (${f1(paRank[0].pa)} points scored against it). ${paRank.at(-1)!.teamName} faced the easiest (${f1(paRank.at(-1)!.pa)}).`,
+          "A team that scores a lot but has a losing record is usually better than it looks, and the reverse is true too.",
+        ]}
+      />
     </>
   );
 }

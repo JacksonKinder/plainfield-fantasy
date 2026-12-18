@@ -1,6 +1,7 @@
 import { trades } from "@/lib/analytics";
 import { f1, signed, when } from "@/lib/format";
-import { Chip, NameLink, Plain, PageTitle, Scroll, Section } from "@/components/ui";
+import { Chip, NameLink, Plain, PageTitle, Scroll, Section, Takeaway } from "@/components/ui";
+import { manager } from "@/lib/league";
 
 export const metadata = { title: "Trade ledger" };
 
@@ -8,13 +9,11 @@ export default function Trades() {
   const t = trades();
   return (
     <>
-      <PageTitle title="Trade ledger" sub="Every trade ever made, and who came out ahead." />
+      <PageTitle title="Trade ledger" sub="Every trade, and who came out ahead." />
       <Plain>
         <p>
-          For each trade we add up the fantasy points every player scored from the week of the trade to the end of that season, then compare what
-          each manager received with what they gave up. The manager with the bigger gain &quot;won&quot; the trade. This judges the trade by what
-          happened afterward, not by what anyone knew at the time. It ignores future seasons and draft picks, and it counts all of a player&apos;s
-          points, even if the new owner left him on the bench.
+          For each trade we add up the points every player scored from the trade week to the end of that season and compare what each side got with
+          what it gave up. The bigger gain wins. It judges the trade by what happened afterward and ignores draft picks and later seasons.
         </p>
       </Plain>
 
@@ -102,6 +101,21 @@ export default function Trades() {
           {!t.rows.length && <li className="text-fog">No trades yet.</li>}
         </ul>
       </Section>
+      {t.leaderboard.length > 1 && (() => {
+        const top = t.leaderboard[0];
+        const bottom = t.leaderboard.at(-1)!;
+        const decided = t.rows.filter((r) => r.winner).length;
+        const close = t.rows.filter((r) => r.winner && r.margin < 20).length;
+        return (
+          <Takeaway
+            points={[
+              `${manager(top.ownerId).name} has come out ahead in trades the most: ${signed(top.net)} points over ${top.trades} trades. ${manager(bottom.ownerId).name} is at the bottom with ${signed(bottom.net)}.`,
+              decided > 0 && `${close} of ${decided} decided trades were within 20 points, close to even over a whole season.`,
+              "Trades are judged on how players scored afterward, so injuries and breakouts the trade partners could not see still count.",
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }

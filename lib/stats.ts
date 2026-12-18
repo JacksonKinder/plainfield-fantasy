@@ -1,5 +1,14 @@
 // Derived league-wide numbers: careers, records, streaks, rivalries.
-import { getModel, manager, type Game, type Pair } from "./league";
+import { getModel, manager, type Game, type Pair, type TeamSeason } from "./league";
+
+/** Season win rate, ties counting half. Seasons from 2023 on have twice as many games (a median game each week), so
+ *  records from different seasons are compared by win rate, never by raw win counts. */
+export const seasonPct = (t: Pick<TeamSeason, "wins" | "losses" | "ties">) => {
+  const g = t.wins + t.losses + t.ties;
+  return g ? (t.wins + t.ties / 2) / g : 0;
+};
+/** Best season first: higher win rate, then more points. */
+export const bySeasonRecord = (a: TeamSeason, b: TeamSeason) => seasonPct(b) - seasonPct(a) || b.pf - a.pf;
 
 export type Career = {
   id: string;
@@ -9,35 +18,40 @@ export type Career = {
   ties: number;
   pf: number;
   pa: number;
+  games: number; // regular-season weeks played (final scores only)
+  ppg: number; // regular-season points a game
   titles: number;
   runnerUps: number;
   playoffs: number;
   luck: number;
   winPct: number;
-  bestSeasonWins: number;
+  bestSeason: { wins: number; losses: number; ties: number; season: number } | null; // by win rate
 };
 
 export function careers(): Career[] {
   const m = getModel();
   const map = new Map<string, Career>();
+  const regularGames = new Map<string, number>();
+  for (const g of m.games) if (g.kind === "regular") for (const side of [g.a, g.b]) regularGames.set(`${g.season}|${side.ownerId}`, (regularGames.get(`${g.season}|${side.ownerId}`) ?? 0) + 1);
   for (const s of m.seasons) {
     for (const t of s.teams) {
       const c =
         map.get(t.ownerId) ??
-        { id: t.ownerId, seasons: 0, wins: 0, losses: 0, ties: 0, pf: 0, pa: 0, titles: 0, runnerUps: 0, playoffs: 0, luck: 0, winPct: 0, bestSeasonWins: 0 };
+        { id: t.ownerId, seasons: 0, wins: 0, losses: 0, ties: 0, pf: 0, pa: 0, games: 0, ppg: 0, titles: 0, runnerUps: 0, playoffs: 0, luck: 0, winPct: 0, bestSeason: null };
       c.seasons++;
       c.wins += t.wins;
       c.losses += t.losses;
       c.ties += t.ties;
       c.pf += t.pf;
       c.pa += t.pa;
+      c.games += regularGames.get(`${s.year}|${t.ownerId}`) ?? 0;
       c.luck += t.luck;
       if (s.complete) {
         if (t.finish === 1) c.titles++;
         if (t.finish === 2) c.runnerUps++;
       }
       if (t.madePlayoffs) c.playoffs++;
-      c.bestSeasonWins = Math.max(c.bestSeasonWins, t.wins);
+      if (!c.bestSeason || seasonPct(t) > seasonPct(c.bestSeason)) c.bestSeason = { wins: t.wins, losses: t.losses, ties: t.ties, season: t.season };
       map.set(t.ownerId, c);
     }
   }
@@ -45,6 +59,7 @@ export function careers(): Career[] {
   for (const c of out) {
     const g = c.wins + c.losses + c.ties;
     c.winPct = g ? (c.wins + c.ties / 2) / g : 0;
+    c.ppg = c.games ? c.pf / c.games : 0;
   }
   return out.sort((a, b) => b.titles - a.titles || b.winPct - a.winPct);
 }
@@ -122,8 +137,8 @@ export function seasonRecords() {
   return {
     mostPoints: pick((a, b) => b.pf - a.pf),
     fewestPoints: pick((a, b) => a.pf - b.pf),
-    bestRecord: pick((a, b) => b.wins - a.wins || b.pf - a.pf),
-    worstRecord: pick((a, b) => a.wins - b.wins || a.pf - b.pf),
+    bestRecord: pick(bySeasonRecord),
+    worstRecord: pick((a, b) => bySeasonRecord(b, a)),
     luckiest: pick((a, b) => b.luck - a.luck),
     unluckiest: pick((a, b) => a.luck - b.luck),
     mostConsistent: pick((a, b) => a.weeklyStdev - b.weeklyStdev),

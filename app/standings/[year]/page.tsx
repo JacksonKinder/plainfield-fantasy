@@ -29,9 +29,8 @@ export default async function Standings({ params }: { params: Promise<{ year: st
       <YearTabs base="/standings" years={years} active={year} />
       <Plain>
         <p>
-          This is the league table. It ranks every team by wins, then by total points scored. The top {s.playoffTeams} teams make the playoffs,
-          marked by the orange line.
-          {s.hasMedian && " Each week every team also plays a bonus game against the league's middle score, so a team can win twice in one week."}
+          Ranked by wins, then points scored. The top {s.playoffTeams} make the playoffs (orange line).
+          {s.hasMedian && " Each week every team also plays the league's median score, so a team can win twice in one week."}
         </p>
       </Plain>
       <StandingsView

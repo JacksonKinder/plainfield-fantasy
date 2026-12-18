@@ -2,7 +2,7 @@ import { getModel, manager } from "@/lib/league";
 import { labYear, regretYear, replayStart } from "@/lib/labs";
 import { f1 } from "@/lib/format";
 import { LabReplay } from "@/components/LabLineup";
-import { Chip, NameLink, PageTitle, Plain, Scroll, Section, YearTabs } from "@/components/ui";
+import { Chip, NameLink, PageTitle, Plain, Scroll, Section, Takeaway, YearTabs } from "@/components/ui";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -20,13 +20,12 @@ export default async function Regret({ params }: { params: Promise<{ year: strin
   const lab = { ...labYear(year), initial: replayStart(year) };
   return (
     <>
-      <PageTitle title={`${year} regret machine`} sub="Every loss that a better lineup would have turned into a win." />
+      <PageTitle title={`${year} regret machine`} sub="Losses a better lineup would have won." />
       <YearTabs base="/lineup-center/regret" years={getModel().seasons.map((s) => s.year)} active={year} />
       <Plain>
         <p>
-          After the games we know how every player scored. For each loss we ask: using only players already on that manager&apos;s roster, was there a
-          lineup that would have won? If yes, the loss is listed with the smallest set of swaps that flips it. Only legal lineups count, so a
-          swap respects the starting slots. Median-game losses are included in seasons that had that game. Consolation games are skipped.
+          For each loss we check whether a different lineup, using only players already on that roster and respecting the starting slots, would have
+          won. If so, the loss is listed with the fewest swaps that flip it. Consolation games are skipped.
         </p>
       </Plain>
       <Section title="Season leaderboard">
@@ -95,6 +94,21 @@ export default async function Regret({ params }: { params: Promise<{ year: strin
           </table>
         </Scroll>
       </Section>
+      {board.length > 0 && (() => {
+        const most = [...board].sort((a, b) => b.headToHead - a.headToHead)[0];
+        const leftMost = [...board].sort((a, b) => b.left - a.left)[0];
+        const total = board.reduce((n, b) => n + b.headToHead, 0);
+        const close = rows.filter((r) => r.wonBy < 5).length;
+        return (
+          <Takeaway
+            points={[
+              `${total} losses this season could have been wins with a different lineup. ${manager(most.ownerId).name} had the most (${most.headToHead}).`,
+              most.ownerId !== leftMost.ownerId && `${manager(leftMost.ownerId).name} left the most points on the bench (${f1(leftMost.left)}).`,
+              rows.length > 0 && `${close} of the ${rows.length} regret losses would have been won by under 5 points, so a single better start can decide a game.`,
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }

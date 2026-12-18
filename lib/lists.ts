@@ -2,6 +2,7 @@
 import { getModel, manager } from "./league";
 import { draftLab, eloRatings, pickups, playerInfo, rawSnapshot, rosterWeeks, trades } from "./analytics";
 import { careers, seasonRecords } from "./stats";
+import { rec } from "./format";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -159,7 +160,7 @@ export function milestones() {
   const topPf = [...cur.teams].sort((a, b) => b.pf - a.pf)[0];
   const watch = [
     { label: `Most points in a season (record ${sr.mostPoints[0]?.pf}, ${sr.mostPoints[0]?.season})`, holder: topPf.ownerId, value: `${topPf.pf} so far in ${cur.year}` },
-    { label: `Most wins in a season (record ${sr.bestRecord[0]?.wins}, ${sr.bestRecord[0]?.season})`, holder: cur.teams[0].ownerId, value: `${cur.teams[0].wins} so far in ${cur.year}` },
+    { label: `Best record in a season (record ${sr.bestRecord[0] ? rec(sr.bestRecord[0].wins, sr.bestRecord[0].losses, sr.bestRecord[0].ties) : "none"}, ${sr.bestRecord[0]?.season})`, holder: cur.teams[0].ownerId, value: `${rec(cur.teams[0].wins, cur.teams[0].losses, cur.teams[0].ties)} so far in ${cur.year}` },
   ];
   return { rows, watch };
 }

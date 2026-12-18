@@ -1,6 +1,6 @@
 // Title formula (what playoff and title teams look like) and round value (what each draft round returns by position).
 // Regular season only, computed at build time from data/snapshot.json.
-import { getModel, season as seasonView } from "./league";
+import { getModel, isFinalWeek, season as seasonView } from "./league";
 import { playerInfo, rawSnapshot, rosterWeeks } from "./analytics";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -74,7 +74,7 @@ export function titleFormula() {
     const ownerOf: Record<number, string> = Object.fromEntries(s.rosters.map((x: any) => [x.roster_id, x.owner_id ?? `unowned-${x.roster_id}`]));
     const acc = new Map<number, { weeks: number; slot: Record<SlotGroup, number>; flex: Record<string, number>; byPlayer: Map<string, number>; bench: number }>();
     for (const [wk, list] of Object.entries<any[]>(s.matchups)) {
-      if (!played(wk, list, sv.playoffStart)) continue;
+      if (!played(wk, list, sv.playoffStart) || !isFinalWeek(sv.year, Number(wk))) continue;
       for (const m of list) {
         const a = acc.get(m.roster_id) ?? {
           weeks: 0,

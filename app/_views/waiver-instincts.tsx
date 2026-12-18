@@ -1,8 +1,8 @@
 import { waiverInstincts } from "@/lib/moves";
-import { getModel } from "@/lib/league";
+import { manager } from "@/lib/league";
 import { playerIndex } from "@/lib/lists";
 import { f1, pct, signed } from "@/lib/format";
-import { Chip, NameLink, Plain, PageTitle, PlayerLink, Scroll, Section } from "@/components/ui";
+import { Chip, NameLink, Plain, PageTitle, PlayerLink, Scroll, Section, Takeaway } from "@/components/ui";
 
 export const metadata = { title: "Waiver instincts" };
 
@@ -10,21 +10,16 @@ export default function WaiverInstincts() {
   const w = waiverInstincts();
   // Player pages only exist for players who were on a league roster at some point.
   const hasPage = new Set([...playerIndex().values()].filter((p) => p.weeksRostered > 0).map((p) => p.pid));
-  const lastWeek = getModel().current.latestWeek;
+  const lastWeek = w.missedThrough;
   return (
     <>
-      <PageTitle title="Waiver instincts" sub="Who spots breakouts early, and who shows up late." />
+      <PageTitle title="Waiver instincts" sub="Who grabs breakouts early, and who shows up late." />
       <Plain>
         <p>
-          For every QB, RB, WR and TE added from waivers or free agency, we compare his points a week in the up to 4 weeks <strong>before</strong>{" "}
-          the pickup with the up to 4 weeks <strong>after</strong>, while he stayed on that manager&apos;s roster. The change is the{" "}
-          <strong>lift</strong>. The &quot;before&quot; number only exists for weeks when someone in the league had him on a roster, so many
-          pickups have no lift. For 2026 we also have NFL stats for every player, so 2026 pickups get a before number even for weeks nobody had him.
-          Weeks at 0 points (byes, inactive) are skipped.
-        </p>
-        <p>
-          The <strong>early bird</strong> ranking sorts managers by average lift. A <strong>good grab</strong> is a pickup who averaged 8 or more
-          points a week over at least 2 weeks afterward. Managers with fewer than 5 pickups that have a lift are listed last as small sample.
+          For each QB, RB, WR or TE added from waivers or free agency, we compare his points a week in the up to 4 weeks <strong>before</strong>{" "}
+          the pickup with the up to 4 weeks <strong>after</strong>. The change is the <strong>lift</strong>. Weeks he was on no roster have no
+          points before 2026, so many older pickups have no lift. A <strong>good grab</strong> averaged 8+ points a week for at least 2 weeks after.
+          Fewer than 5 pickups with a lift is marked small sample.
         </p>
       </Plain>
 
@@ -101,10 +96,7 @@ export default function WaiverInstincts() {
 
       <Section title={`Late to the party (${w.missedSeason || "current season"})`}>
         <Plain>
-          <p>
-            Only the current season has weekly points for players nobody owned, so this is the one view that can count weeks a pickup scored 8 or
-            more points (14 for a QB) while sitting unrostered before his manager grabbed him.
-          </p>
+          <p>Only this season has weekly points for players nobody owned, so this view counts weeks a pickup scored 8+ (14+ for a QB) while unrostered.</p>
         </Plain>
         <Scroll>
           <table className="tbl">
@@ -190,6 +182,23 @@ export default function WaiverInstincts() {
           </table>
         </Scroll>
       </Section>
+      {(() => {
+        const solid = w.managers.filter((m) => !m.small);
+        const early = solid[0];
+        const slow = solid.at(-1);
+        const sharp = [...solid].sort((a, b) => b.goodRate - a.goodRate)[0];
+        const m = w.missed[0];
+        return (
+          <Takeaway
+            points={[
+              early && `${manager(early.ownerId).name} spots breakouts earliest: the players they add average ${signed(early.avgLift)} points a week more after the pickup than before.`,
+              slow && slow.ownerId !== early?.ownerId && `${manager(slow.ownerId).name} adds players after the best weeks have passed (${signed(slow.avgLift)} a week).`,
+              sharp && `${manager(sharp.ownerId).name} has the best hit rate: ${pct(sharp.goodRate)} of pickups became 8+ point players.`,
+              m && `The biggest miss this season: ${m.name} scored ${f1(m.pts)} points over ${m.weeks} big weeks before anyone rostered him.`,
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }

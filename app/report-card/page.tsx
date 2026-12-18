@@ -1,7 +1,7 @@
 import { BACKTEST_FROM, GRADES, TITLE_SIMS, grade, reportCard, type Bin, type Method, type Score } from "@/lib/models";
 import { pct } from "@/lib/format";
 import { Legend } from "@/components/charts";
-import { NameLink, PageTitle, Plain, Scroll, Section } from "@/components/ui";
+import { NameLink, PageTitle, Plain, Scroll, Section, Takeaway } from "@/components/ui";
 
 export const metadata = { title: "Model report card" };
 
@@ -84,37 +84,25 @@ export default function ReportCardPage() {
   const first = r.seasons[0].year, last = r.seasons[r.seasons.length - 1].year;
   return (
     <>
-      <PageTitle title="Model report card" sub="How good are the site's win chances? Every prediction rebuilt with only what was known at the time, then checked against what happened." />
+      <PageTitle title="Model report card" sub="How good are the site's win chances?" />
       <Plain>
         <p>
-          <strong>What is tested.</strong> The site&apos;s matchup model gives each team an expected score (half its season average, half its
-          average over its last 6 weeks) and a spread (its week-to-week standard deviation, never below 18 points), then turns the gap between two
-          teams into a win chance with a bell curve. On the live site it reads the whole regular season. Here it is rebuilt game by game using only
-          that team&apos;s earlier regular-season weeks of the same season, so it never sees the future. Playoff games use the full regular season,
-          exactly as the site does. Testing starts in week {BACKTEST_FROM}, so every team has at least 3 weeks behind it. That gives{" "}
-          {o.model.games} regular-season and title-bracket games from {first} to {last}. Consolation, third-place and fifth-place games are left
-          out.
+          <strong>What is tested.</strong> The matchup model turns two teams&apos; scoring averages (half season, half last 6 weeks) and week-to-week
+          swings into a win chance. Here it is rebuilt game by game from only that team&apos;s earlier weeks, so it never sees the future. Testing
+          starts in week {BACKTEST_FROM} and covers {o.model.games} regular-season and title-bracket games from {first} to {last}.
         </p>
         <p>
-          <strong>What it is compared with.</strong> Elo is the site&apos;s rating: everyone starts at 1500 in 2022, ratings carry across
-          seasons, each game moves them by up to 20 points, and the win chance is 1 / (1 + 10 ^ (-gap / 400)). It is read before each week&apos;s
-          games. &quot;Higher points per game so far&quot; picks the team with the better average in earlier weeks, with no doubt. A coin flip
-          says 50% every time.
+          <strong>Compared with</strong> Elo (the site&apos;s rating), a rule that always picks the team with the higher points per game so far, and a
+          coin flip (50% every time).
         </p>
         <p>
-          <strong>How it is scored.</strong> Accuracy is how often the favorite won (a tie counts as half). The Brier score is the average squared
-          gap between the chance given and what happened (1 for a win, 0 for a loss, 0.5 for a tie); lower is better and a coin flip scores 0.25.
-          Log loss punishes confident misses harder; a coin flip scores 0.693. A hard pick that misses has infinite log loss, so the points per
-          game rule gets none. Calibration groups favorites by how sure the model was (50 to 60%, 60 to 70%, 70 to 80%, 80 to 90%, 90 to 100%) and
-          checks how often they actually won. The Brier skill score is 1 minus the Brier score divided by 0.25: above 0 beats a coin flip.
+          <strong>Scoring.</strong> Accuracy is how often the favorite won. The Brier score is the average squared miss between the chance given and
+          the result, where lower is better and a coin flip scores 0.25. The skill score is 1 minus the Brier score divided by 0.25, so above 0 beats a
+          coin flip. Grades: {GRADES.map(([g, cut]) => `${g} at ${cut.toFixed(2)} or more`).join(", ")}, F below 0.
         </p>
         <p>
-          <strong>The grade.</strong> {GRADES.map(([g, cut]) => `${g} at a skill score of ${cut.toFixed(2)} or more`).join(", ")}, F below 0.
-        </p>
-        <p>
-          <strong>Title odds.</strong> For each finished season, the site&apos;s title-odds simulation is rerun as of the start of the playoffs: each
-          playoff team&apos;s expected score and spread come from the regular season only, the bracket is played out {TITLE_SIMS.toLocaleString("en-US")}{" "}
-          times with seeded random draws, and the real champion&apos;s chance and rank among the 6 playoff teams are shown.
+          <strong>Title odds.</strong> For each finished season we rerun the title simulation as of the start of the playoffs ({TITLE_SIMS.toLocaleString("en-US")}{" "}
+          bracket plays) and show the real champion&apos;s chance and rank among the 6 playoff teams.
         </p>
       </Plain>
 
@@ -333,6 +321,15 @@ export default function ReportCardPage() {
           ))}
         </div>
       </Section>
+      <Takeaway
+        points={[
+          `The site's win chances get a grade of ${o.model.grade}: the favorite won ${pct(o.model.accuracy)} of ${o.model.games} games.`,
+          o.model.skill < 0.02
+            ? "That is no better than a coin flip, so treat any win chance on this site as a rough guide, not a prediction."
+            : "That beats a coin flip, but fantasy games are close to random, so treat a win chance as a guide, not a promise.",
+          `The simple rule of picking the team with the higher points per game so far got ${pct(o.ppg.accuracy)}, ${o.ppg.accuracy > o.model.accuracy ? "better" : "no better"} than the model.`,
+        ]}
+      />
     </>
   );
 }

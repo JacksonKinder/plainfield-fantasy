@@ -93,7 +93,7 @@ export default function Home() {
   const m = getModel();
   const cur = m.current;
   const week = cur.latestWeek;
-  const weekGames = m.games
+  const weekGames = [...m.games, ...m.liveGames]
     .filter((g) => g.season === cur.year && g.week === week)
     .sort((a, b) => Number(b.kind === "playoff") - Number(a.kind === "playoff") || b.a.points + b.b.points - (a.a.points + a.b.points));
   const main = weekGames.filter((g) => g.kind !== "consolation");
@@ -103,7 +103,7 @@ export default function Home() {
   const prev = m.seasons.filter((s) => s.complete).at(-1);
   const champ = prev?.champion ? { id: prev.champion, team: teamIn(prev.year, prev.champion)?.teamName, year: prev.year } : null;
   const recent = m.moves.slice(0, 6);
-  const isFinal = cur.complete || (m.nflWeek > 0 && week < m.nflWeek);
+  const isFinal = week <= cur.lastFinalWeek;
   const round1 = cur.bracket.filter((g) => g.round === 1).length;
   const byes = cur.playoffTeams - 2 * round1;
   const top = careers().slice(0, 3);
@@ -137,12 +137,6 @@ export default function Home() {
             <Link href="/preview" className="font-semibold text-bulb underline">Week {m.nflWeek} previews</Link> <span className="text-fog">are up next.</span>
           </p>
         )}
-        <Plain>
-          <p>
-            These are this week&apos;s games. Each row is two teams and their fantasy scores. Scores update as NFL games finish, so a number can
-            still change until the week is over. The team with the higher score wins.
-          </p>
-        </Plain>
       </section>
 
       {cur.bracket.length > 0 && (
@@ -257,8 +251,7 @@ export default function Home() {
         </ul>
         <Plain>
           <p>
-            A move is any time a team changes its roster: a trade between two teams, a waiver pickup (claiming a free player in priority
-            order), or a free-agent add.{" "}
+            Trades, waiver claims and free-agent adds, newest first.{" "}
             <Link href={`/transactions/${cur.year}`} className="font-semibold text-bulb underline">
               See every move
             </Link>

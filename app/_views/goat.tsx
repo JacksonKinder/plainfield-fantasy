@@ -1,6 +1,7 @@
 import { goat } from "@/lib/lists";
 import { pct, rec, signed } from "@/lib/format";
-import { Chip, Plain, PageTitle, Scroll } from "@/components/ui";
+import { Chip, Plain, PageTitle, Scroll, Takeaway } from "@/components/ui";
+import { manager } from "@/lib/league";
 
 export const metadata = { title: "The GOAT ranking" };
 
@@ -8,13 +9,12 @@ export default function Goat() {
   const rows = goat();
   return (
     <>
-      <PageTitle title="The GOAT ranking" sub="Who is the greatest manager in league history?" />
+      <PageTitle title="The GOAT ranking" sub="Every manager ranked all time, on a points system." />
       <Plain>
         <p>
-          We settled the debate with a points system. A manager earns <strong>25 points per title</strong>, <strong>10 per runner-up finish</strong>,{" "}
-          <strong>4 per playoff trip</strong>, a bonus for how far their win rate is above 50%, and a bonus for their Elo rating above the starting
-          1500. Titles count the most because that is what everyone is playing for. You can argue with the weights. The breakdown is shown so
-          you can see exactly where each score comes from. Only managers with two or more seasons are included.
+          <strong>25 points per title</strong>, <strong>10 per runner-up</strong>, <strong>4 per playoff trip</strong>, plus a bonus for win rate above 50%
+          and for an Elo rating above 1500. Titles count most because that is the goal. The breakdown shows where each score comes from, and
+          managers need 2+ seasons.
         </p>
       </Plain>
       <Scroll>
@@ -53,6 +53,20 @@ export default function Goat() {
           </tbody>
         </table>
       </Scroll>
+      {rows.length > 1 && (() => {
+        const [a, b] = rows;
+        const noTitle = rows.find((r) => r.c.titles === 0);
+        return (
+          <Takeaway
+            points={[
+              `${manager(a.c.id).name} is the greatest manager on this scale, with ${a.total.toFixed(1)} points and ${a.c.titles} ${a.c.titles === 1 ? "title" : "titles"}.`,
+              `${manager(b.c.id).name} is second at ${b.total.toFixed(1)}, ${(a.total - b.total).toFixed(1)} points back.`,
+              noTitle && noTitle !== a && `${manager(rows.reduce((best, r) => (r.c.titles === 0 && r.total > best.total ? r : best), noTitle).c.id).name} is the highest-ranked manager without a title.`,
+              "Change the weights and the order would change, so treat it as a conversation starter.",
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }

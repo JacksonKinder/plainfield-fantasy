@@ -1,7 +1,7 @@
 import { MIN_PICKS, POOLED, POS_COLOR, VALUE_POS, roundValue } from "@/lib/formula";
 import { f1, pct } from "@/lib/format";
 import { LineChart } from "@/components/charts";
-import { Plain, PageTitle, Scroll, Section } from "@/components/ui";
+import { Plain, PageTitle, Scroll, Section, Takeaway } from "@/components/ui";
 
 export const metadata = { title: "Round value" };
 
@@ -14,24 +14,9 @@ export default function RoundValue() {
       <PageTitle title="Round value" sub="What each draft round returns at QB, RB, WR and TE." />
       <Plain>
         <p>
-          This covers every QB, RB, WR and TE taken in the league&apos;s drafts from 2022 to 2026, {picks.length} picks in all. Kickers, defenses and other
-          positions ({others.length} picks) are left out.{" "}
-          {keepers === 0 ? "No pick in these drafts was a keeper, so keepers change nothing here." : `${keepers} picks were keepers and are counted like any other pick.`}
-        </p>
-        <p>
-          Points per game is a player&apos;s regular-season points (the weeks before the playoffs start in week 15) while he sat on any league roster,
-          divided by his games. A game is one of those weeks in which he scored anything; a week at exactly 0 counts as a bye or a week he did not play.
-          A player with fewer than 2 games counts as 0. Points only exist for weeks a player was on a league roster, so time as a free agent is not
-          counted.
-        </p>
-        <p>
-          A hit is a player who finished in the top 12 at QB or TE, or the top 24 at RB or WR, by total regular-season points among all players drafted
-          at his position that season. Hit rate is the share of picks that hit.
-        </p>
-        <p>
-          The curves and the main table pool {span}. The best value round for a position is the round with the highest average points per game among
-          rounds with at least {MIN_PICKS} picks at that position. Rounds with only a few picks swing a lot, so read the pick count. 2026 appears only in
-          the season tables: its regular season is over but its playoffs are still going, and like every season here it uses regular-season points only.
+          Every QB, RB, WR and TE drafted from {span} ({picks.length} picks), scored in this league&apos;s full PPR. Points per game is regular-season
+          points while on a league roster divided by games played. A <strong>hit</strong> is a top-12 finish at QB or TE, or top-24 at RB or WR, among
+          players drafted at that position that season. Rounds with only a few picks swing a lot, so check the pick count.
         </p>
       </Plain>
 
@@ -160,6 +145,22 @@ export default function RoundValue() {
           ))}
         </div>
       </Section>
+      {(() => {
+        const found = best.filter((b) => b.best);
+        const top = [...found].sort((a, b) => b.best!.ppg! - a.best!.ppg!)[0];
+        const early = table.slice(0, 3);
+        const rb = VALUE_POS.indexOf("RB");
+        const rbRd1 = rb >= 0 ? early[0]?.[rb] : null;
+        return (
+          <Takeaway
+            points={[
+              top && `The best points per game came from ${top.pos}s taken in round ${top.best!.round}: ${f1(top.best!.ppg!)} a game, with ${pct(top.best!.hit!)} finishing in the top group.`,
+              rbRd1 && rbRd1.hit != null && `Round 1 running backs hit ${pct(rbRd1.hit)} of the time (${rbRd1.n} picks), so even early picks are far from sure things.`,
+              "Use the curves to see where a position falls off. The round where a line drops is the round to look at another position.",
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }

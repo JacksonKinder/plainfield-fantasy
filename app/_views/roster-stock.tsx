@@ -1,7 +1,7 @@
 import { getModel, season } from "@/lib/league";
 import { rosterStock, type StockJump } from "@/lib/stock";
 import { f1, signed } from "@/lib/format";
-import { NameLink, PageTitle, Plain, Scroll, Section, YearTabs } from "@/components/ui";
+import { NameLink, PageTitle, Plain, Scroll, Section, Takeaway, YearTabs } from "@/components/ui";
 import { StockTicker } from "@/components/StockTicker";
 
 export const dynamicParams = false;
@@ -67,30 +67,18 @@ export default async function RosterStock({ params }: { params: Promise<{ year: 
   const leader = s.teams[0];
   return (
     <>
-      <PageTitle title="Roster stock" sub={`${year}: every team's lineup strength week by week, read like a stock ticker.`} />
+      <PageTitle title="Roster stock" sub={`${year}: each team's lineup strength, week by week.`} />
       <YearTabs base="/lineup-center/roster-stock" years={getModel().seasons.map((x) => x.year)} active={year} />
       <Plain>
         <p>
-          <strong>Lineup strength</strong> is what a team&apos;s best possible lineup should score that week, using only what was known before the
-          week started. Each player is valued at his points per game on league rosters in the earlier weeks of this season, counting only weeks he
-          scored more than 0 (a 0 is usually a bye or an injury). A player with no games yet this season uses his points per game from last
-          season, or 0 if he has none. Week 5, for example, only ever looks at weeks 1 to 4.
+          <strong>Lineup strength</strong> is what a team&apos;s best possible lineup should score that week, using only what was known before it. Each
+          player is valued at his points per game in earlier weeks this season (last season's if none yet). It does not know about byes or injuries
+          that week, so it measures the roster, not the lineup a manager set.
         </p>
         <p>
-          The best lineup is built from the whole roster that week: the highest-valued player fills each set slot ({sv.rosterPositions
-            .filter((p) => !["BN", "IR", "TAXI", "FLEX"].includes(p))
-            .join(", ")}
-          ), then the {flexNote === 1 ? "FLEX spot goes" : `${flexNote} FLEX spots go`} to the best running backs, receivers and tight ends left.
-          It does not know about byes or injuries that week, so it measures the roster, not the lineup a manager actually set.
-        </p>
-        <p>
-          The faint dashed line is what the team actually scored. A <strong>T</strong> marks a week with a trade and a <strong>+</strong> a week
-          with a waiver claim or free-agent add; hover over a point to see who came and went. A move counts in the week it took effect. Playoff
-          weeks only show for teams that played a winners-bracket game that week.
-          {s.blind != null && ` ${year} is the first season on record, so week ${s.blind} has no earlier games to value players with and is left out.`}
-        </p>
-        <p>
-          Values rest on very few games early in the season, so the first few weeks swing the most, often with no moves at all.
+          The dashed line is what the team scored. <strong>T</strong> marks a trade week and <strong>+</strong> a waiver or free-agent add. Early weeks
+          swing the most because values rest on few games.
+          {s.blind != null && ` ${year} is the first season on record, so week ${s.blind} has no earlier games and is left out.`}
         </p>
       </Plain>
 
@@ -138,6 +126,21 @@ export default async function RosterStock({ params }: { params: Promise<{ year: 
         </Scroll>
         <p className="mt-2 text-sm text-fog">Each team&apos;s strength in its first week against its last game week of the season.</p>
       </Section>
+      {s.change.length > 1 && (() => {
+        const up = s.change[0];
+        const down = s.change.at(-1)!;
+        const jump = s.rises[0];
+        const name = (id: string) => s.teams.find((t) => t.ownerId === id)?.name ?? "";
+        return (
+          <Takeaway
+            points={[
+              `${name(up.ownerId)} built the most strength over the season (${signed(up.change)} points) and ${name(down.ownerId)} lost the most (${signed(down.change)}).`,
+              jump && `The biggest one-week jump was ${name(jump.ownerId)}, up ${f1(jump.change)} points in week ${jump.to}${jump.moves.length ? ", the week of " + (jump.moves.length === 1 ? "a roster move" : jump.moves.length + " roster moves") : ""}.`,
+              "Strength is what the roster could score, not what it did, so a team can look strong and still lose to a bad week or a bad lineup.",
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }

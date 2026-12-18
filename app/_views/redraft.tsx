@@ -1,6 +1,6 @@
 import { redraft, redraftYears, type RedraftPick } from "@/lib/party";
 import { manager } from "@/lib/league";
-import { Chip, NameLink, PageTitle, Plain, PlayerLink, Scroll, Section, YearTabs } from "@/components/ui";
+import { Chip, NameLink, PageTitle, Plain, PlayerLink, Scroll, Section, Takeaway, YearTabs } from "@/components/ui";
 import { f1, signed } from "@/lib/format";
 import { playerIndex } from "@/lib/lists";
 
@@ -72,18 +72,13 @@ export default async function Redraft({ params }: { params: Promise<{ year: stri
       <YearTabs base="/drafts/redraft" years={redraftYears()} active={year} />
       <Plain>
         <p>
-          The pool is the {r.picks.length} players actually drafted in {year}. Each player&apos;s <strong>value</strong> is his regular-season points
-          while he was on a league roster, minus a replacement-level player at his position. Replacement is the season total of the first player
-          at that position who would not have started in a full league: the 13th best QB and K{r.replacement.some((x) => x.pos === "DEF") ? " and DEF" : ""}, and for RB, WR and TE the count of
-          starting slots plus their share of the FLEX starts that season (see the cards below). All players who were on a league roster count toward that line, not just drafted ones.
+          The pool is the {r.picks.length} players drafted in {year}. A player&apos;s <strong>value</strong> is his regular-season points on a league
+          roster minus a replacement-level player at his position (the first one who would not have started in a full league). Sorting by value gives
+          the hindsight order: <strong>should have gone</strong> is his spot in it, and the <strong>gap</strong> is his real pick minus that spot. A big
+          positive gap is a steal, a big negative one a bust.
         </p>
         <p>
-          Sorting the pool by value gives the hindsight order. <strong>Should have gone</strong> is a player&apos;s spot in that order, and the{" "}
-          <strong>gap</strong> is his real pick minus that spot. A big positive gap is a steal, a big negative one a bust.
-        </p>
-        <p>
-          Points only count weeks a player sat on a league roster, so a player who was dropped loses the weeks he spent unrostered. Playoff weeks are
-          left out{r.complete ? "" : `, and the ${year} playoffs are still being played`}.
+          Only weeks a player was on a league roster count, and playoff weeks are left out{r.complete ? "" : `. The ${year} season is not over`}.
         </p>
       </Plain>
 
@@ -215,7 +210,21 @@ export default async function Redraft({ params }: { params: Promise<{ year: stri
           </div>
         </details>
       </Section>
-      <p className="mt-8 text-sm text-fog">Manager colors match the rest of the site. {manager(r.teams[0].ownerId).name} had the most real draft value.</p>
+      {r.steals[0] && r.busts[0] && (() => {
+        const bestReal = [...r.teams].sort((x, y) => y.realValue - x.realValue)[0];
+        const gain = [...r.teams].sort((x, y) => y.redraftValue - y.realValue - (x.redraftValue - x.realValue))[0];
+        const st = r.steals[0];
+        const bu = r.busts[0];
+        return (
+          <Takeaway
+            points={[
+              `${manager(bestReal.ownerId).name} had the most real draft value in ${year} (${signed(bestReal.realValue)} points above replacement).`,
+              `The biggest steal was ${st.name}, taken at pick ${st.pick} but worth pick ${st.hindsight}. The biggest bust was ${bu.name}, taken at pick ${bu.pick} but worth pick ${bu.hindsight}.`,
+              gain && `${manager(gain.ownerId).name} would have gained the most from a redo (${signed(gain.redraftValue - gain.realValue)} points).`,
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }

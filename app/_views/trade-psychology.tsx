@@ -1,6 +1,7 @@
 import { tradePsychology } from "@/lib/moves";
 import { f1, pct, signed } from "@/lib/format";
-import { Chip, NameLink, Plain, PageTitle, Scroll, Section } from "@/components/ui";
+import { Chip, NameLink, Plain, PageTitle, Scroll, Section, Takeaway } from "@/components/ui";
+import { manager } from "@/lib/league";
 import { MovesNetwork } from "@/components/MovesNetwork";
 
 export const metadata = { title: "Trade psychology" };
@@ -9,17 +10,12 @@ export default function TradePsychology() {
   const t = tradePsychology();
   return (
     <>
-      <PageTitle title="Trade psychology" sub="Who fleeces whom, and who keeps getting fleeced." />
+      <PageTitle title="Trade psychology" sub="Who wins trades, and who loses them." />
       <Plain>
         <p>
-          For every two-team trade we add up the points each player scored from the week of the trade to the end of that season. A side&apos;s{" "}
-          <strong>edge</strong> is half the gap between what it received and what the other side received, so the winner&apos;s edge is the
-          points won in that trade. Draft picks and future seasons are ignored.
-        </p>
-        <p>
-          <strong>Shark score</strong> is the share of a manager&apos;s decided trades that he won. <strong>Sucker score</strong> is the share he
-          lost. <strong>Average gain</strong> is the typical edge when he won, and <strong>average given</strong> is the typical edge handed over when he
-          lost. Managers with fewer than 3 trades are marked small sample.
+          For every two-team trade we total the points each player scored from the trade week to the end of that season. A side&apos;s{" "}
+          <strong>edge</strong> is half the gap between what it got and what it gave. <strong>Shark</strong> is the share of a manager&apos;s decided
+          trades won, <strong>sucker</strong> the share lost. Fewer than 3 trades is marked small sample.
         </p>
       </Plain>
 
@@ -115,6 +111,22 @@ export default function TradePsychology() {
           {!t.fleeces.length && <li className="text-fog">No lopsided trades yet.</li>}
         </ul>
       </Section>
+      {(() => {
+        const solid = t.habits.filter((h) => !h.small);
+        const shark = [...solid].sort((a, b) => b.shark - a.shark)[0];
+        const sucker = [...solid].sort((a, b) => b.sucker - a.sucker)[0];
+        const big = t.fleeces[0];
+        return (
+          <Takeaway
+            points={[
+              shark && `${manager(shark.ownerId).name} is the trade shark, winning ${pct(shark.shark)} of decided trades (${shark.won} of ${shark.won + shark.lost}).`,
+              sucker && sucker.ownerId !== shark?.ownerId && `${manager(sucker.ownerId).name} loses the most, ${pct(sucker.sucker)} of decided trades.`,
+              big && `The biggest fleecing: ${manager(big.winner).name} beat ${manager(big.loser).name} by ${f1(big.edge)} points in ${big.season} week ${big.week}.`,
+              "Trades are scored by what happened after, so some losses were bad luck rather than a bad deal.",
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }

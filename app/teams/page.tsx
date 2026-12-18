@@ -30,7 +30,7 @@ export default function Teams() {
             {rec(c.wins, c.losses, c.ties)} all time · {pct(c.winPct)}
           </p>
           <p className="num text-sm text-fog">
-            {c.titles} {c.titles === 1 ? "title" : "titles"} · {c.playoffs} playoff trips · {f1(c.pf / Math.max(1, c.seasons))} points a year
+            {c.titles} {c.titles === 1 ? "title" : "titles"} · {c.playoffs} playoff trips · {f1(c.ppg)} points a game
           </p>
         </Link>
       </li>
@@ -41,8 +41,7 @@ export default function Teams() {
       <PageTitle title="Teams and managers" sub="Everyone who has played in the league." />
       <Plain>
         <p>
-          Each card is one manager. Open a card to see their season-by-season results, every team name they have used, and their record against
-          every other manager. Numbers cover every season on Sleeper.
+          Open a manager to see every season, every team name and their record against everyone else.
         </p>
       </Plain>
       <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{current.map(card)}</ul>
