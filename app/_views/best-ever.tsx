@@ -2,7 +2,7 @@ import { bestEver, type PlayerSummary } from "@/lib/lists";
 import { pLabel } from "@/lib/analytics";
 import { manager } from "@/lib/league";
 import { f1, f2, pct, signed } from "@/lib/format";
-import { Chip, Plain, PageTitle, PlayerLink, Scroll, Section } from "@/components/ui";
+import { Chip, Plain, PageTitle, PlayerLink, Scroll, Section, Takeaway } from "@/components/ui";
 
 function span(p: PlayerSummary) {
   const ys = p.seasons.map((s) => s.year);
@@ -50,12 +50,11 @@ export default function BestEver() {
   const b = bestEver();
   return (
     <>
-      <PageTitle title="Best ever" sub="The greatest players, trades, pickups, picks, and teams in league history." />
+      <PageTitle title="Best ever" sub="The greatest players, trades, picks and teams in league history." />
       <Plain>
         <p>
-          This page is the league&apos;s all-time leaderboard of everything. Players are ranked by the fantasy points they scored{" "}
-          <strong>while in a starting lineup</strong>, since 2022, in this league&apos;s scoring. Trades and waiver pickups are ranked by how many
-          points they produced. Click any player to see his full history in the league.
+          Players are ranked by full PPR points scored <strong>while in a starting lineup</strong> since 2022. Trades and pickups are ranked by the
+          points they produced.
         </p>
       </Plain>
 
@@ -157,10 +156,7 @@ export default function BestEver() {
           ))}
         </ul>
         <Plain>
-          <p>
-            We add up every point the players in a trade scored from the trade week to the end of that season, then compare both sides. The
-            winner is whoever gained the most. Draft picks and future seasons are not counted.
-          </p>
+          <p>Each side's gain is the points its players scored from the trade week to the end of that season. Picks and later seasons are not counted.</p>
         </Plain>
       </Section>
 
@@ -286,10 +282,7 @@ export default function BestEver() {
           </div>
         </div>
         <Plain>
-          <p>
-            All-play win rate is how often a team would beat everyone else in a typical week. It is the cleanest read on how strong a team really was,
-            apart from schedule luck.
-          </p>
+          <p>All-play win rate is how often a team would beat everyone else in a typical week, which removes schedule luck.</p>
         </Plain>
       </Section>
 
@@ -315,6 +308,22 @@ export default function BestEver() {
           </ul>
         </Section>
       </div>
+      {(() => {
+        const star = b.bestPlayers[0];
+        const game = b.games[0];
+        const trade = b.bestTrades[0];
+        const team = b.bestTeams[0];
+        return (
+          <Takeaway
+            points={[
+              star && `${star.name} (${star.pos}) has scored the most as a starter in league history: ${f1(star.startedPts)} points over ${star.weeksStarted} starts.`,
+              game && `The best single game by a player was ${pLabel(game.pid)} with ${f1(game.pts)} for ${manager(game.ownerId).name} in ${game.season} week ${game.week}.`,
+              trade && trade.winner && `The most lopsided trade was won by ${manager(trade.winner).name} by ${f1(trade.margin)} points (${trade.season} week ${trade.week}).`,
+              team && `The strongest team ever was ${team.t.teamName} in ${team.year}, which would have beaten ${pct(team.allPlay)} of the league in a typical week.`,
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }

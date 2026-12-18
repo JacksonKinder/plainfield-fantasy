@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getModel, manager } from "@/lib/league";
 import { activeManagers, pair, rivalries } from "@/lib/stats";
-import { Chip, Plain, PageTitle, Scroll, Section } from "@/components/ui";
+import { Chip, Plain, PageTitle, Scroll, Section, Takeaway } from "@/components/ui";
 import { TrophyCase } from "@/components/Trophies";
 
 export const metadata = { title: "Rivalries" };
@@ -39,9 +39,8 @@ export default function Rivalries() {
       <PageTitle title="Rivalries" sub="Every manager against every other manager, all time." />
       <Plain>
         <p>
-          Read a row left to right. Each box is that row&apos;s manager&apos;s win-loss record against the manager at the top of the column. Green
-          means the row manager has the upper hand. Red means the column manager does. The deeper the colour, the more lopsided. Only real
-          head-to-head games count (regular season and playoffs).
+          Each box is the row manager&apos;s record against the column manager. Green means the row manager leads, red means the column manager does,
+          and deeper colour is more lopsided. Regular-season and playoff games only.
         </p>
       </Plain>
       <Scroll>
@@ -96,6 +95,22 @@ export default function Rivalries() {
           <ul>{even.map(line)}</ul>
         </Section>
       </div>
+      {mostPlayed[0] && (() => {
+        const mp = mostPlayed[0];
+        const lo = lopsided[0];
+        const ev = even[0];
+        const rc = (r: typeof mp) => `${r.aWins}-${r.bWins}${r.ties ? `-${r.ties}` : ""}`;
+        return (
+          <Takeaway
+            points={[
+              `${manager(mp.a).name} and ${manager(mp.b).name} have played the most (${mp.games} games, ${rc(mp)}).`,
+              lo && `The most lopsided rivalry is ${manager(lo.aWins >= lo.bWins ? lo.a : lo.b).name} over ${manager(lo.aWins >= lo.bWins ? lo.b : lo.a).name}, ${lo.aWins >= lo.bWins ? rc(lo) : `${lo.bWins}-${lo.aWins}${lo.ties ? `-${lo.ties}` : ""}`} over ${lo.games} games.`,
+              ev && `The most even is ${manager(ev.a).name} vs ${manager(ev.b).name}, ${rc(ev)}.`,
+              "Lopsided and even lists need 6 or more games, so a small series never looks like a rivalry.",
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }

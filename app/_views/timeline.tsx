@@ -12,10 +12,7 @@ export default function Timeline() {
     <>
       <PageTitle title="League timeline" sub="The story of Plainfield Fantasy, year by year." />
       <Plain>
-        <p>
-          This is the league&apos;s history in order: when managers joined or left, every champion, the biggest trade of each year, and each time a
-          league record was broken. It is built from the data, so it updates itself.
-        </p>
+        <p>Joins and departures, every champion, the biggest trade of each year and each broken league record, built from the data.</p>
       </Plain>
       <div className="mt-8 space-y-10">
         {years.map((y) => (

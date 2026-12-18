@@ -1,5 +1,6 @@
 import { milestones } from "@/lib/lists";
-import { Chip, Plain, PageTitle, Scroll, Section } from "@/components/ui";
+import { Chip, Plain, PageTitle, Scroll, Section, Takeaway } from "@/components/ui";
+import { manager } from "@/lib/league";
 
 export const metadata = { title: "Milestones and record watch" };
 
@@ -9,10 +10,7 @@ export default function Milestones() {
     <>
       <PageTitle title="Milestones and record watch" sub="Who is about to hit a round number, and who is chasing a record." />
       <Plain>
-        <p>
-          Round numbers are fun. This page shows how far each current manager is from their next win milestone (every 25 career wins) and their next
-          points milestone (every 2,500 career points). Wins include the bonus median game in seasons that have one.
-        </p>
+        <p>How far each current manager is from their next win milestone (every 25 career wins, median-game wins included) and points milestone (every 2,500 career points).</p>
       </Plain>
       <Scroll>
         <table className="tbl">
@@ -60,6 +58,18 @@ export default function Milestones() {
           <p>Record watch compares this season&apos;s leaders to the all-time best from finished seasons.</p>
         </Plain>
       </Section>
+      {m.rows.length > 0 && (() => {
+        const nextWin = m.rows[0];
+        const nextPts = [...m.rows].sort((a, b) => a.ptsAway - b.ptsAway)[0];
+        return (
+          <Takeaway
+            points={[
+              `${manager(nextWin.id).name} is closest to a win milestone: ${nextWin.winsAway} ${nextWin.winsAway === 1 ? "win" : "wins"} from ${nextWin.nextWin}.`,
+              `${manager(nextPts.id).name} is closest to a points milestone: ${nextPts.ptsAway.toLocaleString()} points from ${nextPts.nextPts.toLocaleString()}.`,
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }

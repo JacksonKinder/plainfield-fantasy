@@ -1,5 +1,6 @@
 import { achievements } from "@/lib/stories";
-import { Chip, Plain, PageTitle } from "@/components/ui";
+import { Chip, Plain, PageTitle, Takeaway } from "@/components/ui";
+import { manager } from "@/lib/league";
 
 export const metadata = { title: "Achievements" };
 
@@ -9,11 +10,7 @@ export default function Achievements() {
     <>
       <PageTitle title="Achievements" sub="Badges earned from real league history." />
       <Plain>
-        <p>
-          Badges are handed out automatically from the data. Some are for glory (Champion, Elo king), some are for pain (Basement dweller, Hard
-          luck). A badge can have one holder or several. Each card says what it takes to earn it and who holds it right now. Your own badges also
-          show on your manager page.
-        </p>
+        <p>Badges are handed out automatically from the data: some for glory, some for pain. Each card says what it takes and who holds it now.</p>
       </Plain>
       <ul className="mt-8 grid gap-4 sm:grid-cols-2">
         {badges.map((b) => (
@@ -31,6 +28,20 @@ export default function Achievements() {
           </li>
         ))}
       </ul>
+      {(() => {
+        const tally = new Map<string, number>();
+        for (const b of badges) for (const h of b.holders) tally.set(h.ownerId, (tally.get(h.ownerId) ?? 0) + 1);
+        const top = [...tally].sort((a, b) => b[1] - a[1])[0];
+        const shared = badges.filter((b) => b.holders.length > 1).length;
+        return (
+          <Takeaway
+            points={[
+              top && `${manager(top[0]).name} holds the most badges (${top[1]} of ${badges.length}).`,
+              `${badges.length - shared} of ${badges.length} badges have a single holder right now, and ${shared} are shared.`,
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }
