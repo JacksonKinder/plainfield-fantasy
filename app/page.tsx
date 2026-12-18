@@ -137,12 +137,6 @@ export default function Home() {
             <Link href="/preview" className="font-semibold text-bulb underline">Week {m.nflWeek} previews</Link> <span className="text-fog">are up next.</span>
           </p>
         )}
-        <Plain>
-          <p>
-            These are this week&apos;s games. Each row is two teams and their fantasy scores. Scores update as NFL games finish, so a number can
-            still change until the week is over. The team with the higher score wins.
-          </p>
-        </Plain>
       </section>
 
       {cur.bracket.length > 0 && (
@@ -257,8 +251,7 @@ export default function Home() {
         </ul>
         <Plain>
           <p>
-            A move is any time a team changes its roster: a trade between two teams, a waiver pickup (claiming a free player in priority
-            order), or a free-agent add.{" "}
+            Trades, waiver claims and free-agent adds, newest first.{" "}
             <Link href={`/transactions/${cur.year}`} className="font-semibold text-bulb underline">
               See every move
             </Link>

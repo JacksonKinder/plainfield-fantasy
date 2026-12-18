@@ -92,8 +92,8 @@ export default async function ManagerPage({ params }: { params: Promise<{ id: st
       </dl>
       <Plain>
         <p>
-          This is {me.name}&apos;s career card. Win rate is wins divided by games played. Luck adds up every season&apos;s luck score: wins gained
-          or lost purely from who they happened to play. A big plus means the schedule kept helping them.
+          Win rate counts ties as half a win. Luck is wins gained or lost from who they happened to play, added up over every season. A big plus
+          means the schedule kept helping them.
         </p>
       </Plain>
 
@@ -102,11 +102,9 @@ export default async function ManagerPage({ params }: { params: Promise<{ id: st
           <UsageTable rows={usage} />
           <Plain>
             <p>
-              This is {me.name}&apos;s roster with real NFL usage behind it. <strong>Expected</strong> is how many points a game a player should
-              score from his chances, and <strong>over / under</strong> shows who is outscoring (orange) or underscoring that. Orange players may
-              cool off, so they are sell-high. Grey players may heat up. <strong>Targets</strong> and <strong>carries</strong> are per game over
-              the last four weeks, and <strong>snaps</strong> is the share of offensive plays he is on the field for. Kickers and defenses are not
-              shown. See the Regression radar page for how it works.
+              <strong>Expected</strong> is the full PPR points a game a player should score from his chances. <strong>Over / under</strong>{" "}
+              shows who beats that (orange, may cool off) or falls short (grey, may heat up). Targets and carries are per game over the last
+              four weeks; snaps is his share of offensive plays.
             </p>
           </Plain>
         </Section>
@@ -129,10 +127,8 @@ export default async function ManagerPage({ params }: { params: Promise<{ id: st
           </p>
           <Plain>
             <p>
-              One checked fact for each player on {me.name}&apos;s {muffedMeta.season} roster, as of {muffedMeta.asOf}. Muffed picks the stat and
-              checks it against NFL play-by-play data; the sentences are quoted word for word. Most figures are from the 2025 NFL season, so they
-              show who a player was coming in, not how this season is going. Muffed scores fantasy points in half PPR, while this league is full
-              PPR.
+              One checked fact per player, quoted word for word from Muffed as of {muffedMeta.asOf}. Most are from the 2025 NFL season. Muffed
+              counts fantasy points in half PPR, so notes that cite fantasy points are left out: this league is full PPR.
             </p>
           </Plain>
         </Section>
@@ -204,8 +200,8 @@ export default async function ManagerPage({ params }: { params: Promise<{ id: st
         </Scroll>
         <Plain>
           <p>
-            Only real head-to-head games count here (regular season and playoffs, not the bonus game against the league median). Green means
-            {" "}{me.name} owns the matchup. Red means the other manager does. Average margin is how many points per game {me.name} wins or loses by.
+            Real head-to-head games only (regular season and playoffs, not the median game). Green means {me.name} leads the series; average
+            margin is points a game.
           </p>
         </Plain>
       </Section>
