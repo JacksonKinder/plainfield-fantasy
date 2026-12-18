@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getModel, manager } from "@/lib/league";
 import { rivalryHeat, HEAT_WEIGHTS, type Heat } from "@/lib/narrative";
 import { f1 } from "@/lib/format";
-import { Chip, Plain, PageTitle, Scroll, Section } from "@/components/ui";
+import { Chip, Plain, PageTitle, Scroll, Section, Takeaway } from "@/components/ui";
 
 export const metadata = { title: "Rivalry heat" };
 
@@ -58,11 +58,10 @@ export default function RivalryHeat() {
       <PageTitle title="Rivalry heat" sub="Which matchups in this league actually run hot, scored from 0 to 100." />
       <Plain>
         <p>
-          Every pair of managers gets a heat score out of 100. Games played are worth up to {W.games} points (compared with the most-played pair),
-          close games up to {W.close}, playoff meetings up to {W.playoff}, trades between the two up to {W.trades}, and how even the head-to-head
-          record is up to {W.even}. A pair that plays often, plays close, meets in the playoffs and trades with each other runs hottest.
+          Each pair gets a heat score out of 100: games played (up to {W.games}), close games (up to {W.close}), playoff meetings (up to {W.playoff}),
+          trades between them (up to {W.trades}) and how even the record is (up to {W.even}). The map draws the hottest quarter of rivalries between
+          current managers; thicker and redder is hotter.
         </p>
-        <p>The map draws a line for the hottest quarter of rivalries between current managers. Thicker and redder means hotter.</p>
       </Plain>
 
       <Section title="Rivalry map">
@@ -137,6 +136,20 @@ export default function RivalryHeat() {
           </div>
         </Section>
       )}
+      {(() => {
+        const hot = [...rows].sort((a, b) => b.score - a.score)[0];
+        const most = [...rows].sort((a, b) => b.games - a.games)[0];
+        const po = [...rows].sort((a, b) => b.playoff - a.playoff)[0];
+        return (
+          <Takeaway
+            points={[
+              hot && `${manager(hot.a).name} vs ${manager(hot.b).name} is the hottest rivalry (heat ${Math.round(hot.score)}): ${hot.aWins}-${hot.bWins}${hot.ties ? `-${hot.ties}` : ""} over ${hot.games} games.`,
+              po && po.playoff > 0 && `${manager(po.a).name} and ${manager(po.b).name} have met the most in the playoffs (${po.playoff} times).`,
+              most && most !== hot && `${manager(most.a).name} and ${manager(most.b).name} have played each other the most, ${most.games} games.`,
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }
