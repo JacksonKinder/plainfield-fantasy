@@ -1,6 +1,6 @@
 import { churnRows, churnSummary, EARLY_LAST_WEEK } from "@/lib/churn";
 import { manager } from "@/lib/league";
-import { Chip, PageTitle, Plain, Scroll, Section } from "@/components/ui";
+import { Chip, PageTitle, Plain, Scroll, Section, Takeaway } from "@/components/ui";
 import { f1, f2, pct } from "@/lib/format";
 
 export const metadata = { title: "Roster churn vs winning" };
@@ -61,22 +61,16 @@ export default function Churn() {
   const calmest = [...rows].sort((a, b) => a.moves - b.moves)[0];
   return (
     <>
-      <PageTitle title="Roster churn vs winning" sub="Does working the waiver wire and the trade market actually win anything?" />
+      <PageTitle title="Roster churn vs winning" sub="Does making lots of moves actually win anything?" />
       <Plain>
         <p>
-          <strong>Moves</strong> are every waiver claim and free-agent add plus every trade a team made in the regular season (drops are counted
-          separately, commissioner moves are left out). <strong>Turnover</strong> is the share of a team&apos;s starting points that came from players
-          it did not draft. Winning is measured by the <strong>all-play win rate</strong>: how often a team&apos;s score would have beaten every other
-          team that week, which takes schedule luck out.
+          <strong>Moves</strong> are regular-season waiver claims, free-agent adds and trades. <strong>Turnover</strong> is the share of a team&apos;s
+          starting points from players it did not draft. Winning is the <strong>all-play win rate</strong>: how often a team&apos;s score beat every
+          other team that week, which removes schedule luck.
         </p>
         <p>
-          Links are measured with a correlation from -1 to 1. Near 0 means no link, around 0.3 is weak to moderate, 0.5 and up is strong. With{" "}
-          {rows.length} team-seasons, anything under about 0.25 could easily be chance.
-        </p>
-        <p>
-          Cause and effect run both ways here. Teams that start badly make more moves, and bad starts tend to drift back toward average on their own.
-          So the early-move test splits the season at week {EARLY_LAST_WEEK}: it asks whether moves in weeks 1 to {EARLY_LAST_WEEK} go with a better
-          rest of the season than the team&apos;s early form alone would predict.
+          Links are correlations from -1 to 1: near 0 is no link, about 0.3 weak to moderate, 0.5+ strong. With {rows.length} team-seasons, under about
+          0.25 could be chance. Teams that start badly make more moves, so the early-move test splits the season at week {EARLY_LAST_WEEK}.
         </p>
       </Plain>
 
@@ -193,6 +187,15 @@ export default function Churn() {
           </table>
         </Scroll>
       </Section>
+      <Takeaway
+        points={[
+          Math.abs(s.all.movesVsAllPlay) < 0.25
+            ? `Teams that make more moves do not win more: the link between moves and all-play win rate is ${f2(s.all.movesVsAllPlay)}, which is within chance.`
+            : `More moves go with ${s.all.movesVsAllPlay > 0 ? "more" : "fewer"} wins: ${strength(s.all.movesVsAllPlay).toLowerCase()} (${f2(s.all.movesVsAllPlay)}).`,
+          `${manager(busiest.ownerId).name} made the most moves in one season (${busiest.moves}, in ${busiest.season}), and ${manager(calmest.ownerId).name} the fewest (${calmest.moves}, in ${calmest.season}).`,
+          Math.abs(s.all.earlyMovesVsLateAdj) < 0.25 && "Early-season moves do not predict a better second half once early form is accounted for, so a busy September is not a plan.",
+        ]}
+      />
     </>
   );
 }
