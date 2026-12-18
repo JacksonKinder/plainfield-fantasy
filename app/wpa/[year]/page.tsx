@@ -1,8 +1,8 @@
-import { getModel, season } from "@/lib/league";
+import { getModel, manager, season } from "@/lib/league";
 import { playerInfo } from "@/lib/analytics";
 import { WPA_ORDERS, wpaSeason, type WpaLine, type WpaSide } from "@/lib/models";
 import { f1, pct, signed } from "@/lib/format";
-import { NameLink, PageTitle, Plain, PlayerLink, Scroll, Section, YearTabs } from "@/components/ui";
+import { NameLink, PageTitle, Plain, PlayerLink, Scroll, Section, Takeaway, YearTabs } from "@/components/ui";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -109,32 +109,17 @@ export default async function WpaPage({ params }: { params: Promise<{ year: stri
   const w = wpaSeason(year);
   return (
     <>
-      <PageTitle title={`${year} win probability added`} sub="Which starters actually swung games, not just who scored the most." />
+      <PageTitle title={`${year} win probability added`} sub="Which starters swung games, not just who scored the most." />
       <YearTabs base="/wpa" years={getModel().seasons.map((x) => x.year)} active={year} />
       <Plain>
         <p>
-          Picture every starter&apos;s score in a game being revealed one at a time. Before any are revealed, each team has a{" "}
-          <strong>pregame chance</strong> to win. Each reveal moves that chance up or down. A starter&apos;s <strong>win probability added</strong>{" "}
-          (WPA) is how much his own team&apos;s chance moved when his score came in, averaged over {WPA_ORDERS} random reveal orders. The orders are
-          seeded, so the numbers stay the same from build to build. +25% means he lifted his team&apos;s chance by 25 percentage points.
+          Picture each starter&apos;s score being revealed one at a time. Before any, each team has a <strong>pregame chance</strong> to win. Each
+          reveal moves it. A starter&apos;s <strong>win probability added</strong> (WPA) is how far his own team&apos;s chance moved when his score came
+          in, averaged over {WPA_ORDERS} seeded random reveal orders. +25% means he lifted the chance by 25 points.
         </p>
         <p>
-          A starter&apos;s <strong>expected</strong> score is his average on any league roster in the season&apos;s earlier weeks, once he has at
-          least 2 of them. Bench weeks with zero points (nearly always byes or injuries) are left out of that average. With fewer than 2 weeks, it
-          is the average of every starter at his position in the season&apos;s earlier weeks. Week 1 has no earlier weeks, so there it is the
-          week-1 average at his position. How much a starter can swing is the week-to-week spread (standard deviation) of every starter at his
-          position in the season&apos;s earlier weeks. Until 3 weeks have been played, the spread from the first 3 weeks is used. A player listed at an odd position (a fullback, a defensive back) is grouped with the slot he started
-          in.
-        </p>
-        <p>
-          At any moment a team&apos;s chance comes from a bell curve: its current lead, plus what its unrevealed starters are expected to score,
-          minus what the other team&apos;s unrevealed starters are expected to score, measured against the combined spread of everyone still
-          unrevealed. Once everyone is revealed the chance is 100% for a win, 0% for a loss and 50% for a tie.
-        </p>
-        <p>
-          Every reveal is counted once, so a team&apos;s starters&apos; WPA minus its opponent&apos;s starters&apos; WPA equals its result (1 for a
-          win, 0.5 for a tie, 0 for a loss) minus its pregame chance. Regular-season and title-bracket games count. Consolation, third-place and
-          fifth-place games do not.
+          His <strong>expected</strong> score is his average on any league roster in earlier weeks (or his position&apos;s average when he has fewer
+          than 2). Regular-season and title-bracket games count; consolation and placement games do not.
           {!s.complete && ` ${year} covers the ${w.games} games played so far.`}
         </p>
       </Plain>
@@ -238,6 +223,21 @@ export default async function WpaPage({ params }: { params: Promise<{ year: stri
           <p className="text-fog">No {year} playoff games have been scored yet.</p>
         )}
       </Section>
+      {w.best[0] && w.leaders[0] && (() => {
+        const top = w.best[0];
+        const low = w.worst[0];
+        const lead = w.leaders[0];
+        return (
+          <Takeaway
+            points={[
+              `${playerInfo(lead.pid).name} added the most win chance over the season: ${f1(lead.wpa * 100)} points across ${lead.games} starts.`,
+              `The biggest single swing was ${playerInfo(top.pid).name} for ${manager(top.ownerId).name} in ${when(top.week, top.label).toLowerCase()}: ${f1(top.points)} points, lifting the team's win chance by ${f1(top.wpa * 100)} points.`,
+              low && `The biggest sink was ${playerInfo(low.pid).name} for ${manager(low.ownerId).name} in ${when(low.week, low.label).toLowerCase()}: ${f1(low.points)} points, costing ${f1(-low.wpa * 100)} points of win chance.`,
+              "A big week from a player expected to do little moves the win chance more than the same score from a star.",
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }
