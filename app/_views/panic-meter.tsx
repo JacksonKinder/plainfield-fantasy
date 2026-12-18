@@ -1,6 +1,7 @@
 import { panicMeter } from "@/lib/moves";
 import { f1, pct } from "@/lib/format";
-import { Chip, NameLink, Plain, PageTitle, PlayerLink, Scroll, Section } from "@/components/ui";
+import { Chip, NameLink, Plain, PageTitle, PlayerLink, Scroll, Section, Takeaway } from "@/components/ui";
+import { manager } from "@/lib/league";
 
 export const metadata = { title: "Panic meter" };
 
@@ -8,20 +9,12 @@ export default function PanicMeter() {
   const p = panicMeter();
   return (
     <>
-      <PageTitle title="Panic meter" sub="Who dumps players right before they pop, and who hangs on too long." />
+      <PageTitle title="Panic meter" sub="Who drops players right before they pop, and who holds on too long." />
       <Plain>
         <p>
-          A <strong>regretted drop</strong> is a QB, RB, WR or TE a manager dropped who then scored big in the 4 weeks starting with the drop week:
-          70 or more points for a QB, 40 or more for anyone else. We only see his points when some team rostered him, so the real number can only
-          be higher. Drops without 4 full weeks of results are skipped.
-        </p>
-        <p>
-          <strong>Held too long</strong> means a manager started the same player for 3 or more weeks in a row and he scored 5 points or fewer each
-          week (8 or fewer for a QB).
-        </p>
-        <p>
-          <strong>Panic score</strong> is 2 points for every regretted drop plus 1 point for every held-too-long streak. Higher means more panic.
-          Managers who make more moves have more chances to score, so check the regret rate too.
+          A <strong>regretted drop</strong> is a QB, RB, WR or TE dropped who then scored 70+ (QB) or 40+ (others) points in the next 4 weeks.{" "}
+          <strong>Held too long</strong> is starting the same player 3+ weeks in a row while he scored 5 or fewer each week (8 for a QB). Panic
+          score is 2 for each regretted drop plus 1 for each long hold.
         </p>
       </Plain>
 
@@ -93,6 +86,22 @@ export default function PanicMeter() {
           {!p.hallHeld.length && <li className="text-fog">No long cold streaks found.</li>}
         </ul>
       </Section>
+      {p.managers.length > 0 && (() => {
+        const top = p.managers[0];
+        const mostLeft = [...p.managers].sort((a, b) => b.pointsLeft - a.pointsLeft)[0];
+        const rated = [...p.managers].filter((m) => m.drops >= 10).sort((a, b) => b.regretRate - a.regretRate)[0];
+        const d = p.hallDrops[0];
+        return (
+          <Takeaway
+            points={[
+              `${manager(top.ownerId).name} has the highest panic score (${top.score}): ${top.regrets} regretted drops and ${top.streaks} players held too long.`,
+              mostLeft.pointsLeft > 0 && `${manager(mostLeft.ownerId).name} gave up the most points by dropping players who then broke out (${f1(mostLeft.pointsLeft)}).`,
+              rated && `${manager(rated.ownerId).name} regrets the biggest share of their drops, ${pct(rated.regretRate)} (10+ drops).`,
+              d && `The worst drop: ${d.name}, dropped by ${manager(d.ownerId).name} in ${d.season} week ${d.week}, then scored ${f1(d.next4)} in 4 weeks.`,
+            ]}
+          />
+        );
+      })()}
     </>
   );
 }
