@@ -10,7 +10,7 @@ export default function MyTeam() {
       <PageTitle title="My team" sub="Your matchup, injuries and moves in one place." />
       <Plain>
         <p>
-          Pick your team once and the site remembers it on this phone or computer. Your name gets an amber highlight on every page, and this page
+          Pick your team once and the site remembers it on this phone or computer. Your name gets an orange highlight on every page, and this page
           shows your matchup, your injuries and your latest moves.
         </p>
         <p>

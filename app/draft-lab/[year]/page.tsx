@@ -239,7 +239,7 @@ export default async function DraftLab({ params }: { params: Promise<{ year: str
                     <tr key={r.round}>
                       <td className="num">{r.round}</td>
                       {d.positions.map((p) => (
-                        <td key={p} className="r num" style={{ background: r.counts[p] ? `rgb(243 182 58 / ${Math.min(0.55, r.counts[p] * 0.045)})` : undefined }}>
+                        <td key={p} className="r num" style={{ background: r.counts[p] ? `rgb(255 132 51 / ${Math.min(0.55, r.counts[p] * 0.045)})` : undefined }}>
                           {r.counts[p] || ""}
                         </td>
                       ))}

@@ -6,7 +6,7 @@ import { Chip, Plain, PageTitle, Scroll, Section } from "@/components/ui";
 
 export const metadata = { title: "Rivalry heat" };
 
-const heatColor = (s: number) => (s >= 70 ? "#e8644f" : s >= 55 ? "#f3b63a" : s >= 40 ? "#e8d86f" : "#9db0a3");
+const heatColor = (s: number) => (s >= 70 ? "#ff7a93" : s >= 55 ? "#ff8433" : s >= 40 ? "#e8d86f" : "#b4c4f2");
 
 function RivalryMap({ rows }: { rows: Heat[] }) {
   const ids = [...new Set(rows.flatMap((r) => [r.a, r.b]))].filter((id) => manager(id).active);
@@ -35,8 +35,8 @@ function RivalryMap({ rows }: { rows: Heat[] }) {
         const anchor = Math.abs(Math.cos(p.t)) < 0.2 ? "middle" : Math.cos(p.t) > 0 ? "start" : "end";
         return (
           <g key={id}>
-            <circle cx={p.x} cy={p.y} r={9} fill={m.color} stroke="#0c1812" strokeWidth={2} />
-            <text x={lx} y={ly} dy="0.35em" textAnchor={anchor} fontSize={13} fill="#ece8da">
+            <circle cx={p.x} cy={p.y} r={9} fill={m.color} stroke="#091a46" strokeWidth={2} />
+            <text x={lx} y={ly} dy="0.35em" textAnchor={anchor} fontSize={13} fill="#f6f8ff">
               {m.name.length > 14 ? m.name.slice(0, 13) + "." : m.name}
             </text>
           </g>

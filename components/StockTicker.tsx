@@ -5,7 +5,7 @@ import type { StockPoint, StockTeam } from "@/lib/stock";
 
 type Frame = { weeks: number[]; playoffStart: number; yMin: number; yMax: number };
 
-const FAINT = "rgb(236 232 218 / 0.35)";
+const FAINT = "rgb(246 248 255 / 0.35)";
 
 /** Path through the points, lifting the pen over missing values and skipped weeks (a playoff bye). */
 function path(points: StockPoint[], value: (p: StockPoint) => number | null, x: (w: number) => number, y: (v: number) => number) {
@@ -42,9 +42,9 @@ function StockChart({ team, frame, big }: { team: StockTeam; frame: Frame; big: 
     >
       {showPlayoffs && (
         <g>
-          <rect x={x(playoffStart) - step / 2} y={pad.t} width={W - pad.r - (x(playoffStart) - step / 2)} height={H - pad.t - pad.b} fill="rgb(243 182 58 / 0.06)" />
+          <rect x={x(playoffStart) - step / 2} y={pad.t} width={W - pad.r - (x(playoffStart) - step / 2)} height={H - pad.t - pad.b} fill="rgb(255 132 51 / 0.06)" />
           {big && (
-            <text x={x(playoffStart) - step / 2 + 6} y={pad.t - 8} fontSize="11" fill="#9db0a3">
+            <text x={x(playoffStart) - step / 2 + 6} y={pad.t - 8} fontSize="11" fill="#b4c4f2">
               Playoffs
             </text>
           )}
@@ -53,15 +53,15 @@ function StockChart({ team, frame, big }: { team: StockTeam; frame: Frame; big: 
       {big &&
         ticks.map((t) => (
           <g key={t}>
-            <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="rgb(236 232 218 / 0.1)" />
-            <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#9db0a3">
+            <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="rgb(246 248 255 / 0.1)" />
+            <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#b4c4f2">
               {Math.round(t)}
             </text>
           </g>
         ))}
       {big &&
         weeks.map((w) => (
-          <text key={w} x={x(w)} y={H - 8} textAnchor="middle" fontSize="11" fill="#9db0a3">
+          <text key={w} x={x(w)} y={H - 8} textAnchor="middle" fontSize="11" fill="#b4c4f2">
             {w}
           </text>
         ))}
@@ -79,8 +79,8 @@ function StockChart({ team, frame, big }: { team: StockTeam; frame: Frame; big: 
               <title>{tip}</title>
               {trade || add ? (
                 <>
-                  <circle cx={cx} cy={cy} r="9" fill="#0c1812" stroke={team.color} strokeWidth="1.5" />
-                  <text x={cx} y={cy + 4} textAnchor="middle" fontSize="12" fontWeight="700" fill={trade ? "#f3b63a" : "#ece8da"}>
+                  <circle cx={cx} cy={cy} r="9" fill="#091a46" stroke={team.color} strokeWidth="1.5" />
+                  <text x={cx} y={cy + 4} textAnchor="middle" fontSize="12" fontWeight="700" fill={trade ? "#ff8433" : "#f6f8ff"}>
                     {trade ? "T" : "+"}
                   </text>
                 </>

@@ -167,7 +167,7 @@ export function AlertsPanel({ teams, players }: { teams: { id: string; name: str
             return (
               <li key={c.id}>
                 <label className={`flex gap-3 ${off ? "opacity-50" : ""}`}>
-                  <input type="checkbox" className="mt-1 h-4 w-4 accent-[#f3b63a]" checked={!off && prefs.categories.includes(c.id)} disabled={off} onChange={() => toggle(c.id)} />
+                  <input type="checkbox" className="mt-1 h-4 w-4 accent-[#ff8433]" checked={!off && prefs.categories.includes(c.id)} disabled={off} onChange={() => toggle(c.id)} />
                   <span>
                     <span className="font-semibold">{c.label}</span>
                     <span className="block text-sm text-fog">{c.note}{off ? " Pick your team first." : ""}</span>
@@ -188,7 +188,7 @@ export function AlertsPanel({ teams, players }: { teams: { id: string; name: str
           ["all", "Everything", "Also every waiver claim, close games late in the week and recap notices."],
         ] as const).map(([id, label, note]) => (
           <label key={id} className="mt-2 flex gap-3 first:mt-0">
-            <input type="radio" name="league-level" className="mt-1 h-4 w-4 accent-[#f3b63a]" checked={prefs.leagueLevel === id} onChange={() => setPrefs((p) => ({ ...p, leagueLevel: id }))} />
+            <input type="radio" name="league-level" className="mt-1 h-4 w-4 accent-[#ff8433]" checked={prefs.leagueLevel === id} onChange={() => setPrefs((p) => ({ ...p, leagueLevel: id }))} />
             <span>{label}<span className="block text-sm text-fog">{note}</span></span>
           </label>
         ))}
@@ -198,7 +198,7 @@ export function AlertsPanel({ teams, players }: { teams: { id: string; name: str
         <legend className="px-1 font-semibold">Whose news</legend>
         {team ? (
           <label className="flex gap-3">
-            <input type="checkbox" className="mt-1 h-4 w-4 accent-[#f3b63a]" checked={prefs.mineOnly} onChange={(e) => setPrefs((p) => ({ ...p, mineOnly: e.target.checked }))} />
+            <input type="checkbox" className="mt-1 h-4 w-4 accent-[#ff8433]" checked={prefs.mineOnly} onChange={(e) => setPrefs((p) => ({ ...p, mineOnly: e.target.checked }))} />
             <span>Only alerts about {team.name}<span className="block text-sm text-fog">Leave this off to hear about the whole league.</span></span>
           </label>
         ) : (
@@ -228,7 +228,7 @@ export function AlertsPanel({ teams, players }: { teams: { id: string; name: str
         </div>
         {prefs.quietStart !== null && (
           <label className="mt-3 flex gap-3">
-            <input type="checkbox" className="mt-1 h-4 w-4 accent-[#f3b63a]" checked={prefs.digest} onChange={(e) => setPrefs((p) => ({ ...p, digest: e.target.checked }))} />
+            <input type="checkbox" className="mt-1 h-4 w-4 accent-[#ff8433]" checked={prefs.digest} onChange={(e) => setPrefs((p) => ({ ...p, digest: e.target.checked }))} />
             <span>Send a summary when quiet hours end<span className="block text-sm text-fog">Trades, finals, records and injury news from the night come as one alert. Live alerts like points and big plays are skipped, because they are out of date by morning.</span></span>
           </label>
         )}

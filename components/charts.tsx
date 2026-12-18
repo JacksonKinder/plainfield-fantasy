@@ -85,15 +85,15 @@ export function LineChart({
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} className="chart w-full">
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="rgb(236 232 218 / 0.1)" />
-            <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#9db0a3">
+            <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="rgb(246 248 255 / 0.1)" />
+            <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#b4c4f2">
               {Math.round(t)}
             </text>
           </g>
         ))}
         {labels.map((l, i) =>
           i % every === 0 ? (
-            <text key={i} x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#9db0a3">
+            <text key={i} x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#b4c4f2">
               {l}
             </text>
           ) : null,
@@ -147,23 +147,23 @@ export function Scatter({
   return (
     <div>
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} className="w-full">
-      <rect x={pad.l} y={pad.t} width={W - pad.l - pad.r} height={H - pad.t - pad.b} fill="none" stroke="rgb(236 232 218 / 0.12)" />
-      <line x1={X((x0 + x1) / 2)} x2={X((x0 + x1) / 2)} y1={pad.t} y2={H - pad.b} stroke="rgb(236 232 218 / 0.1)" strokeDasharray="4 4" />
-      <line x1={pad.l} x2={W - pad.r} y1={Y((y0 + y1) / 2)} y2={Y((y0 + y1) / 2)} stroke="rgb(236 232 218 / 0.1)" strokeDasharray="4 4" />
+      <rect x={pad.l} y={pad.t} width={W - pad.l - pad.r} height={H - pad.t - pad.b} fill="none" stroke="rgb(246 248 255 / 0.12)" />
+      <line x1={X((x0 + x1) / 2)} x2={X((x0 + x1) / 2)} y1={pad.t} y2={H - pad.b} stroke="rgb(246 248 255 / 0.1)" strokeDasharray="4 4" />
+      <line x1={pad.l} x2={W - pad.r} y1={Y((y0 + y1) / 2)} y2={Y((y0 + y1) / 2)} stroke="rgb(246 248 255 / 0.1)" strokeDasharray="4 4" />
       {points.map((p) => (
         <g key={p.id}>
           <circle cx={X(p.x)} cy={Y(p.y)} r="7" fill={p.color} fillOpacity="0.9">
             <title>{`${p.label}: ${p.x.toFixed(0)} scored, ${p.y.toFixed(0)} allowed`}</title>
           </circle>
-          <text x={X(p.x) + 10} y={Y(p.y) + 4} fontSize="11" fill="#ece8da">
+          <text x={X(p.x) + 10} y={Y(p.y) + 4} fontSize="11" fill="#f6f8ff">
             {p.label}
           </text>
         </g>
       ))}
-      <text x={W / 2} y={H - 6} textAnchor="middle" fontSize="12" fill="#9db0a3">
+      <text x={W / 2} y={H - 6} textAnchor="middle" fontSize="12" fill="#b4c4f2">
         {xLabel}
       </text>
-      <text transform={`translate(14 ${H / 2}) rotate(-90)`} textAnchor="middle" fontSize="12" fill="#9db0a3">
+      <text transform={`translate(14 ${H / 2}) rotate(-90)`} textAnchor="middle" fontSize="12" fill="#b4c4f2">
         {yLabel}
       </text>
     </svg>
@@ -184,12 +184,12 @@ export function Radar({ axes, values, color, size = 180, label }: { axes: string
     <div>
     <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} className="w-full">
       {[0.5, 1].map((v) => (
-        <polygon key={v} points={ring(v)} fill="none" stroke="rgb(236 232 218 / 0.15)" />
+        <polygon key={v} points={ring(v)} fill="none" stroke="rgb(246 248 255 / 0.15)" />
       ))}
       {axes.map((a, i) => {
         const [x, y] = pt(i, 1.2);
         return (
-          <text key={a} x={x} y={y + 3} textAnchor="middle" fontSize="10" fill="#9db0a3">
+          <text key={a} x={x} y={y + 3} textAnchor="middle" fontSize="10" fill="#b4c4f2">
             {a}
           </text>
         );

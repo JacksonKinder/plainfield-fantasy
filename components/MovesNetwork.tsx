@@ -18,7 +18,7 @@ export function MovesNetwork({ edges }: { edges: Edge[] }) {
         {edges.map((e) => {
           const p = pos.get(e.a)!, q = pos.get(e.b)!;
           return (
-            <line key={`${e.a}${e.b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={e.ahead ? manager(e.ahead).color : "#9db0a3"} strokeWidth={2 + (9 * e.n) / max} strokeOpacity="0.7" strokeLinecap="round">
+            <line key={`${e.a}${e.b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={e.ahead ? manager(e.ahead).color : "#b4c4f2"} strokeWidth={2 + (9 * e.n) / max} strokeOpacity="0.7" strokeLinecap="round">
               <title>{`${manager(e.a).name} and ${manager(e.b).name}: ${e.n} ${e.n === 1 ? "trade" : "trades"}${e.ahead ? `, ${manager(e.ahead).name} ahead` : ", even"}`}</title>
             </line>
           );

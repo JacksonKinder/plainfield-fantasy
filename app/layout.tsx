@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "@fontsource-variable/big-shoulders-display";
 import "@fontsource-variable/hanken-grotesk";
@@ -6,6 +6,7 @@ import "./globals.css";
 import { getModel } from "@/lib/league";
 import { siteGroups } from "@/lib/sitemap";
 import { CommandPalette } from "@/components/CommandPalette";
+import { Deco } from "@/components/Deco";
 import { MoreMenu } from "@/components/MoreMenu";
 import { MyTeamChip } from "@/components/MyTeamChip";
 import { MyTeamStyle } from "@/components/MyTeamStyle";
@@ -16,6 +17,8 @@ export const metadata: Metadata = {
   description: "The home of Plainfield Fantasy: standings, history, records, rivalries and analytics.",
   robots: { index: false, follow: false }, // a private league site: keep it out of search engines
 };
+
+export const viewport: Viewport = { themeColor: "#091a46" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const m = getModel();
@@ -34,13 +37,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
+        <Deco />
         <MyTeamStyle />
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[70] focus:rounded focus:bg-bulb focus:px-3 focus:py-2 focus:text-turf">
           Skip to content
         </a>
-        <header className="sticky top-0 z-20 border-b border-chalk/10 bg-turf/90 backdrop-blur">
+        <header className="glass-bar sticky top-0 z-20 border-b border-chalk/10">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
-            <Link href="/" className="display order-1 shrink-0 text-2xl text-bulb">
+            <Link href="/" className="display wordmark order-1 shrink-0 text-2xl text-bulb">
               Plainfield Fantasy
             </Link>
             <NavLinks links={nav} />
@@ -52,6 +56,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         </header>
         <main id="main" className="mx-auto max-w-6xl px-4 pb-24">{children}</main>
+        <div className="sleeve" aria-hidden="true" />
         <footer className="mx-auto max-w-6xl px-4 pb-10 text-sm text-fog">
           League data from Sleeper, NFL data from nflverse, ADP from Fantasy Football Calculator, verified player notes from Muffed (muffed.ai). League data last refreshed{" "}
           {new Date(m.generatedAt).toLocaleString("en-US", { timeZone: "America/New_York" })}.{" "}

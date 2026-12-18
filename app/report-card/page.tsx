@@ -7,7 +7,7 @@ export const metadata = { title: "Model report card" };
 
 const f3 = (n: number) => n.toFixed(3);
 const NAMES: Record<Method, string> = { model: "Matchup model", elo: "Elo", ppg: "Higher points per game so far" };
-const COLORS = { model: "#f3b63a", elo: "#6fb7e8" };
+const COLORS = { model: "#ff8433", elo: "#6fb7e8" };
 
 function CalibrationChart({ model, elo }: { model: Bin[]; elo: Bin[] }) {
   const W = 860, H = 360;
@@ -27,24 +27,24 @@ function CalibrationChart({ model, elo }: { model: Bin[]; elo: Bin[] }) {
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Predicted favorite chance against how often favorites won" className="w-full">
         {[0, 0.25, 0.5, 0.75, 1].map((t) => (
           <g key={t}>
-            <line x1={pad.l} x2={W - pad.r} y1={Y(t)} y2={Y(t)} stroke="rgb(236 232 218 / 0.1)" />
-            <text x={pad.l - 8} y={Y(t) + 4} textAnchor="end" fontSize="11" fill="#9db0a3">
+            <line x1={pad.l} x2={W - pad.r} y1={Y(t)} y2={Y(t)} stroke="rgb(246 248 255 / 0.1)" />
+            <text x={pad.l - 8} y={Y(t) + 4} textAnchor="end" fontSize="11" fill="#b4c4f2">
               {Math.round(t * 100)}%
             </text>
           </g>
         ))}
         {[0.5, 0.6, 0.7, 0.8, 0.9, 1].map((t) => (
-          <text key={t} x={X(t)} y={H - 24} textAnchor="middle" fontSize="11" fill="#9db0a3">
+          <text key={t} x={X(t)} y={H - 24} textAnchor="middle" fontSize="11" fill="#b4c4f2">
             {Math.round(t * 100)}%
           </text>
         ))}
-        <line x1={X(0.5)} y1={Y(0.5)} x2={X(1)} y2={Y(1)} stroke="rgb(236 232 218 / 0.45)" strokeDasharray="5 5" />
+        <line x1={X(0.5)} y1={Y(0.5)} x2={X(1)} y2={Y(1)} stroke="rgb(246 248 255 / 0.45)" strokeDasharray="5 5" />
         {dots(model, COLORS.model, NAMES.model)}
         {dots(elo, COLORS.elo, NAMES.elo)}
-        <text x={(pad.l + W - pad.r) / 2} y={H - 4} textAnchor="middle" fontSize="12" fill="#9db0a3">
+        <text x={(pad.l + W - pad.r) / 2} y={H - 4} textAnchor="middle" fontSize="12" fill="#b4c4f2">
           Predicted chance for the favorite
         </text>
-        <text transform={`translate(14 ${H / 2}) rotate(-90)`} textAnchor="middle" fontSize="12" fill="#9db0a3">
+        <text transform={`translate(14 ${H / 2}) rotate(-90)`} textAnchor="middle" fontSize="12" fill="#b4c4f2">
           How often the favorite won
         </text>
       </svg>
@@ -52,7 +52,7 @@ function CalibrationChart({ model, elo }: { model: Bin[]; elo: Bin[] }) {
         items={[
           { label: NAMES.model, color: COLORS.model },
           { label: NAMES.elo, color: COLORS.elo },
-          { label: "Dashed line: perfect calibration", color: "rgb(236 232 218 / 0.45)" },
+          { label: "Dashed line: perfect calibration", color: "rgb(246 248 255 / 0.45)" },
         ]}
       />
     </div>

@@ -16,14 +16,14 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const badges = badgesFor(id).slice(0, 5);
   const stat = (k: string, v: string) => (
     <div style={{ display: "flex", flexDirection: "column", marginRight: 56 }}>
-      <div style={{ display: "flex", fontSize: 28, color: "#9db0a3" }}>{k}</div>
-      <div style={{ display: "flex", fontSize: 72, fontWeight: 800, color: "#ece8da" }}>{v}</div>
+      <div style={{ display: "flex", fontSize: 28, color: "#b4c4f2" }}>{k}</div>
+      <div style={{ display: "flex", fontSize: 72, fontWeight: 800, color: "#f6f8ff" }}>{v}</div>
     </div>
   );
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "#0c1812", padding: 64, fontFamily: "sans-serif" }}>
-        <div style={{ display: "flex", fontSize: 30, color: "#f3b63a" }}>Plainfield Fantasy</div>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "#091a46", padding: 64, fontFamily: "sans-serif" }}>
+        <div style={{ display: "flex", fontSize: 30, color: "#ff8433" }}>Plainfield Fantasy</div>
         <div style={{ display: "flex", fontSize: 120, fontWeight: 800, color: me.color, marginTop: 8 }}>{me.name}</div>
         <div style={{ display: "flex", flexDirection: "row", marginTop: 30 }}>
           {stat("Titles", String(c.titles))}
@@ -32,7 +32,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
         </div>
         <div style={{ display: "flex", flexDirection: "row", marginTop: 36 }}>
           {badges.map((b) => (
-            <div key={b.title} style={{ display: "flex", fontSize: 28, color: "#f3b63a", border: "2px solid #f3b63a", borderRadius: 40, padding: "8px 22px", marginRight: 14 }}>
+            <div key={b.title} style={{ display: "flex", fontSize: 28, color: "#ff8433", border: "2px solid #ff8433", borderRadius: 40, padding: "8px 22px", marginRight: 14 }}>
               {b.title}
             </div>
           ))}

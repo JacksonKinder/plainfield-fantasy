@@ -53,7 +53,7 @@ export function TradeAnalyzer({ rosters }: { rosters: Record<string, Roster> }) 
       {rosters[id].players.map((p) => (
         <li key={p.id}>
           <label className={`flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 hover:bg-chalk/5 ${chosen.has(p.id) ? "bg-bulb/15" : ""}`}>
-            <input type="checkbox" checked={chosen.has(p.id)} onChange={() => onToggle(p.id)} className="accent-[#f3b63a]" />
+            <input type="checkbox" checked={chosen.has(p.id)} onChange={() => onToggle(p.id)} className="accent-[#ff8433]" />
             <span className="flex-1">
               {p.name} <span className="text-fog">{p.pos} · {p.team}</span>
               {p.injury && <span className="ml-2 rounded bg-loss/20 px-1.5 py-0.5 text-xs text-loss">{p.injury}</span>}

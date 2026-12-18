@@ -11,7 +11,7 @@ export function Confetti() {
     return () => clearTimeout(t);
   }, []);
   if (!on) return null;
-  const colors = ["#f3b63a", "#54c585", "#e8644f", "#6fb7e8", "#ece8da"];
+  const colors = ["#ff8433", "#3df0b0", "#ff7a93", "#6fb7e8", "#f6f8ff"];
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-40 overflow-hidden">
       {Array.from({ length: 60 }, (_, i) => (

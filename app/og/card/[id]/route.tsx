@@ -13,22 +13,22 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const r = RARITY_STYLE[c.rarity];
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", background: "#0c1812", padding: 24, fontFamily: "sans-serif" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", background: "#091a46", padding: 24, fontFamily: "sans-serif" }}>
         <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", border: `8px solid ${r.hex}`, borderRadius: 36, padding: 36, background: "#12241b" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 24, color: "#9db0a3" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 24, color: "#b4c4f2" }}>
             <div style={{ display: "flex" }}>Plainfield Fantasy</div>
             <div style={{ display: "flex", color: r.hex, fontWeight: 800 }}>{r.label}</div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-            <div style={{ display: "flex", width: 200, height: 200, borderRadius: 100, background: c.color, alignItems: "center", justifyContent: "center", fontSize: 80, fontWeight: 800, color: "#0c1812" }}>
+            <div style={{ display: "flex", width: 200, height: 200, borderRadius: 100, background: c.color, alignItems: "center", justifyContent: "center", fontSize: 80, fontWeight: 800, color: "#091a46" }}>
               {c.name.slice(0, 2).toUpperCase()}
             </div>
             <div style={{ display: "flex", fontSize: 72, fontWeight: 800, color: c.color, marginTop: 28, textAlign: "center" }}>{c.name}</div>
-            <div style={{ display: "flex", fontSize: 30, color: "#9db0a3", marginTop: 8, textAlign: "center" }}>{c.teamName}</div>
+            <div style={{ display: "flex", fontSize: 30, color: "#b4c4f2", marginTop: 8, textAlign: "center" }}>{c.teamName}</div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-            <div style={{ display: "flex", fontSize: 32, color: "#f3b63a", border: "3px solid #f3b63a", borderRadius: 40, padding: "8px 28px" }}>{c.archetype}</div>
-            <div style={{ display: "flex", fontSize: 24, color: "#9db0a3", marginTop: 16 }}>{c.rank ? `All time rank ${c.rank}` : "Unranked"}</div>
+            <div style={{ display: "flex", fontSize: 32, color: "#ff8433", border: "3px solid #ff8433", borderRadius: 40, padding: "8px 28px" }}>{c.archetype}</div>
+            <div style={{ display: "flex", fontSize: 24, color: "#b4c4f2", marginTop: 16 }}>{c.rank ? `All time rank ${c.rank}` : "Unranked"}</div>
           </div>
         </div>
       </div>

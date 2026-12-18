@@ -25,29 +25,29 @@ function ChurnScatter() {
   const ticks = [0, 0.25, 0.5, 0.75, 1];
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Each team-season's moves against its all-play win rate" className="w-full">
-      <rect x={pad.l} y={pad.t} width={W - pad.l - pad.r} height={H - pad.t - pad.b} fill="none" stroke="rgb(236 232 218 / 0.12)" />
+      <rect x={pad.l} y={pad.t} width={W - pad.l - pad.r} height={H - pad.t - pad.b} fill="none" stroke="rgb(246 248 255 / 0.12)" />
       {ticks.map((t) => (
         <g key={t}>
-          <line x1={pad.l} x2={W - pad.r} y1={Y(t)} y2={Y(t)} stroke="rgb(236 232 218 / 0.08)" />
-          <text x={pad.l - 8} y={Y(t) + 4} textAnchor="end" fontSize="11" fill="#9db0a3">
+          <line x1={pad.l} x2={W - pad.r} y1={Y(t)} y2={Y(t)} stroke="rgb(246 248 255 / 0.08)" />
+          <text x={pad.l - 8} y={Y(t) + 4} textAnchor="end" fontSize="11" fill="#b4c4f2">
             {Math.round(t * 100)}%
           </text>
         </g>
       ))}
       {Array.from({ length: maxX / 10 + 1 }, (_, i) => i * 10).map((v) => (
-        <text key={v} x={X(v)} y={H - 22} textAnchor="middle" fontSize="11" fill="#9db0a3">
+        <text key={v} x={X(v)} y={H - 22} textAnchor="middle" fontSize="11" fill="#b4c4f2">
           {v}
         </text>
       ))}
       {rows.map((r) => (
-        <circle key={`${r.season}-${r.ownerId}`} cx={X(r.moves)} cy={Y(r.allPlay)} r={r.finish === 1 ? 8 : 5.5} fill={manager(r.ownerId).color} fillOpacity={0.85} stroke={r.finish === 1 ? "#f3b63a" : "none"} strokeWidth={2.5}>
+        <circle key={`${r.season}-${r.ownerId}`} cx={X(r.moves)} cy={Y(r.allPlay)} r={r.finish === 1 ? 8 : 5.5} fill={manager(r.ownerId).color} fillOpacity={0.85} stroke={r.finish === 1 ? "#ff8433" : "none"} strokeWidth={2.5}>
           <title>{`${manager(r.ownerId).name} ${r.season}: ${r.moves} moves, ${(r.allPlay * 100).toFixed(1)}% all-play${r.finish === 1 ? ", champion" : ""}`}</title>
         </circle>
       ))}
-      <text x={W / 2} y={H - 4} textAnchor="middle" fontSize="12" fill="#9db0a3">
+      <text x={W / 2} y={H - 4} textAnchor="middle" fontSize="12" fill="#b4c4f2">
         Moves in the regular season (adds plus trades)
       </text>
-      <text transform={`translate(14 ${H / 2}) rotate(-90)`} textAnchor="middle" fontSize="12" fill="#9db0a3">
+      <text transform={`translate(14 ${H / 2}) rotate(-90)`} textAnchor="middle" fontSize="12" fill="#b4c4f2">
         All-play win rate
       </text>
     </svg>

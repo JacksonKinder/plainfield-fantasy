@@ -36,7 +36,7 @@ export function PointsRace({ weeks, series }: { weeks: number[]; series: S[] }) 
         >
           {playing ? "Pause" : "Play the season"}
         </button>
-        <input aria-label="Week" type="range" min={0} max={weeks.length - 1} value={i} onChange={(e) => { setPlaying(false); setI(Number(e.target.value)); }} className="flex-1 accent-[#f3b63a]" />
+        <input aria-label="Week" type="range" min={0} max={weeks.length - 1} value={i} onChange={(e) => { setPlaying(false); setI(Number(e.target.value)); }} className="flex-1 accent-[#ff8433]" />
         <span className="num w-20 text-right font-semibold text-bulb">Week {weeks[i]}</span>
       </div>
       <div className="relative mt-4" style={{ height: series.length * 38 }}>

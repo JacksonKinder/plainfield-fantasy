@@ -29,7 +29,7 @@ export default function Regression() {
       <Plain title="What the columns mean">
         <p>
           <strong>Expected</strong> is the points a game the player would score if every target, carry or pass attempt turned into the league-wide
-          average points for that position. <strong>Over / under</strong> is actual minus expected, per game. Amber means scoring more than the
+          average points for that position. <strong>Over / under</strong> is actual minus expected, per game. Orange means scoring more than the
           chances justify. <strong>Last 4</strong> is points a game over the last four weeks. <strong>Targets</strong> (pass attempts for quarterbacks) and <strong>Carries</strong>{" "}
           are per game over the last four weeks. <strong>Target share</strong> is the slice of his team&apos;s passes thrown his way.{" "}
           <strong>Snaps</strong> is how many of the team&apos;s offensive plays he is on the field for. This is our own simple model, not an

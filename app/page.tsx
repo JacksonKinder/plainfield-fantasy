@@ -25,9 +25,9 @@ function ScoreRow({ g, i, final }: { g: Game; i: number; final: boolean }) {
     >
       {side(g.a, aWin, bWin, "left")}
       <div className="display num order-first col-span-2 flex items-baseline justify-center gap-3 text-5xl text-bulb sm:order-none sm:col-span-1 sm:text-6xl">
-        <span className={bWin ? "opacity-50" : ""}>{f2(g.a.points)}</span>
+        <span className={bWin ? "text-fog" : ""}>{f2(g.a.points)}</span>
         <span className="text-base text-fog sm:text-xl">to</span>
-        <span className={aWin ? "opacity-50" : ""}>{f2(g.b.points)}</span>
+        <span className={aWin ? "text-fog" : ""}>{f2(g.b.points)}</span>
       </div>
       {side(g.b, bWin, aWin, "right")}
     </li>
@@ -175,7 +175,7 @@ export default function Home() {
           </Scroll>
           <Plain>
             <p>
-              Teams are ranked by wins, then by total points scored. The amber line marks the playoff cutoff: the top {cur.playoffTeams} teams
+              Teams are ranked by wins, then by total points scored. The orange line marks the playoff cutoff: the top {cur.playoffTeams} teams
               get in. Record counts head-to-head games{cur.hasMedian ? " plus a bonus game each week against the league median" : ""}.{" "}
               <Link href={`/standings/${cur.year}`} className="font-semibold text-bulb underline">
                 See the full table with luck stats

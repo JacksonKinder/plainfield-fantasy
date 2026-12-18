@@ -210,7 +210,7 @@ export function titleFormula() {
 export const VALUE_POS = ["QB", "RB", "WR", "TE"] as const;
 export type ValuePos = (typeof VALUE_POS)[number];
 const HIT_LINE: Record<ValuePos, number> = { QB: 12, RB: 24, WR: 24, TE: 12 };
-export const POS_COLOR: Record<ValuePos, string> = { QB: "#f3b63a", RB: "#54c585", WR: "#6fb7e8", TE: "#e8644f" };
+export const POS_COLOR: Record<ValuePos, string> = { QB: "#ff8433", RB: "#3df0b0", WR: "#6fb7e8", TE: "#ff7a93" };
 export const POOLED = [2022, 2023, 2024, 2025];
 export const MIN_PICKS = 3;
 

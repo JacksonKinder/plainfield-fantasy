@@ -11,9 +11,9 @@ import { RankSpark } from "@/components/NarrativeSpark";
 export function MuseumStyles() {
   const css = `
 .museum-frame { position: relative; overflow: hidden; border-radius: 0.5rem; background: var(--color-sideline);
-  border: 1px solid rgb(243 182 58 / 0.28); box-shadow: inset 0 0 0 6px rgb(12 24 18 / 0.55), 0 12px 28px rgb(0 0 0 / 0.35); }
+  border: 1px solid rgb(255 132 51 / 0.28); box-shadow: inset 0 0 0 6px rgb(9 26 70 / 0.55), 0 12px 28px rgb(0 0 0 / 0.35); }
 .museum-frame::before, .museum-door::before { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(ellipse 70% 55% at 50% -8%, rgb(243 182 58 / 0.24), transparent 72%);
+  background: radial-gradient(ellipse 70% 55% at 50% -8%, rgb(255 132 51 / 0.24), transparent 72%);
   animation: museum-lamp 900ms ease-out backwards; animation-delay: calc(var(--i, 0) * 110ms); }
 .museum-frame > *, .museum-door > * { position: relative; }
 @keyframes museum-lamp { from { opacity: 0; } to { opacity: 1; } }
@@ -23,10 +23,10 @@ export function MuseumStyles() {
 .museum-plaque a:hover { text-decoration: underline; }
 .museum-door { position: relative; overflow: hidden; display: flex; flex-direction: column; height: 100%;
   border-radius: 9rem 9rem 0.5rem 0.5rem / 6rem 6rem 0.5rem 0.5rem; background: var(--color-pitch);
-  border: 1px solid rgb(243 182 58 / 0.3); box-shadow: inset 0 0 0 5px rgb(12 24 18 / 0.6);
+  border: 1px solid rgb(255 132 51 / 0.3); box-shadow: inset 0 0 0 5px rgb(9 26 70 / 0.6);
   transition: transform 200ms ease, border-color 200ms ease; }
 .museum-door:hover, .museum-door:focus-visible { transform: translateY(-3px); border-color: var(--color-bulb); }
-.museum-floor { background: repeating-linear-gradient(90deg, rgb(236 232 218 / 0.035) 0 1px, transparent 1px 64px), var(--color-turf); }
+.museum-floor { background: repeating-linear-gradient(90deg, rgb(246 248 255 / 0.035) 0 1px, transparent 1px 64px), var(--color-turf); }
 @media (prefers-reduced-motion: reduce) {
   .museum-frame::before, .museum-door::before { animation: none; }
   .museum-door, .museum-door:hover, .museum-door:focus-visible { transition: none; transform: none; }

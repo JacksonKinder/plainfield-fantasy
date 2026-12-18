@@ -14,11 +14,11 @@ export async function GET(_: Request, { params }: { params: Promise<{ year: stri
   const t = teamIn(year, id)!;
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "center", background: "#0c1812", padding: 72, fontFamily: "sans-serif" }}>
-        <div style={{ display: "flex", fontSize: 36, color: "#f3b63a" }}>{year} Plainfield Fantasy champion</div>
-        <div style={{ display: "flex", fontSize: 128, fontWeight: 800, color: "#ece8da", marginTop: 12 }}>{t.teamName}</div>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "center", background: "#091a46", padding: 72, fontFamily: "sans-serif" }}>
+        <div style={{ display: "flex", fontSize: 36, color: "#ff8433" }}>{year} Plainfield Fantasy champion</div>
+        <div style={{ display: "flex", fontSize: 128, fontWeight: 800, color: "#f6f8ff", marginTop: 12 }}>{t.teamName}</div>
         <div style={{ display: "flex", fontSize: 48, color: manager(id).color, marginTop: 10 }}>{manager(id).name}</div>
-        <div style={{ display: "flex", fontSize: 34, color: "#9db0a3", marginTop: 24 }}>{`${t.wins}-${t.losses} · ${t.pf.toFixed(1)} points`}</div>
+        <div style={{ display: "flex", fontSize: 34, color: "#b4c4f2", marginTop: 24 }}>{`${t.wins}-${t.losses} · ${t.pf.toFixed(1)} points`}</div>
       </div>
     ),
     { width: 1200, height: 630 },

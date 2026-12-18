@@ -22,7 +22,7 @@ export function TimeMachine({ snaps, names, cutoff }: { snaps: Snap[]; names: Re
         max={snaps.length - 1}
         value={i}
         onChange={(e) => setI(Number(e.target.value))}
-        className="mt-2 w-full accent-[#f3b63a]"
+        className="mt-2 w-full accent-[#ff8433]"
       />
       <div className="mt-1 flex justify-between text-xs text-fog">
         <span>Week {snaps[0].week}</span>

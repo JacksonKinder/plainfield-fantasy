@@ -254,10 +254,10 @@ export function draftDna(): DraftDna[] {
 /* ---------- cards ---------- */
 export type Rarity = "common" | "rare" | "epic" | "legendary";
 export const RARITY_STYLE: Record<Rarity, { label: string; border: string; glow: string; hex: string }> = {
-  common: { label: "Common", border: "border-fog/40", glow: "", hex: "#9db0a3" },
-  rare: { label: "Rare", border: "border-win/70", glow: "shadow-[0_0_24px_rgba(84,197,133,0.25)]", hex: "#54c585" },
+  common: { label: "Common", border: "border-fog/40", glow: "", hex: "#b4c4f2" },
+  rare: { label: "Rare", border: "border-win/70", glow: "shadow-[0_0_24px_rgba(61,240,176,0.25)]", hex: "#3df0b0" },
   epic: { label: "Epic", border: "border-[#c58ae8]", glow: "shadow-[0_0_28px_rgba(197,138,232,0.35)]", hex: "#c58ae8" },
-  legendary: { label: "Legendary", border: "border-bulb", glow: "shadow-[0_0_34px_rgba(243,182,58,0.45)]", hex: "#f3b63a" },
+  legendary: { label: "Legendary", border: "border-bulb", glow: "shadow-[0_0_34px_rgba(255,132,51,0.45)]", hex: "#ff8433" },
 };
 
 function rarityFor(rank: number | null): Rarity {

@@ -18,7 +18,7 @@ export default function Rivalries() {
     const g = w + l;
     if (!g) return "transparent";
     const share = w / g;
-    return share >= 0.5 ? `rgb(84 197 133 / ${(share - 0.5) * 0.9})` : `rgb(232 100 79 / ${(0.5 - share) * 0.9})`;
+    return share >= 0.5 ? `rgb(61 240 176 / ${(share - 0.5) * 0.9})` : `rgb(255 122 147 / ${(0.5 - share) * 0.9})`;
   };
 
   const line = (r: (typeof all)[number]) => (

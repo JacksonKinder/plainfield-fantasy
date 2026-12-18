@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: { params: Promise<{ year: str
 }
 
 const shade = (share: number) =>
-  share >= 0.5 ? `rgb(84 197 133 / ${((share - 0.5) * 1.6).toFixed(2)})` : `rgb(232 100 79 / ${((0.5 - share) * 1.6).toFixed(2)})`;
+  share >= 0.5 ? `rgb(61 240 176 / ${((share - 0.5) * 1.6).toFixed(2)})` : `rgb(255 122 147 / ${((0.5 - share) * 1.6).toFixed(2)})`;
 
 export default async function Heatmap({ params }: { params: Promise<{ year: string }> }) {
   const year = Number((await params).year);
@@ -74,7 +74,7 @@ export default async function Heatmap({ params }: { params: Promise<{ year: stri
           <span>Mostly losses</span>
           <span
             className="h-3 w-48 max-w-full rounded"
-            style={{ background: `linear-gradient(90deg, ${shade(0.1)}, rgb(236 232 218 / 0.05) 50%, ${shade(0.9)})`, border: "1px solid rgb(236 232 218 / 0.2)" }}
+            style={{ background: `linear-gradient(90deg, ${shade(0.1)}, rgb(246 248 255 / 0.05) 50%, ${shade(0.9)})`, border: "1px solid rgb(246 248 255 / 0.2)" }}
           />
           <span>Mostly wins</span>
           <span className="num">(darker means further from 50%)</span>

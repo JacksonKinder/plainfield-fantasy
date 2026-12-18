@@ -88,7 +88,7 @@ export default async function ManagerPage({ params }: { params: Promise<{ id: st
           <Plain>
             <p>
               This is {me.name}&apos;s roster with real NFL usage behind it. <strong>Expected</strong> is how many points a game a player should
-              score from his chances, and <strong>over / under</strong> shows who is outscoring (amber) or underscoring that. Amber players may
+              score from his chances, and <strong>over / under</strong> shows who is outscoring (orange) or underscoring that. Orange players may
               cool off, so they are sell-high. Grey players may heat up. <strong>Targets</strong> and <strong>carries</strong> are per game over
               the last four weeks, and <strong>snaps</strong> is the share of offensive plays he is on the field for. Kickers and defenses are not
               shown. See the Regression radar page for how it works.

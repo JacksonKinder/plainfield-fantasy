@@ -77,7 +77,7 @@ export default async function TeamSeason({ params }: { params: Promise<{ id: str
             labels={ws.weeks.map((w) => `Wk ${w}`)}
             step={20}
             series={[
-              { id: "avg", label: "League average", color: "#9db0a3", values: avg },
+              { id: "avg", label: "League average", color: "#b4c4f2", values: avg },
               { id: id, label: t.teamName, color: me.color, values: mine.values },
             ]}
           />

@@ -26,7 +26,7 @@ export default async function TimeMachinePage({ params }: { params: Promise<{ ye
       <Plain>
         <p>
           Drag the slider to any week. The table shows the standings at the end of that week, and the arrows show how far each team moved since the
-          week before. The amber line is the playoff cutoff. Records include the bonus median game when the league uses one.
+          week before. The orange line is the playoff cutoff. Records include the bonus median game when the league uses one.
         </p>
       </Plain>
       <div className="mt-6">

@@ -21,7 +21,7 @@ function Card({ children, accent }: { children: ReactNode; accent?: string }) {
   );
 }
 const Big = ({ children, color }: { children: ReactNode; color?: string }) => (
-  <p className="display num text-7xl sm:text-9xl" style={{ color: color ?? "#f3b63a" }}>
+  <p className="display num text-7xl sm:text-9xl" style={{ color: color ?? "#ff8433" }}>
     {children}
   </p>
 );
@@ -68,7 +68,7 @@ export default async function WrappedPage({ params }: { params: Promise<{ id: st
       {w.worst && (
         <Card accent={c}>
           <Small>Your worst week</Small>
-          <Big color="#e8644f">{f2(w.worst.pts)}</Big>
+          <Big color="#ff7a93">{f2(w.worst.pts)}</Big>
           <Small>Week {w.worst.week} against {name(w.worst.opp)}. We do not talk about it.</Small>
         </Card>
       )}
@@ -88,12 +88,12 @@ export default async function WrappedPage({ params }: { params: Promise<{ id: st
       )}
       <Card accent={c}>
         <Small>Trades</Small>
-        <Big color={w.tradeNet >= 0 ? "#54c585" : "#e8644f"}>{w.tradeCount ? signed(w.tradeNet) : "0"}</Big>
+        <Big color={w.tradeNet >= 0 ? "#3df0b0" : "#ff7a93"}>{w.tradeCount ? signed(w.tradeNet) : "0"}</Big>
         <Small>{w.tradeCount ? `net points across ${w.tradeCount} ${w.tradeCount === 1 ? "trade" : "trades"}.` : "No trades this year. Playing it safe."}</Small>
       </Card>
       <Card accent={c}>
         <Small>Luck</Small>
-        <Big color={w.luck >= 0 ? "#54c585" : "#e8644f"}>{signed(w.luck)}</Big>
+        <Big color={w.luck >= 0 ? "#3df0b0" : "#ff7a93"}>{signed(w.luck)}</Big>
         <Small>wins from the schedule. {w.luck > 0.5 ? "The schedule was kind." : w.luck < -0.5 ? "The schedule was cruel." : "You got what you earned."}</Small>
         {w.efficiency != null && <Small>Lineup efficiency: {pct(w.efficiency)}</Small>}
       </Card>
