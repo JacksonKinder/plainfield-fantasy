@@ -52,3 +52,8 @@ test("best and worst records compare win rate, not raw wins (2023+ seasons have 
   assert.equal(seasonPct(sr.bestRecord[0]), Math.max(...all.map(seasonPct)));
   assert.equal(seasonPct(sr.worstRecord[0]), Math.min(...all.map(seasonPct)));
 });
+
+test("weekly lineup data skips a week still being played", async () => {
+  const { rosterWeeks } = await import("../lib/analytics.ts");
+  for (const s of m.seasons) assert.ok(rosterWeeks().filter((r) => r.season === s.year).every((r) => r.week <= s.lastFinalWeek), `${s.year}`);
+});

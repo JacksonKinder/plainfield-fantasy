@@ -1,6 +1,6 @@
 // Interactive labs: regret machine, lineup lab, parallel league, playoff path.
 // Everything here runs at build time; the client labs get slim, rounded payloads.
-import { getModel, isLeagueGame, manager, season, type SeasonView } from "./league";
+import { getModel, isFinalWeek, isLeagueGame, manager, season, type SeasonView } from "./league";
 import { playerInfo, rawSnapshot, rosterWeeks } from "./analytics";
 import { SCENARIOS, whatIfScoring } from "./series";
 import {
@@ -29,7 +29,7 @@ function rawWeeks(year: number): Map<string, RawTW> {
   const out = new Map<string, RawTW>();
   const s = rawSnapshot().seasons.find((x: any) => Number(x.league.season) === year);
   for (const [wk, list] of Object.entries<any[]>(s.matchups)) {
-    if (!list.some((m) => m.points > 0)) continue;
+    if (!list.some((m) => m.points > 0) || !isFinalWeek(year, Number(wk))) continue;
     for (const m of list)
       out.set(`${wk}|${m.roster_id}`, {
         starters: (m.starters ?? []).map((x: string) => (x && x !== "0" ? x : "")),

@@ -2,7 +2,7 @@
 // draft value, trade and waiver value. All computed at build time from data/snapshot.json.
 import fs from "node:fs";
 import path from "node:path";
-import { getModel, season as seasonView, type SeasonView } from "./league";
+import { getModel, isFinalWeek, season as seasonView, type SeasonView } from "./league";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -54,6 +54,7 @@ export function rosterWeeks(): RW[] {
       if (!list.some((m) => m.points > 0)) continue;
       // Sleeper keeps scoring after the league's last week (NFL week 18). No league games are played then, so skip it.
       if (!list.some((m) => m.matchup_id != null)) continue;
+      if (!isFinalWeek(year, Number(wk))) continue; // a week still being played has partial scores
       for (const m of list)
         out.push({
           season: year,

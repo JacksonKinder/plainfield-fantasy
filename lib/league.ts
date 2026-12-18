@@ -372,6 +372,11 @@ export function season(year: number): SeasonView {
   return s;
 }
 
+/** True once a week's scores are final. Pages that read raw weekly data use this to skip a week still being played. */
+export function isFinalWeek(year: number, week: number): boolean {
+  return week <= season(year).lastFinalWeek;
+}
+
 export function teamIn(year: number, ownerId: string): TeamSeason | undefined {
   return season(year).teams.find((t) => t.ownerId === ownerId);
 }
