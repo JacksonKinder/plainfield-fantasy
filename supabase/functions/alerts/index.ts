@@ -1,6 +1,6 @@
 // League alerts edge function. Two routes:
 //   POST /alerts/api   called by the website: get the public key, save, read, remove or test a browser's alert settings.
-//   POST /alerts/tick  called by pg_cron every minute: read Sleeper, find new league events, send web push.
+//   POST /alerts/tick  called by pg_cron every 30 seconds: read Sleeper, find new league events, send web push.
 // Deploy with JWT verification off: /api is public on purpose (it only accepts real browser push services and the
 // site's own origins), and /tick checks a random secret that only the database knows.
 import webpush from "web-push";
