@@ -1,6 +1,8 @@
-# Refreshes league and NFL data on a schedule and commits the result, which triggers a new deploy.
-# Needs this project in a GitHub repository with Actions enabled.
-# Times are UTC. Game days in Eastern time spill into the next UTC day, so Thursday night and Monday night games
+# Refreshes league and NFL data and commits the result, which triggers a new deploy. A run that finds nothing new
+# commits nothing (scripts/data-file.mjs), so starting it often is cheap.
+# The main trigger is Supabase pg_cron calling workflow_dispatch every 20 minutes (supabase/refresh-dispatch.sql):
+# GitHub runs scheduled workflows late or not at all (December 17 to 20, 2026: 7 of about 50 scheduled runs happened,
+# 30 minutes to 5 hours late). The schedule below stays as a backup. Times are UTC. Game days in Eastern time spill into the next UTC day, so Thursday night and Monday night games
 # (Friday and Tuesday early morning UTC) have their own hourly lines. The live scores on the site do not wait for this job:
 # the browser asks Sleeper directly every minute on game days.
 name: Refresh data
@@ -19,6 +21,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 10 # a normal run takes about a minute; a stuck one would otherwise hold up every later run for hours
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,7 +39,11 @@ jobs:
           git config user.name "plainfield-bot"
           git config user.email "plainfield-bot@users.noreply.github.com"
           git add data/snapshot.json data/nfl.json data/bigplays.json
-          git diff --cached --quiet || (git commit -m "Refresh league and NFL data" && git pull --rebase origin main && git push)
+          git diff --cached --quiet && { echo "No new data: nothing to commit or deploy."; exit 0; }
+          git commit -m "Refresh league and NFL data"
+          # Someone else may push in between; rebase and try again a few times before giving up.
+          for i in 1 2 3; do git pull --rebase origin main && git push && exit 0; git rebase --abort 2>/dev/null || true; sleep $((i * 5)); done
+          exit 1
       - name: Close the failure notice once a refresh works again
         if: success()
         env:

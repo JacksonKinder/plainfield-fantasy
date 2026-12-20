@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { writeDataFile } from "./data-file.mjs";
 
 const SEASON = 2026;
 const ADP_YEARS = [2022, 2023, 2024, 2025, 2026];
@@ -124,8 +125,5 @@ for (const y of ADP_YEARS) {
 
 const keep = new Set(Object.keys(players));
 const idmap = Object.fromEntries(Object.entries(sleeperToGsis).filter(([, g]) => keep.has(g)));
-fs.writeFileSync(
-  path.join(root, "data", "nfl.json"),
-  JSON.stringify({ generatedAt: new Date().toISOString(), season: SEASON, throughWeek, players, weekly, snaps, injuries, idmap, adp, adpMeta }),
-);
-console.log(`wrote data/nfl.json: ${Object.keys(players).length} players, through week ${throughWeek}, ADP years ${ADP_YEARS.join(",")}`);
+const result = writeDataFile(path.join(root, "data", "nfl.json"), { season: SEASON, throughWeek, players, weekly, snaps, injuries, idmap, adp, adpMeta });
+console.log(`data/nfl.json ${result}: ${Object.keys(players).length} players, through week ${throughWeek}, ADP years ${ADP_YEARS.join(",")}`);
