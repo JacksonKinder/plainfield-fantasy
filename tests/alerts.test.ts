@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { bigPlayAt, detect, digestMessage, inQuiet, isMuted, messageFor, parseKey, parseSave, queueable, validEndpoint, winProb, type AlertEvent, type LeagueData, type Matchup, type NflGame } from "../supabase/functions/alerts/logic.ts";
+import { PUSH_TRIES, bigPlayAt, detect, digestMessage, inQuiet, isMuted, messageFor, parseKey, parseSave, pushRetryDelayMs, pushRetryable, queueable, validEndpoint, winProb, type AlertEvent, type LeagueData, type Matchup, type NflGame } from "../supabase/functions/alerts/logic.ts";
 import { computeRecords, rolloverSql, swapLeagueId } from "../scripts/new-season.mjs";
 import { liveInjuries, normName } from "../supabase/functions/alerts/espn.ts";
 
@@ -678,4 +678,15 @@ test("alerts about a player's big play open that player's replay", () => {
   assert.equal(evs.find((e) => e.category === "points")!.url, "/live", "a points update covers several players, so it stays on /live");
   const w = detect(wd("2026-12-22T15:02:00Z", 22), detect(wd("2026-12-22T15:00:00Z", 5), {}).state).events.find((e) => e.category === "watch")!;
   assert.equal(w.url, "/big-plays?player=p4&season=2026&week=15");
+});
+
+test("a failed push is tried again only when another try can help, and never waits long", () => {
+  assert.ok(PUSH_TRIES >= 2);
+  for (const code of [undefined, 429, 500, 502, 503]) assert.equal(pushRetryable(code), true, String(code));
+  for (const code of [400, 401, 403, 404, 410, 413]) assert.equal(pushRetryable(code), false, String(code)); // 404 and 410: the device is gone
+  assert.equal(pushRetryDelayMs(undefined), 1000);
+  assert.equal(pushRetryDelayMs("2"), 2000);
+  assert.equal(pushRetryDelayMs("120"), 3000); // capped so the every-minute check is not held up
+  assert.equal(pushRetryDelayMs("Wed, 21 Oct 2026 07:28:00 GMT"), 1000);
+  assert.equal(pushRetryDelayMs("0"), 1000);
 });

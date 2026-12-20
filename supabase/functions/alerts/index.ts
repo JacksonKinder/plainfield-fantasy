@@ -6,7 +6,7 @@
 import webpush from "web-push";
 import postgres from "postgres";
 import { ESPN_INJURIES_URL, liveInjuries } from "./espn.ts";
-import { DIGEST_MAX, detect, digestMessage, inQuiet, isMuted, messageFor, parseKey, parseSave, queueable, type AlertEvent, type DetectState, type LeagueData, type Player, type RosterRec, type Sub } from "./logic.ts";
+import { DIGEST_MAX, PUSH_TRIES, detect, digestMessage, inQuiet, isMuted, messageFor, parseKey, parseSave, pushRetryDelayMs, pushRetryable, queueable, type AlertEvent, type DetectState, type LeagueData, type NflGame, type Player, type RosterRec, type Sub } from "./logic.ts";
 
 const LEAGUE_ID = "1387654482015293440"; // the 2026 Sleeper league; change this when next season's league is created
 const SITE = "https://www.plainfieldfantasy.link";
@@ -19,10 +19,24 @@ const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 3 
 
 /* ---------- helpers ---------- */
 
-async function getJson<T>(url: string): Promise<T> {
-  const r = await fetch(url, { signal: AbortSignal.timeout(10000), headers: { accept: "application/json" } });
-  if (!r.ok) throw new Error(`${url} -> ${r.status}`);
-  return (await r.json()) as T;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// One quick retry on no answer, 429 or a server error, so a passing blip on Sleeper does not cost a minute of alerts.
+async function getJson<T>(url: string, timeoutMs = 10000, tries = 2): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    let r: Response;
+    try {
+      r = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), headers: { accept: "application/json" } });
+    } catch (e) {
+      if (attempt >= tries) throw e;
+      await sleep(500);
+      continue;
+    }
+    if (r.ok) return (await r.json()) as T;
+    await r.body?.cancel();
+    if (attempt >= tries || (r.status !== 429 && r.status < 500)) throw new Error(`${url} -> ${r.status}`);
+    await sleep(500);
+  }
 }
 
 function sameSecret(a: string, b: string) {
@@ -47,21 +61,33 @@ async function getVapid() {
 }
 
 type Msg = { title: string; body: string; url: string };
-async function push(sub: Pick<Sub, "endpoint" | "p256dh" | "auth">, msg: Msg, tag: string, ev?: AlertEvent): Promise<"ok" | "gone" | "error"> {
+// pg_net stops waiting for a tick after 55 s, and a tick still running then can overlap the next one. Past this many
+// milliseconds into a tick, the optional slow work (retrying a push, refreshing the player table) is skipped.
+const TICK_BUDGET_MS = 30_000;
+
+async function push(sub: Pick<Sub, "endpoint" | "p256dh" | "auth">, msg: Msg, tag: string, ev?: AlertEvent, retryUntil = Infinity): Promise<"ok" | "gone" | "error"> {
   const v = await getVapid();
-  try {
-    await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify({ ...msg, tag }), {
-      vapidDetails: { subject: SITE, publicKey: v.publicKey, privateKey: v.privateKey },
-      TTL: ev?.ttl ?? 6 * 3600,
-      urgency: ev?.urgency ?? "normal",
-      timeout: 10000,
-    });
-    return "ok";
-  } catch (e) {
-    const code = (e as { statusCode?: number }).statusCode;
-    // Push service host and status only: the endpoint path is a per-device token, so it stays out of the logs.
-    console.error("push failed", new URL(sub.endpoint).host, code ?? "no response", String((e as Error).message ?? e).slice(0, 160));
-    return code === 404 || code === 410 ? "gone" : "error";
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify({ ...msg, tag }), {
+        vapidDetails: { subject: SITE, publicKey: v.publicKey, privateKey: v.privateKey },
+        TTL: ev?.ttl ?? 6 * 3600,
+        urgency: ev?.urgency ?? "normal",
+        timeout: 10000,
+      });
+      return "ok";
+    } catch (e) {
+      const err = e as { statusCode?: number; headers?: Record<string, string>; message?: string };
+      const code = err.statusCode;
+      // A passing failure is tried again at once; until now it simply cost that device the alert.
+      if (attempt < PUSH_TRIES && pushRetryable(code) && Date.now() < retryUntil) {
+        await sleep(pushRetryDelayMs(err.headers?.["retry-after"]));
+        continue;
+      }
+      // Push service host and status only: the endpoint path is a per-device token, so it stays out of the logs.
+      console.error("push failed", new URL(sub.endpoint).host, code ?? "no response", `try ${attempt}`, String(err.message ?? e).slice(0, 160));
+      return code === 404 || code === 410 ? "gone" : "error";
+    }
   }
 }
 
@@ -199,11 +225,18 @@ async function loadMeta(st: Record<string, unknown>, now: Date): Promise<Meta> {
   const old = st.meta as Meta | undefined;
   if (old && now.getTime() - old.at < 15 * 60 * 1000) return old;
   // deno-lint-ignore no-explicit-any
-  const [league, users, rosters] = await Promise.all([
-    getJson<any>(`${SLEEPER}/v1/league/${LEAGUE_ID}`),
-    getJson<any[]>(`${SLEEPER}/v1/league/${LEAGUE_ID}/users`),
-    getJson<any[]>(`${SLEEPER}/v1/league/${LEAGUE_ID}/rosters`),
-  ]);
+  let league: any, users: any[], rosters: any[];
+  try {
+    [league, users, rosters] = await Promise.all([
+      getJson(`${SLEEPER}/v1/league/${LEAGUE_ID}`),
+      getJson<any[]>(`${SLEEPER}/v1/league/${LEAGUE_ID}/users`),
+      getJson<any[]>(`${SLEEPER}/v1/league/${LEAGUE_ID}/rosters`),
+    ]);
+  } catch (e) {
+    if (!old) throw e;
+    console.error("meta: kept the saved copy", String(e)); // tried again next minute
+    return old;
+  }
   const meta: Meta = {
     at: now.getTime(),
     season: String(league.season),
@@ -225,8 +258,17 @@ async function loadPlayers(st: Record<string, unknown>, now: Date): Promise<Play
   const morningDone = etMinutes(now) >= 11 * 60 + 35; // after Sunday inactives for the early games
   // Sleeper asks for the 5 MB player table at most about once a day: once after 11:35 Eastern (and once on first run).
   if (old && (old.date === today ? old.afterMorning || !morningDone : !morningDone)) return old;
+  if (old && Date.now() - now.getTime() > TICK_BUDGET_MS) return old; // a slow tick: refresh next minute instead
   // deno-lint-ignore no-explicit-any
-  const raw = await getJson<Record<string, any>>(`${SLEEPER}/v1/players/nfl`);
+  let raw: Record<string, any>;
+  try {
+    raw = await getJson(`${SLEEPER}/v1/players/nfl`, 25000, 1); // about 5 MB; one try, since a failure keeps the saved table and the next minute tries again
+  } catch (e) {
+    // Until now a failed download here stopped every alert until it worked. Keep yesterday's table and try again next minute.
+    if (!old) throw e;
+    console.error("players: kept the saved table", String(e));
+    return old;
+  }
   const map: Record<string, Player> = {};
   for (const [id, p] of Object.entries(raw)) {
     if (!POSITIONS.has(p.position)) continue;
@@ -293,7 +335,7 @@ async function flushDigests(now: Date): Promise<number> {
   let sent = 0;
   for (const s of subs) {
     if (inQuiet(now, s.tz, s.quiet_start, s.quiet_end) || isMuted(s, now)) continue; // still quiet or muted: keep waiting (rows expire after a day)
-    const r = await push(s, digestMessage(by.get(s.id) ?? []), "digest");
+    const r = await push(s, digestMessage(by.get(s.id) ?? []), "digest", undefined, now.getTime() + TICK_BUDGET_MS);
     if (r === "ok") {
       sent++;
       await sql`delete from alerts.pending where sub_id = ${s.id}`;
@@ -320,15 +362,24 @@ async function tick(): Promise<Record<string, unknown>> {
   // deno-lint-ignore no-explicit-any
   const [matchups, schedule, bracket, ...txs] = await Promise.all<any>([
     week > 0 ? getJson(`${SLEEPER}/v1/league/${LEAGUE_ID}/matchups/${week}`) : [],
-    getJson(`${SLEEPER}/schedule/nfl/regular/${meta.season}`).catch(() => []),
+    // Without a schedule every game looks finished, which skews the win chance (a false "clear favorite" alert): use the saved copy.
+    getJson(`${SLEEPER}/schedule/nfl/regular/${meta.season}`).catch((e) => {
+      console.error("schedule: using the saved copy", String(e));
+      return null;
+    }),
     week >= meta.playoffStart ? getJson(`${SLEEPER}/v1/league/${LEAGUE_ID}/winners_bracket`) : [],
     ...legs.map((l) => getJson(`${SLEEPER}/v1/league/${LEAGUE_ID}/transactions/${l}`)),
   ]);
+  const gotSchedule = Array.isArray(schedule);
+  const games: NflGame[] = gotSchedule
+    ? schedule.map((g: NflGame) => ({ week: g.week, date: g.date, home: g.home, away: g.away, status: g.status }))
+    : ((st.schedule as NflGame[] | undefined) ?? []);
+  if (gotSchedule && JSON.stringify(games) !== JSON.stringify(st.schedule)) await saveState("schedule", games);
   const players = await loadPlayers(st, now);
   const site = await loadSite(st, now);
   // Players on any device's watch list. Watch alerts are only built for these.
   const watched = (await sql`select distinct unnest(watch) as pid from alerts.subscriptions`).map((r) => String(r.pid));
-  const anyLive = (schedule ?? []).some((g: { week: number; status: string }) => g.week === week && g.status === "in_game");
+  const anyLive = games.some((g) => g.week === week && g.status === "in_game");
   const liveInjury = await loadLiveInjury(st, now, players, [...Object.values(meta.rosterPlayers ?? {}).flat(), ...watched], anyLive);
 
   const data: LeagueData = {
@@ -346,7 +397,7 @@ async function tick(): Promise<Record<string, unknown>> {
     matchups: matchups ?? [],
     transactions: txs.flat(),
     bracket: bracket ?? [],
-    schedule: (schedule ?? []).map((g: { week: number; date: string; home: string; away: string; status: string }) => ({ week: g.week, date: g.date, home: g.home, away: g.away, status: g.status })),
+    schedule: games,
     players: players.map,
     playersFreshToday: players.date === etDate(now) && players.afterMorning,
     siteLatestWeek: site.season === meta.season ? site.latestWeek : null,
@@ -382,7 +433,7 @@ async function tick(): Promise<Record<string, unknown>> {
     for (let i = 0; i < targets.length; i += 20) {
       await Promise.all(
         targets.slice(i, i + 20).map(async (s) => {
-          const r = await push(s, messageFor(ev, s)!, ev.key.slice(0, 64), ev);
+          const r = await push(s, messageFor(ev, s)!, ev.key.slice(0, 64), ev, now.getTime() + TICK_BUDGET_MS);
           if (r === "ok") {
             n++;
             await sql`update alerts.subscriptions set last_sent_at = now(), failures = 0 where id = ${s.id}`;

@@ -6,6 +6,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { writeDataFile } from "./data-file.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const cacheDir = path.join(root, "data", ".cache");
@@ -106,8 +107,8 @@ function main() {
     plays.push(...keep);
   }
   plays.sort((a, b) => b.yards - a.yards || a.season - b.season || a.week - b.week);
-  fs.writeFileSync(file, JSON.stringify({ generatedAt: new Date().toISOString(), minYards: BIG_MIN, tdMin: TD_MIN, plays }));
-  console.log(`wrote data/bigplays.json with ${plays.length} plays`);
+  const result = writeDataFile(file, { minYards: BIG_MIN, tdMin: TD_MIN, plays });
+  console.log(`data/bigplays.json ${result} with ${plays.length} plays`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

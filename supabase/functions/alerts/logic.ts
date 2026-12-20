@@ -193,6 +193,21 @@ export function digestMessage(items: { title: string; body: string }[]): { title
   return { title: `While you were away: ${n} update${n === 1 ? "" : "s"}`, body: [...shown, ...more].join("\n"), url: "/whats-new" };
 }
 
+/* ---------- retrying a failed push ---------- */
+
+/** Tries per push. One retry catches most passing problems without holding up the every-minute check for long. */
+export const PUSH_TRIES = 2;
+
+/** Worth trying again at once: no answer (timeout, network), rate limited, or the push service failed.
+ *  404 and 410 mean the device is gone, and other 4xx answers will not change on a retry. */
+export const pushRetryable = (code: number | undefined) => code === undefined || code === 429 || code >= 500;
+
+/** Wait before the next try: the push service's Retry-After (seconds) when it gives one, else 1 second; at most 3 seconds. */
+export function pushRetryDelayMs(retryAfter: string | null | undefined): number {
+  const s = Number(retryAfter);
+  return Math.min(Number.isFinite(s) && s > 0 ? s * 1000 : 1000, 3000);
+}
+
 /* ---------- event detection ---------- */
 
 export type Matchup = { roster_id: number; matchup_id: number | null; points: number; starters?: string[]; players_points?: Record<string, number> };
