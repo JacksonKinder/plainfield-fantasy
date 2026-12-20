@@ -59,3 +59,27 @@ jobs:
           if [ -z "$(gh issue list --state open --label refresh-failed --json number -q '.[0].number')" ]; then
             gh issue create --title "Data refresh failed" --label refresh-failed --body "The scheduled refresh failed or the new data did not pass its checks: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. The site keeps showing the last good data until this is fixed."
           fi
+  alerts-health:
+    # Emails the owner (through a GitHub issue) when league alerts stop running, for example if Supabase pauses the free project.
+    # Runs with every refresh: every 20 minutes from Supabase, and from GitHub's own schedule, which still runs if Supabase is down.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check that league alerts are running
+        run: |
+          open=$(gh issue list --state open --label alerts-stalled --json number -q '.[0].number')
+          if node scripts/check-alerts.mjs; then
+            if [ -n "$open" ]; then gh issue close "$open" --comment "Alerts are running again."; fi
+          else
+            gh label create alerts-stalled --force --color d93f0b --description "League alerts stopped running" || true
+            if [ -z "$open" ]; then
+              gh issue create --title "League alerts stopped" --label alerts-stalled --body "The alerts check has not run for more than 10 minutes, or could not be reached: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. If Supabase paused the project, open https://supabase.com/dashboard/project/ejhsivpivizilkipexfq and choose Resume project. This issue closes itself once alerts run again."
+            fi
+          fi

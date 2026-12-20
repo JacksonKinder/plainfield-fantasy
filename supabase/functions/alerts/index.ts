@@ -21,6 +21,10 @@ const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 3 
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// Sleeper's CDN may answer with data more than a minute old (s-maxage=60 plus stale-while-revalidate), which made points, lead and
+// final alerts late. A query string it has not seen gets a fresh answer. Not used for the 5 MB player table, which is daily anyway.
+const fresh = (url: string) => `${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`;
+
 // One quick retry on no answer, 429 or a server error, so a passing blip on Sleeper does not cost a minute of alerts.
 async function getJson<T>(url: string, timeoutMs = 10000, tries = 2): Promise<T> {
   for (let attempt = 1; ; attempt++) {
@@ -63,7 +67,22 @@ async function getVapid() {
 type Msg = { title: string; body: string; url: string };
 // pg_net stops waiting for a tick after 55 s, and a tick still running then can overlap the next one. Past this many
 // milliseconds into a tick, the optional slow work (retrying a push, refreshing the player table) is skipped.
-const TICK_BUDGET_MS = 30_000;
+const TICK_BUDGET_MS = 20_000;
+
+// pg_cron starts a check every 30 seconds. A check still running holds this lease, and one that finds it held skips its turn, so two
+// checks never write the same saved state at once. A lease left by a check that died runs out on its own.
+const LEASE_MS = 55_000;
+async function takeLease(id: string): Promise<boolean> {
+  const now = Date.now();
+  const rows = await sql`insert into alerts.state (key, value) values ('lease', ${sql.json({ id, until: now + LEASE_MS } as never)})
+    on conflict (key) do update set value = excluded.value, updated_at = now()
+    where (alerts.state.value->>'until')::bigint < ${now}
+    returning key`;
+  return rows.length > 0;
+}
+async function dropLease(id: string) {
+  await sql`delete from alerts.state where key = 'lease' and value->>'id' = ${id}`;
+}
 
 async function push(sub: Pick<Sub, "endpoint" | "p256dh" | "auth">, msg: Msg, tag: string, ev?: AlertEvent, retryUntil = Infinity): Promise<"ok" | "gone" | "error"> {
   const v = await getVapid();
@@ -228,9 +247,9 @@ async function loadMeta(st: Record<string, unknown>, now: Date): Promise<Meta> {
   let league: any, users: any[], rosters: any[];
   try {
     [league, users, rosters] = await Promise.all([
-      getJson(`${SLEEPER}/v1/league/${LEAGUE_ID}`),
-      getJson<any[]>(`${SLEEPER}/v1/league/${LEAGUE_ID}/users`),
-      getJson<any[]>(`${SLEEPER}/v1/league/${LEAGUE_ID}/rosters`),
+      getJson(fresh(`${SLEEPER}/v1/league/${LEAGUE_ID}`)),
+      getJson<any[]>(fresh(`${SLEEPER}/v1/league/${LEAGUE_ID}/users`)),
+      getJson<any[]>(fresh(`${SLEEPER}/v1/league/${LEAGUE_ID}/rosters`)),
     ]);
   } catch (e) {
     if (!old) throw e;
@@ -354,21 +373,21 @@ async function tick(): Promise<Record<string, unknown>> {
   const now = new Date();
   const st = await loadState();
   // deno-lint-ignore no-explicit-any
-  const nfl = await getJson<any>(`${SLEEPER}/v1/state/nfl`);
+  const nfl = await getJson<any>(fresh(`${SLEEPER}/v1/state/nfl`));
   const meta = await loadMeta(st, now);
   const week: number = nfl.week ?? 0;
   const leg: number = nfl.leg ?? week;
   const legs = [leg, leg - 1].filter((x) => x > 0);
   // deno-lint-ignore no-explicit-any
   const [matchups, schedule, bracket, ...txs] = await Promise.all<any>([
-    week > 0 ? getJson(`${SLEEPER}/v1/league/${LEAGUE_ID}/matchups/${week}`) : [],
+    week > 0 ? getJson(fresh(`${SLEEPER}/v1/league/${LEAGUE_ID}/matchups/${week}`)) : [],
     // Without a schedule every game looks finished, which skews the win chance (a false "clear favorite" alert): use the saved copy.
-    getJson(`${SLEEPER}/schedule/nfl/regular/${meta.season}`).catch((e) => {
+    getJson(fresh(`${SLEEPER}/schedule/nfl/regular/${meta.season}`)).catch((e) => {
       console.error("schedule: using the saved copy", String(e));
       return null;
     }),
-    week >= meta.playoffStart ? getJson(`${SLEEPER}/v1/league/${LEAGUE_ID}/winners_bracket`) : [],
-    ...legs.map((l) => getJson(`${SLEEPER}/v1/league/${LEAGUE_ID}/transactions/${l}`)),
+    week >= meta.playoffStart ? getJson(fresh(`${SLEEPER}/v1/league/${LEAGUE_ID}/winners_bracket`)) : [],
+    ...legs.map((l) => getJson(fresh(`${SLEEPER}/v1/league/${LEAGUE_ID}/transactions/${l}`))),
   ]);
   const gotSchedule = Array.isArray(schedule);
   const games: NflGame[] = gotSchedule
@@ -475,7 +494,13 @@ Deno.serve(async (req) => {
     if (route === "tick") {
       const [cfg] = await sql`select value from alerts.config where key = 'cron_secret'`;
       if (!cfg || !sameSecret(req.headers.get("x-alerts-cron") ?? "", cfg.value)) return new Response("not allowed", { status: 403 });
-      return Response.json(await tick());
+      const id = crypto.randomUUID();
+      if (!(await takeLease(id))) return Response.json({ skipped: "the previous check is still running" });
+      try {
+        return Response.json(await tick());
+      } finally {
+        await dropLease(id).catch((e) => console.error("lease", String(e))); // it runs out on its own after LEASE_MS
+      }
     }
     return new Response("not found", { status: 404 });
   } catch (e) {
