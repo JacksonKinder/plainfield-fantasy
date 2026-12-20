@@ -6,7 +6,7 @@ import { TugBar } from "@/components/TugBar";
 import { useLive } from "@/lib/live-client";
 
 // The score block of one game on the home page. Finished games show their saved numbers. Games still going switch to live numbers from
-// Sleeper, refreshed every minute on game days, and the win-chance bar follows them.
+// Sleeper, refreshed every 30 seconds while games are on (lib/live-client.ts), and the win-chance bar follows them.
 type Props = { league: string; week: number; aRoster: number; bRoster: number; aInit: number; bInit: number; final: boolean };
 
 function useScores({ league, week, aRoster, bRoster, aInit, bInit, final }: Props) {
