@@ -499,7 +499,7 @@ Deno.serve(async (req) => {
       try {
         return Response.json(await tick());
       } finally {
-        await dropLease(id);
+        await dropLease(id).catch((e) => console.error("lease", String(e))); // it runs out on its own after LEASE_MS
       }
     }
     return new Response("not found", { status: 404 });
