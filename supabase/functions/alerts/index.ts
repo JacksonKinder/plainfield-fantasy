@@ -22,19 +22,19 @@ const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 3 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // One quick retry on no answer, 429 or a server error, so a passing blip on Sleeper does not cost a minute of alerts.
-async function getJson<T>(url: string, timeoutMs = 10000): Promise<T> {
+async function getJson<T>(url: string, timeoutMs = 10000, tries = 2): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     let r: Response;
     try {
       r = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), headers: { accept: "application/json" } });
     } catch (e) {
-      if (attempt >= 2) throw e;
+      if (attempt >= tries) throw e;
       await sleep(500);
       continue;
     }
     if (r.ok) return (await r.json()) as T;
     await r.body?.cancel();
-    if (attempt >= 2 || (r.status !== 429 && r.status < 500)) throw new Error(`${url} -> ${r.status}`);
+    if (attempt >= tries || (r.status !== 429 && r.status < 500)) throw new Error(`${url} -> ${r.status}`);
     await sleep(500);
   }
 }
@@ -257,7 +257,7 @@ async function loadPlayers(st: Record<string, unknown>, now: Date): Promise<Play
   // deno-lint-ignore no-explicit-any
   let raw: Record<string, any>;
   try {
-    raw = await getJson(`${SLEEPER}/v1/players/nfl`, 30000); // about 5 MB
+    raw = await getJson(`${SLEEPER}/v1/players/nfl`, 25000, 1); // about 5 MB; one try, since a failure keeps the saved table and the next minute tries again
   } catch (e) {
     // Until now a failed download here stopped every alert until it worked. Keep yesterday's table and try again next minute.
     if (!old) throw e;
