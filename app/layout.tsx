@@ -17,6 +17,9 @@ import { MyTeamStyle } from "@/components/MyTeamStyle";
 import { NavLinks } from "@/components/NavLinks";
 import { Freshness } from "@/components/Freshness";
 import { LiveTitle } from "@/components/LiveTitle";
+import { ErrorReporter } from "@/components/ErrorReporter";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 export const metadata: Metadata = {
   title: { default: "Plainfield Fantasy", template: "%s | Plainfield Fantasy" },
@@ -82,6 +85,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Freshness at={m.generatedAt} />{" "}
           <a className="underline pointer-coarse:inline-block pointer-coarse:py-2.5" href="/calendar.ics">Calendar</a> · <a className="underline pointer-coarse:inline-block pointer-coarse:py-2.5" href="/exports">Downloads</a> · <Link className="underline pointer-coarse:inline-block pointer-coarse:py-2.5" href="/install">Get the app</Link>
         </footer>
+        <ErrorReporter />
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );

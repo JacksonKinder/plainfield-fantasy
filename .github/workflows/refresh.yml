@@ -59,6 +59,26 @@ jobs:
           if [ -z "$(gh issue list --state open --label refresh-failed --json number -q '.[0].number')" ]; then
             gh issue create --title "Data refresh failed" --label refresh-failed --body "The scheduled refresh failed or the new data did not pass its checks: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. The site keeps showing the last good data until this is fixed."
           fi
+  token-expiry:
+    # The Supabase job that starts this workflow every 20 minutes uses a GitHub token (Vault secret github_refresh_token) that
+    # expires on 2027-12-21. From 30 days before that, this opens one issue (GitHub emails you) saying how to renew it.
+    # After renewing, change EXPIRES below to the new date.
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      EXPIRES: "2027-12-21"
+    steps:
+      - name: Warn before the refresh token expires
+        run: |
+          left=$(( ( $(date -d "$EXPIRES" +%s) - $(date +%s) ) / 86400 ))
+          echo "The refresh token expires in $left days."
+          [ "$left" -gt 30 ] && exit 0
+          gh label create token-expiring --force --color fbca04 --description "The refresh token needs renewing" || true
+          if [ -z "$(gh issue list --state open --label token-expiring --json number -q '.[0].number')" ]; then
+            gh issue create --title "Renew the data refresh token by $EXPIRES" --label token-expiring --body "The GitHub token that lets Supabase start the data refresh expires on $EXPIRES ($left days). Make a new fine-grained token (this repository only, Actions read and write), store it with vault.update_secret as described in supabase/refresh-dispatch.sql, then change EXPIRES in .github/workflows/refresh.yml and close this issue."
+          fi
   alerts-health:
     # Emails the owner (through a GitHub issue) when league alerts stop running, for example if Supabase pauses the free project.
     # Runs with every refresh: every 20 minutes from Supabase, and from GitHub's own schedule, which still runs if Supabase is down.

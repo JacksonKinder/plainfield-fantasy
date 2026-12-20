@@ -1,3 +1,5 @@
+import { ChartTable } from "./charts";
+
 export type DriveRow = { id: string; label: string; color: string; steps: (1 | 0 | -1)[]; record: string };
 
 // "Season drives": one strip per team. The line climbs a step on every win and drops one on every loss (wins minus losses, week by
@@ -15,7 +17,9 @@ export function DriveChart({ rows }: { rows: DriveRow[] }) {
   const x = (i: number) => padX + (i * (W - padX * 2)) / (n - 1);
   const y = (v: number) => padY + ((hi - v) * (H - padY * 2)) / (hi - lo || 1);
   const zero = y(0);
+  const result = (s: 1 | 0 | -1) => (s === 1 ? "W" : s === -1 ? "L" : "T");
   return (
+    <div>
     <ul className="space-y-2">
       {rows.map((r, ri) => {
         const pts = [{ i: 0, v: 0 }, ...cums[ri].map((v, k) => ({ i: k + 1, v }))];
@@ -45,5 +49,11 @@ export function DriveChart({ rows }: { rows: DriveRow[] }) {
         );
       })}
     </ul>
+    <ChartTable
+      caption="Each team's result week by week"
+      columns={["", "Record", ...Array.from({ length: n - 1 }, (_, i) => `Wk ${i + 1}`)]}
+      rows={rows.map((r) => [r.label, r.record, ...Array.from({ length: n - 1 }, (_, i) => (r.steps[i] == null ? "" : result(r.steps[i])))])}
+    />
+    </div>
   );
 }

@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
+import { reportClientError } from "@/components/ErrorReporter";
 
 // Shown when a page crashes while it is being drawn. The header and footer stay, so people can still navigate.
-export default function ErrorPage({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => reportClientError(`Page crash: ${error.message}`, error.digest), [error]);
   return (
     <div className="pt-24" role="alert">
       <h1 className="display text-7xl text-bulb">Turnover</h1>
