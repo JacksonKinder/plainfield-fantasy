@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   // The host sets x-real-ip and the first x-forwarded-for entry to the visitor's own address.
   const who = req.headers.get("x-real-ip")?.trim() || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   if (isLockedOut(who)) return back(2);
-  if ((await sharedLockout(who)) === true) return back(2);
+  if (pw && (await sharedLockout(who, pw)) === true) return back(2);
   const given = String(form.get("password") ?? "");
   const ok = !!pw && given.length === pw.length && timingSafeEqual(Buffer.from(given), Buffer.from(pw));
   if (!ok) {

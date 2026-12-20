@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { callRpc } from "./supabase-public";
 
 // The login cookie is "<expiry>.<nonce>.<signature>". The signature is keyed with the league password, so only someone who
@@ -56,19 +56,23 @@ export function clearMisses(key: string): void {
 
 // The shared limit, counted in the database so every server instance sees the same numbers. It counts every attempt (right or
 // wrong), because calling the counter directly must not be able to lower a count. Ten tries per visitor per ten minutes is far
-// more than a person needs; 300 across the whole site in ten minutes means someone is guessing from many addresses at once.
+// more than a person needs.
+// The counter can be called by anyone with the public key, so two things are deliberately left out:
+// - No site-wide block: anyone could pile up attempts under random keys and lock every member out.
+// - No guessable visitor keys: the key is an HMAC keyed with the site password, so nobody can compute a member's key from their
+//   address and lock that member out. Random keys only fill rows nobody uses.
+// If someone floods the table until it is full, the counter answers "unknown" and the gate falls back to the per-instance limit.
 export const SHARED_MAX_PER_VISITOR = 10;
-export const SHARED_MAX_SITEWIDE = 300;
 
-/** A stable, non-reversible key for a visitor's address, so the database never stores raw IP addresses. */
-export const visitorKey = (address: string) => createHash("sha256").update(`plainfield-gate|${address}`).digest("hex").slice(0, 32);
+/** A stable key for a visitor's address that cannot be reversed, or worked out without the site password. */
+export const visitorKey = (address: string, secret: string) => createHmac("sha256", secret).update(`plainfield-gate|${address}`).digest("hex").slice(0, 32);
 
 /**
- * Records one attempt in the shared counter. Returns true when the visitor (or the whole site) is over the limit, false when not,
- * and null when the counter could not be reached, in which case the caller falls back to the in-memory limit.
+ * Records one attempt in the shared counter. Returns true when the visitor is over the limit, false when not, and null when the
+ * counter could not be reached or is full, in which case the caller falls back to the in-memory limit.
  */
-export async function sharedLockout(address: string, fetchImpl?: typeof fetch): Promise<boolean | null> {
-  const r = await callRpc<{ mine: number; everyone: number }>("gate_attempt", { p_visitor: visitorKey(address) }, { fetchImpl });
-  if (!r || typeof r.mine !== "number" || typeof r.everyone !== "number") return null;
-  return r.mine > SHARED_MAX_PER_VISITOR || r.everyone > SHARED_MAX_SITEWIDE;
+export async function sharedLockout(address: string, secret: string, fetchImpl?: typeof fetch): Promise<boolean | null> {
+  const r = await callRpc<{ mine: number | null }>("gate_attempt", { p_visitor: visitorKey(address, secret) }, { fetchImpl });
+  if (!r || typeof r.mine !== "number") return null;
+  return r.mine > SHARED_MAX_PER_VISITOR;
 }

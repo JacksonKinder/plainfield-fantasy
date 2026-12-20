@@ -1,9 +1,11 @@
 -- Two small helpers for the website, both called with the public (publishable) key, so both are written to be safe to call by anyone.
 --
 -- 1. A password-attempt counter shared by every server instance. The site's own in-memory limit only counts per instance, so on a
---    serverless host it barely slows guessing. Each call records one attempt for a hashed visitor key and returns the counts for the
---    last ten minutes. Calling it directly can only raise counts, never lower them. Recording stops once a key or the whole site is
---    far past the limit, so a flood cannot grow the table without bound. Rows older than a day are dropped as calls come in.
+--    serverless host it barely slows guessing. Each call records one attempt for a visitor key (an HMAC of the address keyed with
+--    the site password, so it cannot be forged for someone else) and returns that key's count for the last ten minutes. Calling it
+--    directly can only raise counts, never lower them. A key stops being recorded once it is far past the limit. If the whole table
+--    is full (a flood of made-up keys), it records nothing and answers mine = null, and the site falls back to its in-memory limit:
+--    a flood can never lock members out or switch the limit off silently. Rows older than a day are dropped as calls come in.
 --
 -- 2. A crash log for errors that happen in visitors' browsers (the server's own errors are already in the host's logs). Messages and
 --    paths are cut to size, and at most 200 reports an hour are kept, so it cannot be used to fill the database.
@@ -37,10 +39,12 @@ begin
   delete from gate.attempts where at < now() - interval '1 day';
   select count(*) into mine from gate.attempts where visitor = p_visitor and at > now() - interval '10 minutes';
   select count(*) into everyone from gate.attempts where at > now() - interval '10 minutes';
-  if mine < 50 and everyone < 1000 then
+  if everyone >= 1000 then
+    return json_build_object('mine', null, 'everyone', everyone);
+  end if;
+  if mine < 50 then
     insert into gate.attempts (visitor) values (p_visitor);
     mine := mine + 1;
-    everyone := everyone + 1;
   end if;
   return json_build_object('mine', mine, 'everyone', everyone);
 end;

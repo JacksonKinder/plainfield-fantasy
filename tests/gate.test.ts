@@ -1,7 +1,7 @@
 // Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkGateCookie, clearMisses, GATE_MAX_AGE, isLockedOut, makeGateCookie, recordMiss, SHARED_MAX_PER_VISITOR, SHARED_MAX_SITEWIDE, sharedLockout, visitorKey } from "../lib/gate.ts";
+import { checkGateCookie, clearMisses, GATE_MAX_AGE, isLockedOut, makeGateCookie, recordMiss, SHARED_MAX_PER_VISITOR, sharedLockout, visitorKey } from "../lib/gate.ts";
 
 test("a fresh cookie is accepted and each login gets a different one", () => {
   const a = makeGateCookie("hunter2");
@@ -55,19 +55,29 @@ const fakeFetch = (reply: unknown, seen: string[] = [], status = 200) =>
     return new Response(JSON.stringify(reply), { status });
   }) as typeof fetch;
 
-test("the shared counter locks a visitor out past ten tries, or everyone past 300 site-wide", async () => {
-  assert.equal(await sharedLockout("1.2.3.4", fakeFetch({ mine: 10, everyone: 50 })), false);
-  assert.equal(await sharedLockout("1.2.3.4", fakeFetch({ mine: SHARED_MAX_PER_VISITOR + 1, everyone: 50 })), true);
-  assert.equal(await sharedLockout("1.2.3.4", fakeFetch({ mine: 1, everyone: SHARED_MAX_SITEWIDE + 1 })), true);
+test("the shared counter locks a visitor out past ten tries, and a site-wide flood locks nobody out", async () => {
+  assert.equal(await sharedLockout("1.2.3.4", "pw", fakeFetch({ mine: 10, everyone: 50 })), false);
+  assert.equal(await sharedLockout("1.2.3.4", "pw", fakeFetch({ mine: SHARED_MAX_PER_VISITOR + 1, everyone: 50 })), true);
+  // Anyone can call the counter, so piling up attempts under made-up keys must not block a real member.
+  assert.equal(await sharedLockout("1.2.3.4", "pw", fakeFetch({ mine: 0, everyone: 5000 })), false);
+});
+
+test("a full counter answers unknown, and the gate falls back instead of skipping the limit", async () => {
+  assert.equal(await sharedLockout("1.2.3.4", "pw", fakeFetch({ mine: null, everyone: 1000 })), null);
+});
+
+test("visitor keys need the site password, so nobody can work out a member's key and lock them out", () => {
+  assert.notEqual(visitorKey("203.0.113.9", "pw"), visitorKey("203.0.113.9", "other"));
+  assert.equal(visitorKey("203.0.113.9", "pw"), visitorKey("203.0.113.9", "pw"));
 });
 
 test("the shared counter never sees a raw address, and a failure falls back (null) instead of locking anyone out", async () => {
   const seen: string[] = [];
-  await sharedLockout("203.0.113.9", fakeFetch({ mine: 1, everyone: 1 }, seen));
+  await sharedLockout("203.0.113.9", "pw", fakeFetch({ mine: 1, everyone: 1 }, seen));
   assert.equal(seen.length, 1);
   assert.ok(!seen[0].includes("203.0.113.9"));
-  assert.ok(seen[0].includes(visitorKey("203.0.113.9")));
-  assert.equal(await sharedLockout("1.2.3.4", fakeFetch({ message: "down" }, [], 503)), null);
-  assert.equal(await sharedLockout("1.2.3.4", (async () => { throw new Error("offline"); }) as typeof fetch), null);
-  assert.equal(await sharedLockout("1.2.3.4", fakeFetch(null)), null);
+  assert.ok(seen[0].includes(visitorKey("203.0.113.9", "pw")));
+  assert.equal(await sharedLockout("1.2.3.4", "pw", fakeFetch({ message: "down" }, [], 503)), null);
+  assert.equal(await sharedLockout("1.2.3.4", "pw", (async () => { throw new Error("offline"); }) as typeof fetch), null);
+  assert.equal(await sharedLockout("1.2.3.4", "pw", fakeFetch(null)), null);
 });
