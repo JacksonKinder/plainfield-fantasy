@@ -1,0 +1,16 @@
+# Opens pull requests for package and workflow updates. Minor and patch updates come as one grouped pull request a week;
+# CI runs on each, so a broken update shows up as a failed check instead of a broken site.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

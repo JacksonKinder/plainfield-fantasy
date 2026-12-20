@@ -1,7 +1,7 @@
 // Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkGateCookie, clearMisses, GATE_MAX_AGE, isLockedOut, makeGateCookie, recordMiss } from "../lib/gate.ts";
+import { checkGateCookie, clearMisses, GATE_MAX_AGE, isLockedOut, makeGateCookie, recordMiss, SHARED_MAX_PER_VISITOR, SHARED_MAX_SITEWIDE, sharedLockout, visitorKey } from "../lib/gate.ts";
 
 test("a fresh cookie is accepted and each login gets a different one", () => {
   const a = makeGateCookie("hunter2");
@@ -38,4 +38,36 @@ test("six wrong passwords lock a visitor out for ten minutes, a correct one clea
   recordMiss("5.5.5.5", t);
   clearMisses("5.5.5.5");
   assert.equal(isLockedOut("5.5.5.5", t), false);
+});
+
+test("changing the session epoch logs everyone out, and no epoch keeps today's cookies working", () => {
+  const before = makeGateCookie("hunter2", Date.now(), "");
+  assert.ok(checkGateCookie("hunter2", before, Date.now(), ""));
+  assert.equal(checkGateCookie("hunter2", before, Date.now(), "2"), false);
+  const after = makeGateCookie("hunter2", Date.now(), "2");
+  assert.ok(checkGateCookie("hunter2", after, Date.now(), "2"));
+  assert.equal(checkGateCookie("hunter2", after, Date.now(), ""), false);
+});
+
+const fakeFetch = (reply: unknown, seen: string[] = [], status = 200) =>
+  (async (_url: unknown, init?: RequestInit) => {
+    seen.push(String(init?.body));
+    return new Response(JSON.stringify(reply), { status });
+  }) as typeof fetch;
+
+test("the shared counter locks a visitor out past ten tries, or everyone past 300 site-wide", async () => {
+  assert.equal(await sharedLockout("1.2.3.4", fakeFetch({ mine: 10, everyone: 50 })), false);
+  assert.equal(await sharedLockout("1.2.3.4", fakeFetch({ mine: SHARED_MAX_PER_VISITOR + 1, everyone: 50 })), true);
+  assert.equal(await sharedLockout("1.2.3.4", fakeFetch({ mine: 1, everyone: SHARED_MAX_SITEWIDE + 1 })), true);
+});
+
+test("the shared counter never sees a raw address, and a failure falls back (null) instead of locking anyone out", async () => {
+  const seen: string[] = [];
+  await sharedLockout("203.0.113.9", fakeFetch({ mine: 1, everyone: 1 }, seen));
+  assert.equal(seen.length, 1);
+  assert.ok(!seen[0].includes("203.0.113.9"));
+  assert.ok(seen[0].includes(visitorKey("203.0.113.9")));
+  assert.equal(await sharedLockout("1.2.3.4", fakeFetch({ message: "down" }, [], 503)), null);
+  assert.equal(await sharedLockout("1.2.3.4", (async () => { throw new Error("offline"); }) as typeof fetch), null);
+  assert.equal(await sharedLockout("1.2.3.4", fakeFetch(null)), null);
 });

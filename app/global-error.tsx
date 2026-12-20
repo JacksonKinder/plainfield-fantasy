@@ -1,7 +1,11 @@
 "use client";
 
+import { useEffect } from "react";
+import { reportClientError } from "@/components/ErrorReporter";
+
 // Last resort: shown if the page layout itself crashes. It replaces the whole page, so it carries its own styling.
-export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => reportClientError(`Layout crash: ${error.message}`, error.digest), [error]);
   return (
     <html lang="en">
       <body style={{ margin: 0, minHeight: "100vh", display: "grid", placeItems: "center", background: "#091a46", color: "#f6f8ff", fontFamily: "system-ui, sans-serif", textAlign: "center", padding: 24 }}>

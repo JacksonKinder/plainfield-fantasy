@@ -18,7 +18,7 @@ export function MatchupExplorer({ managers, pairs, groups, start }: { managers: 
   const select = (value: string, set: (v: string) => void, other: string, label: string) => (
     <label>
       <span className="mb-1 block text-sm text-fog">{label}</span>
-      <select value={value} onChange={(e) => set(e.target.value)} className="rounded-md border border-chalk/20 bg-pitch px-3 py-2">
+      <select value={value} onChange={(e) => set(e.target.value)} className="max-w-full rounded-md border border-chalk/20 bg-pitch px-3 py-2">
         {managers
           .filter((m) => m.id !== other)
           .map((m) => (

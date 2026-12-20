@@ -54,7 +54,42 @@ const moved: [string, string, boolean][] = [
   ["/waivers", "/waiver-center/waivers", false],
 ];
 
+// Content Security Policy. Pages are prerendered, so nonces are not possible (they need a fresh render per request); inline scripts
+// and styles are allowed and everything else is locked to the hosts the site actually uses:
+// Sleeper (live scores and avatars), the Supabase alerts function, and YouTube's no-cookie player for big-play clips.
+// Development also needs 'unsafe-eval' (React uses eval for its debugging stacks).
+const dev = process.env.NODE_ENV !== "production";
+const csp = [
+  "default-src 'self'",
+  // Vercel Analytics and Speed Insights load from the site's own /_vercel/ path in production; in development they use a CDN.
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval' https://va.vercel-scripts.com" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://sleepercdn.com",
+  "font-src 'self' data:",
+  "connect-src 'self' https://api.sleeper.app https://ejhsivpivizilkipexfq.supabase.co",
+  "frame-src https://www.youtube-nocookie.com",
+  "media-src 'self'",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+  // No upgrade-insecure-requests: the host already forces https (HSTS) and every outside host above is https, so it adds nothing.
+].join("; ");
+
+const securityHeaders = [
+  { key: "Content-Security-Policy", value: csp },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+];
+
 const nextConfig: NextConfig = {
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
   async redirects() {
     return moved.flatMap(([from, to, yearly]) => [
       { source: from, destination: to, permanent: false },

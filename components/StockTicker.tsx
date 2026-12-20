@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { StockPoint, StockTeam } from "@/lib/stock";
+import { ChartTable } from "./charts";
 
 type Frame = { weeks: number[]; playoffStart: number; yMin: number; yMax: number };
 
@@ -104,9 +105,9 @@ export function StockTicker({ teams, frame, start }: { teams: StockTeam[]; frame
   const team = teams.find((t) => t.ownerId === id) ?? teams[0];
   return (
     <div>
-      <label className="inline-block">
+      <label className="inline-block max-w-full">
         <span className="mb-1 block text-sm text-fog">Team</span>
-        <select value={team.ownerId} onChange={(e) => setId(e.target.value)} className="rounded-md border border-chalk/20 bg-pitch px-3 py-2">
+        <select value={team.ownerId} onChange={(e) => setId(e.target.value)} className="max-w-full rounded-md border border-chalk/20 bg-pitch px-3 py-2">
           {teams.map((t) => (
             <option key={t.ownerId} value={t.ownerId}>
               {t.rank}. {t.name} ({t.teamName})
@@ -139,6 +140,11 @@ export function StockTicker({ teams, frame, start }: { teams: StockTeam[]; frame
           </li>
           <li>Hover a point for the week and its moves</li>
         </ul>
+        <ChartTable
+          caption={`${team.name}: lineup strength and actual score by week`}
+          columns={["", "Lineup strength", "Actual score", "Moves"]}
+          rows={team.points.map((p) => [`Wk ${p.week}`, p.strength == null ? "none" : p.strength.toFixed(1), p.actual.toFixed(1), p.moves.length])}
+        />
       </div>
       <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {teams.map((t) => {

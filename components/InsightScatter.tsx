@@ -1,4 +1,6 @@
-type Pt = { id: string; label: string; color: string; x: number; y: number; tip: string };
+import { ChartTable } from "./charts";
+
+type Pt ={ id: string; label: string; color: string; x: number; y: number; tip: string };
 
 const nice = (lo: number, hi: number) => {
   const span = hi - lo || 1;
@@ -23,6 +25,7 @@ export function InsightScatter({ points, xLabel, yLabel, ariaLabel }: { points: 
   const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
   const my = ys.reduce((a, b) => a + b, 0) / ys.length;
   return (
+    <div>
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} className="w-full">
       <rect x={pad.l} y={pad.t} width={W - pad.l - pad.r} height={H - pad.t - pad.b} fill="none" stroke="rgb(246 248 255 / 0.12)" />
       {ticks(X).map((v) => (
@@ -54,5 +57,7 @@ export function InsightScatter({ points, xLabel, yLabel, ariaLabel }: { points: 
         {yLabel}
       </text>
     </svg>
+    <ChartTable caption={ariaLabel} columns={["", xLabel, yLabel]} rows={points.map((p) => [p.label, +p.x.toFixed(2), +p.y.toFixed(2)])} />
+    </div>
   );
 }

@@ -141,14 +141,22 @@ About 40 new routes, all static and built from the same two data files. `lib/sit
 
 ## Config
 - `SITE_PASSWORD` env var turns on a password page (tested locally). Unset = open site. Site is marked `noindex`.
-- No other env vars or API keys are used.
+- `SITE_SESSION_EPOCH` (optional): set or change it and redeploy to log everyone out without changing the password. `GATE_EPOCH` in `lib/gate.ts` does the same from code.
+- The Supabase publishable key in `lib/supabase-public.ts` is public by design; it can only call what the database grants to `anon`.
+
+## Professional-grade pass (December 20, 2026, branch `pro-grade`)
+- CI (`.github/workflows/ci.yml`): tests, typecheck, data check and a full build on every pull request and every code push to main (data-only commits skip it). Dependabot opens weekly grouped package updates and monthly action updates.
+- Security headers on every response (`next.config.ts`): a CSP locked to the hosts the site uses (Sleeper, the Supabase project, YouTube no-cookie), nosniff, SAMEORIGIN framing, a strict referrer policy and a permissions policy. Pages are prerendered, so the CSP allows inline scripts (nonces would force every page to render per request). `robots.txt` disallows everything and is public.
+- Password page: a shared attempt counter in Supabase (`public.gate_attempt`, migration `20261220000000_gate_and_errors.sql`) on top of the per-instance one: 10 tries per visitor and 300 site-wide per 10 minutes, keyed on a hash of the address. If Supabase is unreachable it falls back to the per-instance limit. Wrong guesses also wait 400 ms.
+- Monitoring: Vercel Web Analytics and Speed Insights (turn both on in the Vercel dashboard, or their scripts 404), and browser crashes go to `monitor.client_errors` in Supabase (max 200 an hour, kept 30 days). Server errors stay in Vercel's runtime logs.
+- Accessibility: every chart now has a "Show data" table (or, for the small rank sparklines, the ranks in its label). Team dropdowns no longer widen the page on phones.
+- `refresh.yml` opens a `token-expiring` issue 30 days before the refresh token's 2027-12-21 expiry.
 
 ## Verification status
-Last build: 995 static pages, no errors, 0 broken internal links. Checked in a browser: charts, time machine, trade analyzer, scenario builder, mock draft, search, share images, exports, password gate, mobile header. Untested: GitHub refresh workflow, a real Vercel deploy, tools on a physical phone.
+Last build: 1,650 static pages, no errors (December 20, 2026). 85 tests pass. Checked in a browser on the production build: no CSP violations on charts, replay vault, live scores, alerts, roster stock, teams; no horizontal overflow at 375 px on 30 pages including every tool. Untested: tools on a physical phone, the shared counter against the real database before the migration is applied.
 
 ## Known gaps and ideas
-- Transaction pages are 500 to 650 KB uncompressed; could split by month.
-- Charts have aria labels but no data-table fallback. Tool pages need a fuller mobile pass.
+- Largest pages (redraft, charts, best ever, replay vault) are 370 to 460 KB raw but under 50 KB compressed, which is fine. Transaction pages are already split by week.
 - ADP misses are mostly late picks beyond FFC's list (not bugs).
 - Not built (need a database or paid keys): polls, pick'em, comments, logins, per-manager themes, notifications, email/text digest, AI recaps and "Ask the league", FantasyPros consensus rankings (needs API key; free-tier limits unverified), betting lines. Also not built: NFL strength of schedule, bye weeks, age curves, sound effects.
 
