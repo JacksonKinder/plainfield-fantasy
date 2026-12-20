@@ -61,7 +61,11 @@ async function getVapid() {
 }
 
 type Msg = { title: string; body: string; url: string };
-async function push(sub: Pick<Sub, "endpoint" | "p256dh" | "auth">, msg: Msg, tag: string, ev?: AlertEvent): Promise<"ok" | "gone" | "error"> {
+// pg_net stops waiting for a tick after 55 s, and a tick still running then can overlap the next one. Past this many
+// milliseconds into a tick, the optional slow work (retrying a push, refreshing the player table) is skipped.
+const TICK_BUDGET_MS = 30_000;
+
+async function push(sub: Pick<Sub, "endpoint" | "p256dh" | "auth">, msg: Msg, tag: string, ev?: AlertEvent, retryUntil = Infinity): Promise<"ok" | "gone" | "error"> {
   const v = await getVapid();
   for (let attempt = 1; ; attempt++) {
     try {
@@ -76,7 +80,7 @@ async function push(sub: Pick<Sub, "endpoint" | "p256dh" | "auth">, msg: Msg, ta
       const err = e as { statusCode?: number; headers?: Record<string, string>; message?: string };
       const code = err.statusCode;
       // A passing failure is tried again at once; until now it simply cost that device the alert.
-      if (attempt < PUSH_TRIES && pushRetryable(code)) {
+      if (attempt < PUSH_TRIES && pushRetryable(code) && Date.now() < retryUntil) {
         await sleep(pushRetryDelayMs(err.headers?.["retry-after"]));
         continue;
       }
@@ -254,6 +258,7 @@ async function loadPlayers(st: Record<string, unknown>, now: Date): Promise<Play
   const morningDone = etMinutes(now) >= 11 * 60 + 35; // after Sunday inactives for the early games
   // Sleeper asks for the 5 MB player table at most about once a day: once after 11:35 Eastern (and once on first run).
   if (old && (old.date === today ? old.afterMorning || !morningDone : !morningDone)) return old;
+  if (old && Date.now() - now.getTime() > TICK_BUDGET_MS) return old; // a slow tick: refresh next minute instead
   // deno-lint-ignore no-explicit-any
   let raw: Record<string, any>;
   try {
@@ -330,7 +335,7 @@ async function flushDigests(now: Date): Promise<number> {
   let sent = 0;
   for (const s of subs) {
     if (inQuiet(now, s.tz, s.quiet_start, s.quiet_end) || isMuted(s, now)) continue; // still quiet or muted: keep waiting (rows expire after a day)
-    const r = await push(s, digestMessage(by.get(s.id) ?? []), "digest");
+    const r = await push(s, digestMessage(by.get(s.id) ?? []), "digest", undefined, now.getTime() + TICK_BUDGET_MS);
     if (r === "ok") {
       sent++;
       await sql`delete from alerts.pending where sub_id = ${s.id}`;
@@ -428,7 +433,7 @@ async function tick(): Promise<Record<string, unknown>> {
     for (let i = 0; i < targets.length; i += 20) {
       await Promise.all(
         targets.slice(i, i + 20).map(async (s) => {
-          const r = await push(s, messageFor(ev, s)!, ev.key.slice(0, 64), ev);
+          const r = await push(s, messageFor(ev, s)!, ev.key.slice(0, 64), ev, now.getTime() + TICK_BUDGET_MS);
           if (r === "ok") {
             n++;
             await sql`update alerts.subscriptions set last_sent_at = now(), failures = 0 where id = ${s.id}`;
