@@ -67,7 +67,7 @@ export default function Rivalries() {
                   if (row.id === col.id) return <td key={col.id} className="bg-chalk/5" />;
                   const p = pair(row.id, col.id);
                   return (
-                    <td key={col.id} className="num" style={{ background: shade(p.w, p.l) }} title={`${row.name} vs ${col.name}`}>
+                    <td key={col.id} className="num" style={{ background: shade(p.w, p.l) }} data-tip={`${row.name} vs ${col.name}`} data-tap>
                       <Link href={pairHref(row.id, col.id)} className="block hover:text-bulb">
                         {p.w}-{p.l}
                         {p.t ? `-${p.t}` : ""}

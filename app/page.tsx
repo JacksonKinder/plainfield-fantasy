@@ -124,14 +124,14 @@ export default function Home() {
         </p>
         <h1 className="display text-6xl sm:text-8xl">Week {week}</h1>
         {labels.length > 0 && <p className="mt-2 text-xl text-bulb">{labels.join(" and ")}</p>}
-        <div className="mt-6 overflow-hidden rounded-lg border border-bulb/40 bg-pitch shadow-[0_0_60px_-20px_rgb(243_182_58/0.35)]">
+        <div className="mt-6 overflow-hidden rounded-lg border border-bulb/40 bg-pitch">
           <ul>
             {shown.map((g, i) => (
               <ScoreRow key={`${g.a.rosterId}-${g.b.rosterId}`} g={g} i={i} final={isFinal} leagueId={cur.leagueId} />
             ))}
           </ul>
         </div>
-        {!isFinal && <p className="mt-2 text-xs text-fog">Scores refresh every minute on game days. They are provisional: the NFL can adjust stats through Tuesday.</p>}
+        {!isFinal && <p className="mt-2 text-xs text-fog">Provisional: the NFL can adjust stats through Tuesday.</p>}
         {m.nflWeek > week && (
           <p className="mt-4">
             <Link href="/preview" className="font-semibold text-bulb underline">Week {m.nflWeek} previews</Link> <span className="text-fog">are up next.</span>
@@ -168,7 +168,7 @@ export default function Home() {
                   <tr key={t.rosterId} className={t.rank === cur.playoffTeams ? "[&>td]:border-b-2 [&>td]:border-b-bulb/60" : ""}>
                     <td className="num text-fog">{t.rank}</td>
                     <td>
-                      <p className="font-semibold">{t.teamName}</p>
+                      <p className="wrap font-semibold">{t.teamName}</p>
                       <p className="text-sm text-fog">
                         <Chip id={t.ownerId} />
                       </p>
@@ -183,13 +183,14 @@ export default function Home() {
           <Plain>
             <p>
               Ranked by wins, then points scored. The orange line is the playoff cutoff (top {cur.playoffTeams}).
-              {cur.hasMedian ? " Each week also counts a game against the league median." : ""}{" "}
-              <Link href={`/standings/${cur.year}`} className="font-semibold text-bulb underline">
-                Full table with luck stats
-              </Link>
-              .
+              {cur.hasMedian ? " Each week also counts a game against the league median." : ""}
             </p>
           </Plain>
+          <p className="text-sm">
+            <Link href={`/standings/${cur.year}`} className="font-semibold text-bulb underline">
+              Full table with luck stats
+            </Link>
+          </p>
         </Section>
 
         <div>
@@ -232,9 +233,9 @@ export default function Home() {
           {recent.map((mv, i) => (
             <li key={i} className="px-4 py-3 text-sm">
               <p className="font-semibold">
-                <span className="rounded bg-chalk/10 px-2 py-0.5 text-xs">{mv.kind}</span>{" "}
-                <span className="text-fog">
-                  {when(mv.when)} · week {mv.week}
+                <span className="capitalize">{mv.kind}</span>{" "}
+                <span className="font-normal text-fog">
+                  · {when(mv.when)}
                 </span>
               </p>
               {mv.teams.map((t) => (
@@ -248,15 +249,11 @@ export default function Home() {
           ))}
           {!recent.length && <li className="px-4 py-3 text-fog">No moves yet.</li>}
         </ul>
-        <Plain>
-          <p>
-            Trades, waiver claims and free-agent adds, newest first.{" "}
-            <Link href={`/transactions/${cur.year}`} className="font-semibold text-bulb underline">
-              See every move
-            </Link>
-            .
-          </p>
-        </Plain>
+        <p className="mt-3 text-sm">
+          <Link href={`/transactions/${cur.year}`} className="font-semibold text-bulb underline">
+            See every move
+          </Link>
+        </p>
       </Section>
     </>
   );

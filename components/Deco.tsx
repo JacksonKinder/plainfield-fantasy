@@ -11,11 +11,12 @@ const EMBERS = Array.from({ length: 18 }, (_, i) => ({
 }));
 
 // Big blurred balls read as close to the camera, small sharp ones as far away.
-const BALLS = [
+// `wide` ones are left out below 1400px, where they would sit right behind the page title.
+const BALLS: { x: string; y: string; s: string; t: string; d: string; dx: string; r: string; a: string; far: boolean; wide?: boolean }[] = [
   { x: "-4%", y: "62%", s: "230px", t: "19s", d: "-3s", dx: "26px", r: "46s", a: "-24deg", far: false },
   { x: "88%", y: "18%", s: "170px", t: "23s", d: "-9s", dx: "-30px", r: "38s", a: "32deg", far: false },
   { x: "74%", y: "70%", s: "96px", t: "17s", d: "-6s", dx: "-18px", r: "26s", a: "-48deg", far: true },
-  { x: "6%", y: "14%", s: "72px", t: "21s", d: "-12s", dx: "22px", r: "30s", a: "18deg", far: true },
+  { x: "6%", y: "14%", s: "72px", t: "21s", d: "-12s", dx: "22px", r: "30s", a: "18deg", far: true, wide: true },
   { x: "46%", y: "84%", s: "56px", t: "25s", d: "-15s", dx: "16px", r: "22s", a: "64deg", far: true },
   { x: "58%", y: "8%", s: "64px", t: "18s", d: "-1s", dx: "-14px", r: "34s", a: "-8deg", far: true },
 ];
@@ -59,7 +60,7 @@ export function Deco() {
       {BALLS.map((b, i) => (
         <span
           key={i}
-          className={`football${b.far ? " far" : ""}`}
+          className={`football${b.far ? " far" : ""}${b.wide ? " max-[1399px]:!hidden" : ""}`}
           style={{ "--x": b.x, "--y": b.y, "--s": b.s, "--t": b.t, "--d": b.d, "--dx": b.dx, "--r": b.r, "--a": b.a } as React.CSSProperties}
         >
           <Ball />

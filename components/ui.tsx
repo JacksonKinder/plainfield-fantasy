@@ -1,17 +1,18 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { getModel, manager } from "@/lib/league";
+import { GlideNav } from "@/components/Glide";
 import { SwipeNav } from "@/components/SwipeNav";
 
 /** How a page or stat works, folded into one line so the page leads with the numbers. Tap to open. */
 export function Plain({ title = "How this works", open = false, children }: { title?: string; open?: boolean; children: ReactNode }) {
   return (
-    <details open={open} className="plain group my-4 rounded-md border border-chalk/10 bg-pitch/60 text-[0.95rem] leading-relaxed text-chalk/90">
-      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2 font-semibold text-bulb pointer-coarse:py-3 [&::-webkit-details-marker]:hidden">
+    <details open={open} className="group my-2 text-[0.95rem] leading-relaxed text-chalk/90">
+      <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-fog hover:text-chalk pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
         <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">&#9656;</span>
         {title === "In plain English" ? "How this works" : title}
       </summary>
-      <div className="max-w-[68ch] space-y-2 px-4 pb-3">{children}</div>
+      <div className="max-w-[72ch] space-y-2 rounded-md bg-pitch/60 px-4 py-3">{children}</div>
     </details>
   );
 }
@@ -21,8 +22,8 @@ export function Takeaway({ points }: { points: ReactNode[] }) {
   const shown = points.filter(Boolean);
   if (!shown.length) return null;
   return (
-    <aside aria-label="What this means" className="mt-12 rounded-lg border-2 border-bulb/70 bg-pitch p-5 shadow-[0_0_40px_-20px_rgb(243_182_58/0.5)]">
-      <p className="display text-3xl text-bulb">What this means</p>
+    <aside aria-label="What this means" className="mt-12 rounded-lg border border-chalk/10 bg-pitch p-5">
+      <p className="display text-3xl">What this means</p>
       <ul className="mt-3 max-w-[70ch] list-disc space-y-2 pl-5 text-[1.05rem] leading-snug marker:text-bulb">
         {shown.map((p, i) => (
           <li key={i}>{p}</li>
@@ -56,10 +57,24 @@ function reigningChampion(): string | null {
   return getModel().seasons.filter((s) => s.complete).at(-1)?.champion ?? null;
 }
 
+/** A manager's picture, or their initials when they have none. */
+export function Avatar({ id, size = 40 }: { id: string; size?: number }) {
+  const m = manager(id);
+  const box = { width: size, height: size };
+  return m.avatar ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={`https://sleepercdn.com/avatars/thumbs/${m.avatar}`} alt="" {...box} className="shrink-0 rounded-full object-cover" style={{ ...box, boxShadow: `0 0 0 2px ${m.color}` }} />
+  ) : (
+    <span className="grid shrink-0 place-items-center rounded-full font-bold text-turf" style={{ ...box, background: m.color, fontSize: size / 2.6 }}>
+      {m.name.slice(0, 2).toUpperCase()}
+    </span>
+  );
+}
+
 export function Chip({ id, link = true }: { id: string; link?: boolean }) {
   const m = manager(id);
   const inner = (
-    <span className="inline-flex items-center gap-2">
+    <span className="ml-0.5 inline-flex items-center gap-2 align-middle">
       {m.avatar ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -69,7 +84,7 @@ export function Chip({ id, link = true }: { id: string; link?: boolean }) {
           decoding="async"
           width={22}
           height={22}
-          className="h-[22px] w-[22px] rounded-full object-cover"
+          className="h-[22px] w-[22px] max-w-none rounded-full object-cover"
           style={{ boxShadow: `0 0 0 2px ${m.color}` }}
         />
       ) : (
@@ -84,7 +99,7 @@ export function Chip({ id, link = true }: { id: string; link?: boolean }) {
     </span>
   );
   return link ? (
-    <Link href={`/teams/${encodeURIComponent(id)}`} className="hover:text-bulb pointer-coarse:inline-block pointer-coarse:py-2">
+    <Link href={`/teams/${encodeURIComponent(id)}`} className="hover:text-bulb pointer-coarse:inline-block pointer-coarse:py-2 pointer-coarse:align-middle">
       {inner}
     </Link>
   ) : (
@@ -97,21 +112,19 @@ export function YearTabs({ base, years, active }: { base: string; years: number[
   const at = sorted.indexOf(active);
   const hrefOf = (k: number) => (sorted[k] != null ? `${base}/${sorted[k]}` : null);
   return (
-    <nav aria-label="Season" className="mt-6 flex flex-wrap gap-2">
+    <GlideNav name={`years-${base}`} aria-label="Season" className="picks mt-6">
       <SwipeNav prev={hrefOf(at - 1)} next={hrefOf(at + 1)} priority={2} />
       {years.map((y) => (
         <Link
           key={y}
           href={`${base}/${y}`}
           aria-current={y === active ? "page" : undefined}
-          className={`num rounded-full border px-4 py-1.5 text-sm font-semibold pointer-coarse:py-2.5 ${
-            y === active ? "border-bulb bg-bulb text-turf" : "border-chalk/20 text-fog hover:border-chalk/60 hover:text-chalk"
-          }`}
+          className="pick"
         >
           {y}
         </Link>
       ))}
-    </nav>
+    </GlideNav>
   );
 }
 

@@ -137,7 +137,7 @@ export function ReplayPlayer({ play, extra }: { play: BigPlay; extra?: ReactNode
   const label = `${headline(play)}: ${lastName(play.target.name)}${play.qb?.name ? ` from ${lastName(play.qb.name)}` : ""}, ${play.off} against ${play.def}`;
   const ts = play.targetStake;
   const qs = play.qbStake;
-  const chip = (on: boolean) => `rounded-full border px-4 py-1.5 text-sm font-semibold ${on ? "border-bulb bg-bulb text-turf" : "border-chalk/20 text-fog hover:text-chalk"}`;
+  const chip = (on: boolean) => `rounded-full border px-4 py-1.5 text-sm font-semibold ${on ? "border-chalk bg-chalk text-turf" : "border-chalk/20 text-fog hover:text-chalk"}`;
 
   return (
     <section aria-label="Replay">

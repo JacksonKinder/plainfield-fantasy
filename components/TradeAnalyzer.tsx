@@ -1,6 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { notice, readQuery, setQuery } from "@/lib/feel";
+import { CopyLink } from "./CopyLink";
+import { Roll } from "./Roll";
 
 type P = { id: string; name: string; pos: string; team: string; val: number; ppg: number; last4: number; injury: string };
 type Roster = { name: string; color: string; players: P[] };
@@ -20,6 +23,24 @@ export function TradeAnalyzer({ rosters }: { rosters: Record<string, Roster> }) 
   const [b, setB] = useState(ids[1]);
   const [give, setGive] = useState<Set<string>>(new Set());
   const [get, setGet] = useState<Set<string>>(new Set());
+
+  // The trade lives in the address, so it survives a refresh and can be sent to the other manager.
+  const read = useRef(false);
+  useEffect(() => {
+    const ok = (id: string | null) => (id && id in rosters ? id : null);
+    const from = ok(readQuery("a")) ?? ids[0];
+    const to = [ok(readQuery("b")), ids[1], ids[0]].find((x) => x && x !== from)!;
+    const some = (key: string, id: string) => new Set((readQuery(key) ?? "").split(".").filter((x) => rosters[id].players.some((p) => p.id === x)));
+    setA(from);
+    setB(to);
+    setGive(some("give", from));
+    setGet(some("get", to));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!read.current) return void (read.current = true); // the first run comes before the address has been read
+    const any = give.size + get.size > 0 || a !== ids[0] || b !== ids[1];
+    setQuery({ a: any ? a : null, b: any ? b : null, give: [...give].join("."), get: [...get].join(".") });
+  }, [a, b, give, get]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const result = useMemo(() => {
     const A = rosters[a].players, B = rosters[b].players;
@@ -49,10 +70,10 @@ export function TradeAnalyzer({ rosters }: { rosters: Record<string, Roster> }) 
         : `${rosters[b].name} wins this one.`;
 
   const list = (id: string, chosen: Set<string>, onToggle: (pid: string) => void) => (
-    <ul className="max-h-96 space-y-1 overflow-y-auto rounded-md border border-chalk/10 bg-pitch/60 p-2">
+    <ul className="max-h-96 overflow-y-auto rounded-md border border-chalk/10 bg-pitch/60 p-2">
       {rosters[id].players.map((p) => (
         <li key={p.id}>
-          <label className={`flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 hover:bg-chalk/5 ${chosen.has(p.id) ? "bg-bulb/15" : ""}`}>
+          <label className={`flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 hover:bg-chalk/5 ${chosen.has(p.id) ? "bg-chalk/10" : ""}`}>
             <input type="checkbox" checked={chosen.has(p.id)} onChange={() => onToggle(p.id)} className="accent-[#ff8433]" />
             <span className="flex-1">
               {p.name} <span className="text-fog">{p.pos} · {p.team}</span>
@@ -92,8 +113,9 @@ export function TradeAnalyzer({ rosters }: { rosters: Record<string, Roster> }) 
           {list(b, get, (pid) => toggle(get, pid, setGet))}
         </div>
       </div>
-      <div className="mt-6 rounded-lg border border-bulb/50 bg-pitch p-5" aria-live="polite">
-        <p className="display text-4xl text-bulb">{verdict}</p>
+      <div className="mt-6 rounded-lg border border-chalk/10 bg-pitch p-5">
+        <div aria-live="polite">
+        <p className={result.any ? "display text-4xl" : "text-fog"}>{verdict}</p>
         {result.any && (
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {[
@@ -106,12 +128,28 @@ export function TradeAnalyzer({ rosters }: { rosters: Record<string, Roster> }) 
                 </span>
                 : starting lineup changes by{" "}
                 <span className={`num font-bold ${(d as number) >= 0 ? "text-win" : "text-loss"}`}>
-                  {(d as number) >= 0 ? "+" : ""}
-                  {(d as number).toFixed(1)}
+                  <Roll value={d as number} decimals={1} plus />
                 </span>{" "}
                 points a game
               </p>
             ))}
+          </div>
+        )}
+        </div>
+        {result.any && (
+          <div className="mt-5 flex flex-wrap gap-3">
+            <CopyLink label="Copy link to this trade" />
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                const was = [give, get] as const;
+                reset();
+                notice("Trade cleared.", { label: "Undo", run: () => (setGive(was[0]), setGet(was[1])) });
+              }}
+            >
+              Clear
+            </button>
           </div>
         )}
       </div>

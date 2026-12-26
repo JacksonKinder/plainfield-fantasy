@@ -5,6 +5,7 @@ import { weeklyScores } from "@/lib/series";
 import { LineChart } from "@/components/charts";
 import { f1, f2, pct, rec, signed } from "@/lib/format";
 import { Chip, Plain, PageTitle, Scroll, Section } from "@/components/ui";
+import { Stats } from "@/components/Stats";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -51,8 +52,7 @@ export default async function TeamSeason({ params }: { params: Promise<{ id: str
           See this roster week by week
         </Link>
       </p>
-      <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
+      <Stats items={[
           ["Record", rec(t.wins, t.losses, t.ties)],
           ["Rank", `${t.rank} of ${s.teams.length}`],
           ["Points for", f1(t.pf)],
@@ -61,13 +61,7 @@ export default async function TeamSeason({ params }: { params: Promise<{ id: str
           ["Luck", signed(t.luck)],
           ["Lineup efficiency", eff ? pct(eff.efficiency) : "-"],
           ["Points against", f1(t.pa)],
-        ].map(([k, v]) => (
-          <div key={k} className="rounded-md border border-chalk/10 bg-pitch p-3">
-            <dt className="text-sm text-fog">{k}</dt>
-            <dd className="display num mt-1 text-3xl">{v}</dd>
-          </div>
-        ))}
-      </dl>
+        ]} />
       <Plain>
         <p>
           This page is one team&apos;s season. The chart compares its weekly score to the league average. Above the grey line means a better-than-average

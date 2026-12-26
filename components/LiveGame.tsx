@@ -21,9 +21,9 @@ export function LiveScores(p: Props) {
   const bWin = p.final && b > a;
   return (
     <div className="display num order-first col-span-2 flex items-baseline justify-center gap-3 text-5xl text-bulb sm:order-none sm:col-span-1 sm:text-6xl">
-      <span className={`bulbs ${bWin ? "opacity-60" : ""}`}>{fresh ? <FlashScore value={a} /> : <CountUp value={a} decimals={2} />}</span>
+      <span className={`${fresh ? "" : "bulbs"} ${bWin ? "opacity-60" : ""}`}>{fresh ? <FlashScore value={a} /> : <CountUp value={a} decimals={2} />}</span>
       <span className="text-base text-fog sm:text-xl">to</span>
-      <span className={`bulbs ${aWin ? "opacity-60" : ""}`}>{fresh ? <FlashScore value={b} /> : <CountUp value={b} decimals={2} />}</span>
+      <span className={`${fresh ? "" : "bulbs"} ${aWin ? "opacity-60" : ""}`}>{fresh ? <FlashScore value={b} /> : <CountUp value={b} decimals={2} />}</span>
     </div>
   );
 }

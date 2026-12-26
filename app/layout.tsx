@@ -17,6 +17,7 @@ import { MyTeamStyle } from "@/components/MyTeamStyle";
 import { NavLinks } from "@/components/NavLinks";
 import { Freshness } from "@/components/Freshness";
 import { LiveTitle } from "@/components/LiveTitle";
+import { Feel } from "@/components/Feel";
 import { ErrorReporter } from "@/components/ErrorReporter";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -44,12 +45,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const rosters = Object.fromEntries(m.current.teams.map((t) => [t.ownerId, t.rosterId]));
   const opponents: Record<number, number> = {};
   for (const g of [...m.games, ...m.liveGames]) if (g.season === y && g.week === m.current.latestWeek) (opponents[g.a.rosterId] = g.b.rosterId), (opponents[g.b.rosterId] = g.a.rosterId);
-  // The menu shows each section's first list (its most useful pages); the section page has the rest.
   const groups = siteGroups(y).map((g) => ({
     title: g.title,
     href: g.href === "/" ? "/explore#week" : g.href,
-    total: g.links.length,
-    links: (g.sections[0]?.links ?? []).slice(0, 7).map((l) => [l.label, l.href] as [string, string]),
+    links: g.links.map((l) => [l.label, l.href] as [string, string]),
   }));
   return (
     <html lang="en" suppressHydrationWarning>
@@ -63,12 +62,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <header className="glass-bar sticky top-0 z-20 border-b border-chalk/10">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
-            <Link href="/" className="display wordmark order-1 shrink-0 text-2xl text-bulb pointer-coarse:py-2">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 sm:py-3">
+            <Link href="/" className="display wordmark order-1 shrink-0 text-[1.35rem] text-bulb sm:text-2xl pointer-coarse:py-2">
               Plainfield Fantasy
             </Link>
             <NavLinks links={nav} />
-            <div className="order-2 ml-auto flex items-center gap-2 xl:order-3">
+            <div className="order-2 ml-auto flex items-center sm:gap-1 xl:order-3">
               <MyTeamChip teams={Object.values(m.managers).filter((x) => x.active).map((x) => ({ id: x.id, name: x.name, avatar: x.avatar }))} />
               <MoreMenu groups={groups} />
               <PaperToggle />
@@ -82,9 +81,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div className="sleeve" aria-hidden="true" />
         <footer className="mx-auto max-w-6xl px-4 pb-10 text-sm text-fog">
           League data from Sleeper, NFL data from nflverse, ADP from Fantasy Football Calculator, verified player notes from Muffed (muffed.ai).{" "}
-          <Freshness at={m.generatedAt} />{" "}
+          <Freshness at={m.generatedAt} />.
+          <span className="mt-2 block">
           <a className="underline pointer-coarse:inline-block pointer-coarse:py-2.5" href="/calendar.ics">Calendar</a> · <a className="underline pointer-coarse:inline-block pointer-coarse:py-2.5" href="/exports">Downloads</a> · <Link className="underline pointer-coarse:inline-block pointer-coarse:py-2.5" href="/install">Get the app</Link>
+          </span>
         </footer>
+        <Feel />
         <ErrorReporter />
         <Analytics />
         <SpeedInsights />

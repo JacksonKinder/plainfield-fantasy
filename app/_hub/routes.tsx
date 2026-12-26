@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getModel } from "@/lib/league";
 import { PageTitle } from "@/components/ui";
+import { GlideNav } from "@/components/Glide";
+import { LinkList } from "@/components/SectionIndex";
 import { SwipeNav } from "@/components/SwipeNav";
 import type { Hub, Tab } from "./types";
 
@@ -22,10 +24,11 @@ function Tabs({ hub, active }: { hub: Hub; active: string }) {
   return (
     <>
       <SwipeNav prev={nb(at - 1)} next={nb(at + 1)} priority={1} />
-      <p className="pt-10 text-sm font-semibold uppercase tracking-wide text-bulb">
+      <p className="pt-8 text-sm font-semibold text-bulb">
         <Link href={`/${hub.slug}`} className="hover:underline">{hub.title}</Link>
       </p>
-      <nav aria-label={`${hub.title} sections`} className="mt-2 flex gap-1 overflow-x-auto border-b border-chalk/15">
+      <GlideNav name={hub.slug} aria-label={`${hub.title} sections`} data-rubber="x" className="relative mt-1 overflow-x-auto border-b border-chalk/15">
+        <div className="flex gap-1">
         {hub.tabs.map((t) => {
           const on = t.key === active;
           return (
@@ -33,15 +36,14 @@ function Tabs({ hub, active }: { hub: Hub; active: string }) {
               key={t.key}
               href={tabHref(hub, t)}
               aria-current={on ? "page" : undefined}
-              className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-semibold pointer-coarse:py-3 ${
-                on ? "border-bulb text-chalk" : "border-transparent text-fog hover:text-chalk"
-              }`}
+              className="hub-tab"
             >
               {t.label}
             </Link>
           );
         })}
-      </nav>
+        </div>
+      </GlideNav>
     </>
   );
 }
@@ -50,16 +52,9 @@ export function HubIndex({ hub }: { hub: Hub }) {
   return (
     <>
       <PageTitle title={hub.title} sub={hub.sub} />
-      <ul className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {hub.tabs.map((t) => (
-          <li key={t.key}>
-            <Link href={tabHref(hub, t)} className="block h-full rounded-lg border border-chalk/10 bg-pitch p-5 transition-colors hover:border-bulb/60 hover:bg-sideline">
-              <p className="display text-3xl text-bulb">{t.label}</p>
-              <p className="mt-2 leading-relaxed text-chalk/90">{t.blurb}</p>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <div className="mt-8">
+        <LinkList links={hub.tabs.map((t) => ({ label: t.label, href: tabHref(hub, t), blurb: t.blurb }))} />
+      </div>
     </>
   );
 }

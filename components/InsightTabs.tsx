@@ -1,13 +1,18 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
+import { useGlide } from "./Glide";
+import { useQueryState } from "./useQueryState";
 
 /** Tab strip that switches between panels the server already rendered. */
 export function InsightTabs({ tabs, initial }: { tabs: { id: string; label: string; content: ReactNode }[]; initial?: string }) {
-  const [active, setActive] = useState(initial ?? tabs[0]?.id);
+  const ids = tabs.map((t) => t.id);
+  const [active, setActive] = useQueryState("tab", initial ?? ids[0], ids);
+  const bar = useRef<HTMLDivElement>(null);
+  useGlide(`tabs-${ids.join()}`, bar, active);
   return (
     <div>
-      <div role="tablist" aria-label="View" className="mt-2 flex flex-wrap gap-2">
+      <div ref={bar} role="tablist" aria-label="View" className="picks mt-2">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -16,9 +21,7 @@ export function InsightTabs({ tabs, initial }: { tabs: { id: string; label: stri
             aria-selected={t.id === active}
             aria-controls={`panel-${t.id}`}
             onClick={() => setActive(t.id)}
-            className={`num rounded-full border px-4 py-1.5 text-sm font-semibold ${
-              t.id === active ? "border-bulb bg-bulb text-turf" : "border-chalk/20 text-fog hover:border-chalk/60 hover:text-chalk"
-            }`}
+            className="pick"
           >
             {t.label}
           </button>

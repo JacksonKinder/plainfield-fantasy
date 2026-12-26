@@ -70,8 +70,25 @@ export function LiveBoard({ leagueId, teams, bracket }: { leagueId: string; team
   }, [rows, week, teams]);
 
   if (failed && !rows.length)
-    return <p className="mt-6 rounded-md border border-loss/40 bg-pitch p-4">Live scores could not be loaded right now. Open Sleeper for live numbers, or refresh this page.</p>;
-  if (!rows.length) return <p className="mt-6 text-fog">Loading live scores...</p>;
+    return (
+      <div role="alert" className="mt-6 flex flex-wrap items-center gap-4 rounded-md border border-loss/40 bg-pitch p-4">
+        <p>Live scores could not be loaded. Sleeper may be busy.</p>
+        <button type="button" className="btn" onClick={() => reload.current()}>Try again</button>
+      </div>
+    );
+  if (!rows.length)
+    return (
+      <div role="status" className="mt-6 divide-y divide-chalk/10 rounded-lg border border-chalk/10 bg-pitch">
+        <span className="sr-only">Loading live scores</span>
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="flex h-36 items-center justify-between gap-6 px-6">
+            <span className="h-5 w-32 rounded bg-chalk/10" />
+            <span className="h-12 w-48 rounded bg-chalk/10" />
+            <span className="h-5 w-32 rounded bg-chalk/10" />
+          </div>
+        ))}
+      </div>
+    );
 
   // In playoff weeks the bracket decides who plays whom, so build games from it. Otherwise use Sleeper's matchup pairs.
   const pts = new Map(rows.map((r) => [r.roster_id, r.points]));
@@ -94,10 +111,10 @@ export function LiveBoard({ leagueId, teams, bracket }: { leagueId: string; team
     <PullToRefresh onRefresh={() => reload.current()}>
       {td && <TdTakeover team={td.team} points={td.points} onDone={() => setTd(null)} />}
       <p className="mt-2 text-fog">
-        Week {week} · {started ? "scores are live" : "games have not started yet"} {updated && <Freshness at={updated.toISOString()} label="Scores updated" staleMin={3} />}
+        Week {week} · {started ? "scores are live" : "games have not started yet"}{updated && <> · <Freshness at={updated.toISOString()} label="updated" staleMin={3} /></>}
         {failed && " · last refresh failed, showing the previous numbers"}
       </p>
-      <p className="mt-1 text-xs text-fog">Scores refresh every minute while this page is open. They are provisional: the NFL can adjust stats through Tuesday.</p>
+      <p className="mt-1 text-sm text-fog">Provisional: the NFL can adjust stats through Tuesday.</p>
       <p className="mt-3"><SoundToggle /></p>
       <ul className="mt-6 overflow-hidden rounded-lg border border-bulb/40 bg-pitch">
         {shown.map(({ x, y, label }) => {

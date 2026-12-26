@@ -1,23 +1,30 @@
 import Link from "next/link";
-import type { SiteGroup } from "@/lib/sitemap";
+import type { SiteGroup, SiteLink } from "@/lib/sitemap";
 
-/** A section's pages as short, scannable cards, grouped under small headings. */
+/** Pages as rows in one panel: the name, then what it answers. The whole row opens the page. */
+export function LinkList({ links }: { links: SiteLink[] }) {
+  return (
+    <ul className="grid overflow-hidden rounded-md border border-chalk/10 bg-pitch/60 sm:grid-cols-2 lg:grid-cols-3">
+      {links.map((l) => (
+        <li key={l.href} className="-mb-px -mr-px border-b border-r border-chalk/10">
+          <Link href={l.href} className="block h-full px-4 py-3 transition-colors hover:bg-chalk/10">
+            <p className="font-semibold text-chalk">{l.label}</p>
+            <p className="text-sm text-fog">{l.blurb}</p>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A section's pages, grouped under small headings. */
 export function SectionIndex({ group, headings = true }: { group: SiteGroup; headings?: boolean }) {
   return (
-    <div className="mt-8 space-y-10">
+    <div className="mt-6 space-y-8">
       {group.sections.map((s) => (
         <section key={s.title}>
-          {headings && <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-bulb">{s.title}</h2>}
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {s.links.map((l) => (
-              <li key={l.href}>
-                <Link href={l.href} className="block h-full rounded-md border border-chalk/10 bg-pitch/70 px-4 py-3 transition-colors hover:border-bulb/60 hover:bg-sideline pointer-coarse:py-4">
-                  <p className="font-semibold text-chalk">{l.label}</p>
-                  <p className="mt-0.5 text-sm text-fog">{l.blurb}</p>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          {headings && group.sections.length > 1 && <h2 className="mb-2 text-lg font-semibold">{s.title}</h2>}
+          <LinkList links={s.links} />
         </section>
       ))}
     </div>

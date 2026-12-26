@@ -128,7 +128,7 @@ export default async function Redraft({ params }: { params: Promise<{ year: stri
         </Scroll>
       </Section>
 
-      <div className="grid gap-x-8 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
         <Section title="Biggest steals">
           <Scroll>
             <table className="tbl">
@@ -165,7 +165,7 @@ export default async function Redraft({ params }: { params: Promise<{ year: stri
           </p>
         }
       >
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {r.teams.map((t) => (
             <details key={t.ownerId} className="rounded-md border border-chalk/10 bg-pitch/60 px-4 py-3">
               <summary className="cursor-pointer">

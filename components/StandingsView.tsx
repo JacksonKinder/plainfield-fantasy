@@ -2,6 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { HelmetShape } from "@/components/Helmet";
+import { Pills } from "./Glide";
+import { useQueryState } from "./useQueryState";
 
 export type FieldTeam = { id: string; name: string; team: string; color: string; w: number; l: number; t: number };
 
@@ -12,7 +14,7 @@ const YARDS = ["10", "20", "30", "40", "50", "40", "30", "20", "10"];
 // Standings as a toggle: the usual table, or a field. On the field each team is a helmet; the further right it sits, the better its
 // win percentage (own goal line on the left, opponent's end zone on the right). Helmets run onto the field when the view opens.
 export function StandingsView({ teams, cutoff, children }: { teams: FieldTeam[]; cutoff: number; children: ReactNode }) {
-  const [view, setView] = useState<"table" | "field">("table");
+  const [view, setView] = useQueryState<"table" | "field">("view", "table", ["table", "field"]);
   const [go, setGo] = useState(false);
   useEffect(() => {
     if (view !== "field") return;
@@ -21,22 +23,10 @@ export function StandingsView({ teams, cutoff, children }: { teams: FieldTeam[];
     return () => clearTimeout(t);
   }, [view]);
 
-  const btn = (v: "table" | "field", label: string) => (
-    <button
-      type="button"
-      aria-pressed={view === v}
-      onClick={() => setView(v)}
-      className={`rounded-full px-4 py-1.5 text-sm font-bold ${view === v ? "bg-bulb text-turf" : "border border-chalk/25 text-fog hover:text-chalk"}`}
-    >
-      {label}
-    </button>
-  );
-
   return (
     <div>
-      <div className="mt-4 flex gap-2" role="group" aria-label="Standings view">
-        {btn("table", "Table")}
-        {btn("field", "Field view")}
+      <div className="mt-4">
+        <Pills name="standings-view" label="Standings view" value={view} onChange={setView} options={[["table", "Table"], ["field", "Field view"]]} />
       </div>
       {view === "table" ? (
         <div className="mt-4">{children}</div>

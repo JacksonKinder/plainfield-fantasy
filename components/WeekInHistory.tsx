@@ -7,7 +7,7 @@ export function WeekInHistory() {
   const { week, years } = thisWeekInHistory();
   if (!years.length) return null;
   return (
-    <Section title="This week in Plainfield history">
+    <Section title={`Week ${week} in earlier seasons`}>
       <ul className="divide-y divide-chalk/10 rounded-md border border-chalk/10 bg-pitch/60">
         {years.map((y) => {
           const margin = y.closest.wPts - y.closest.lPts;
@@ -31,7 +31,6 @@ export function WeekInHistory() {
           );
         })}
       </ul>
-      <p className="mt-2 text-sm text-fog">Week {week} of every earlier season.</p>
     </Section>
   );
 }

@@ -16,7 +16,7 @@ function Seg<T extends string | number>({ label, value, opts, onChange }: { labe
             type="button"
             aria-pressed={v === value}
             onClick={() => onChange(v)}
-            className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${v === value ? "border-bulb bg-bulb text-turf" : "border-chalk/30 text-fog hover:text-chalk"}`}
+            className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${v === value ? "border-chalk bg-chalk text-turf" : "border-chalk/30 text-fog hover:text-chalk"}`}
           >
             {text}
           </button>

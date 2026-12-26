@@ -56,6 +56,7 @@ body {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
 }
 .tbl th {
   text-align: left;
@@ -71,6 +72,8 @@ body {
   border-bottom: 1px solid rgb(246 248 255 / 0.07);
   white-space: nowrap;
 }
+/* On a phone a long team name takes two lines, so the numbers beside it stay on screen. */
+@media (max-width: 639px) { .tbl .wrap { white-space: normal; line-height: 1.2; min-width: 7.5rem; } .tbl th, .tbl td { padding-inline: 0.5rem; } }
 .tbl tr:hover td {
   background: rgb(246 248 255 / 0.03);
 }
@@ -116,16 +119,14 @@ body {
 .chart .line:hover { opacity: 1; stroke-width: 4; }
 .chart .line { transition: opacity 120ms; }
 
-/* Season intro, confetti, trophy tilt */
+/* Season intro, confetti */
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 .intro { animation: intro-out 600ms ease 3s forwards; }
 .intro-line { opacity: 0; animation: rise 700ms ease forwards; }
 @keyframes intro-out { to { opacity: 0; visibility: hidden; } }
 @keyframes fall { from { transform: translateY(-10vh) rotate(0); opacity: 1; } to { transform: translateY(110vh) rotate(540deg); opacity: 0.9; } }
 .confetti { position: absolute; top: 0; width: 8px; height: 14px; border-radius: 2px; animation-name: fall; animation-timing-function: linear; animation-fill-mode: both; }
-.tilt { transition: transform 200ms ease; transform-style: preserve-3d; }
-.tilt:hover { transform: perspective(700px) rotateX(4deg) rotateY(-5deg) translateY(-3px); }
-@media (prefers-reduced-motion: reduce) { .tilt, .tilt:hover { transform: none; transition: none; } .intro-line { animation: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .intro-line { animation: none; opacity: 1; } }
 
 
 /* =====================================================================
@@ -268,16 +269,11 @@ a.bg-pitch:hover, a[class*="bg-pitch/"]:hover, button.bg-pitch:hover {
 }
 .bg-sideline { background-image: linear-gradient(180deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3); }
 
-/* Glossy orange buttons with a glow. */
-button.bg-bulb, a.bg-bulb {
-  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0) 55%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), inset 0 -2px 6px rgb(190 60 0 / 0.35), 0 6px 22px -4px rgb(255 106 19 / 0.7);
-  transition: transform 180ms ease, filter 180ms ease, box-shadow 180ms ease;
-}
-button.bg-bulb:hover, a.bg-bulb:hover { transform: translateY(-1px) scale(1.02); filter: brightness(1.08); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8), inset 0 -2px 6px rgb(190 60 0 / 0.35), 0 10px 30px -4px rgb(255 106 19 / 0.9); }
-button.bg-bulb:active, a.bg-bulb:active { transform: translateY(1px) scale(0.99); }
+/* Orange is for the button that does something. */
+button.bg-bulb, a.bg-bulb { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 2px 8px -2px rgb(2 8 30 / 0.5); }
+button.bg-bulb:hover, a.bg-bulb:hover { filter: brightness(1.08); }
 
-/* Header: a frosted glass bar with jersey sleeve stripes and a moving shine. */
+/* Header: a frosted glass bar with jersey sleeve stripes. */
 .glass-bar {
   background: linear-gradient(180deg, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.05)), color-mix(in oklab, var(--color-turf) 52%, transparent) !important;
   -webkit-backdrop-filter: blur(22px) saturate(190%);
@@ -290,23 +286,17 @@ button.bg-bulb:active, a.bg-bulb:active { transform: translateY(1px) scale(0.99)
   display: block;
   height: 7px;
   background:
-    linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.65) 50%, transparent 70%) 0 0 / 250% 100% no-repeat,
     linear-gradient(to bottom, var(--color-bulb) 0 2px, transparent 2px 5px, var(--color-bulb) 5px 7px);
-  animation: shine 5.5s ease-in-out infinite;
 }
 .glass-bar::after { position: absolute; left: 0; right: 0; bottom: -7px; }
-@keyframes shine { 0% { background-position: 160% 0, 0 0; } 60%, 100% { background-position: -60% 0, 0 0; } }
 
-/* Wordmark: orange to white to sky shimmer. */
+/* Wordmark: orange into warm white. */
 .wordmark {
-  background: linear-gradient(100deg, #ff8433 0%, #ffd2ac 30%, #ffffff 45%, #7fdcff 60%, #ff8433 85%) 0 0 / 250% 100%;
+  background: linear-gradient(100deg, #ff8433 0%, #ffb27a 70%, #ffd2ac 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent !important;
-  animation: wordmark 7s linear infinite;
-  filter: drop-shadow(0 2px 12px rgb(255 106 19 / 0.45));
 }
-@keyframes wordmark { to { background-position: -250% 0; } }
 
 .yard { border-top: 2px dashed rgb(255 132 51 / 0.45); }
 
@@ -325,7 +315,7 @@ button.bg-bulb:active, a.bg-bulb:active { transform: translateY(1px) scale(0.99)
   .glass-bar { background: var(--color-turf) !important; }
 }
 @media (prefers-reduced-motion: reduce) {
-  body::before, .ember, .football, .football-svg, .glass-bar::after, .sleeve, .wordmark { animation: none; }
+  body::before, .ember, .football, .football-svg { animation: none; }
   .ember, .pass, .floodlight { display: none; }
   main .rv { opacity: 1; transform: none; transition: none; }
   a.bg-pitch:hover, button.bg-bulb:hover, a.bg-bulb:hover, button.bg-pitch:hover { transform: none; }
@@ -370,16 +360,13 @@ button.bg-bulb:active, a.bg-bulb:active { transform: translateY(1px) scale(0.99)
   width: var(--w);
   border-radius: 999px;
   background: linear-gradient(90deg, #ff6a13, #ffa159);
-  box-shadow: 0 0 14px rgb(255 106 19 / 0.7);
   transition: width 900ms cubic-bezier(0.3, 0.8, 0.3, 1);
   animation: tug-in 1100ms cubic-bezier(0.3, 0.8, 0.3, 1) backwards;
 }
-.tug-left::after { content: ""; position: absolute; right: -6px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px 2px rgb(255 160 90 / 0.9); }
+.tug-left::after { content: ""; position: absolute; right: -6px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: #fff; }
 @keyframes tug-in { from { width: 50%; } }
 
-/* LIVE pulse dot. */
-.live-dot { width: 8px; height: 8px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 0 0 rgb(255 59 59 / 0.7); animation: live-pulse 1.6s ease-out infinite; }
-@keyframes live-pulse { 0% { box-shadow: 0 0 0 0 rgb(255 59 59 / 0.7); } 70%, 100% { box-shadow: 0 0 0 9px rgb(255 59 59 / 0); } }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: #ff3b3b; }
 
 /* A changed score pops and glows. */
 .score-flash { display: inline-block; animation: score-flash 1.3s ease-out; }
@@ -406,7 +393,7 @@ button.bg-bulb:active, a.bg-bulb:active { transform: translateY(1px) scale(0.99)
 
 @media (prefers-reduced-motion: reduce) {
   .tug-left { animation: none; transition: none; }
-  .live-dot, .score-flash { animation: none; }
+  .score-flash { animation: none; }
   .tbl tbody tr { animation: none !important; }
 }
 @media print {
@@ -466,34 +453,19 @@ button.bg-bulb:active, a.bg-bulb:active { transform: translateY(1px) scale(0.99)
 @keyframes td-pop { from { opacity: 0; transform: scale(0.4) rotate(-4deg); } }
 @keyframes td-fade { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
 
-/* The reigning champion's name shimmers gold wherever it appears, with a small crown. */
-.champ-name {
-  background: linear-gradient(100deg, #f3b63a 0%, #fff1bd 28%, #f3b63a 50%, #c98a14 75%, #f3b63a 100%) 0 0 / 250% 100%;
-  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
-  font-weight: 700; animation: champ-shine 6s linear infinite;
-}
-.champ-name::after { content: " \265B"; font-size: 0.85em; -webkit-text-fill-color: #f3b63a; }
-@keyframes champ-shine { to { background-position: -250% 0; } }
+/* The reigning champion's name is gold wherever it appears, with a small crown. */
+.champ-name { color: #f3b63a; font-weight: 700; }
+.champ-name::after { content: " \265B"; font-size: 0.85em; }
 
-/* Trophy room: a spotlight from above on every card and a glint across each cup. */
-.trophy-card::before {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: radial-gradient(70% 90% at 82% -20%, rgb(255 226 160 / 0.3), transparent 65%); animation: spot 5s ease-in-out infinite alternate;
-}
-@keyframes spot { from { opacity: 0.45; } to { opacity: 1; } }
-.trophy { filter: drop-shadow(0 4px 14px rgb(243 182 58 / 0.55)); }
-.trophy-glint { animation: glint 5.5s ease-in-out infinite; }
-@keyframes glint { 0%, 55% { transform: translateX(0) skewX(-20deg); } 85%, 100% { transform: translateX(120px) skewX(-20deg); } }
+/* Trophy room */
 
 @media (prefers-reduced-motion: reduce) {
-  .tl, .smoke, .td-card, .champ-name, .trophy-card::before, .trophy-glint { animation: none; }
+  .tl, .smoke, .td-card { animation: none; }
   .td-takeover { animation: none; }
   .tl { opacity: 0.5; }
-  .trophy-glint { display: none; }
 }
 @media print {
-  .champ-name { background: none; -webkit-text-fill-color: black; }
-  .trophy-card::before, .tunnel, .td-takeover { display: none; }
+  .tunnel, .td-takeover { display: none; }
 }
 
 /* Stage 5: field, helmets, playbook ------------------------------------------------------------------------------- */
@@ -593,12 +565,12 @@ button.rounded-full, a.rounded-full { transition: transform 320ms cubic-bezier(0
 @keyframes snap-bob { from { transform: translateY(0) rotate(-8deg); } to { transform: translateY(-14px) rotate(8deg); } }
 
 /* Search palette: the panel pops in and each result deals in like a play card. */
-.palette-pop { animation: pop 220ms cubic-bezier(0.2, 1.2, 0.4, 1); transform-origin: top center; }
+.palette { margin: 12vh auto auto; width: min(36rem, calc(100vw - 2rem)); max-width: none; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
+.palette::backdrop { background: rgb(4 12 36 / 0.6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: fade-in 200ms ease-out; }
+@keyframes fade-in { from { opacity: 0; } }
+.palette-pop { background-color: color-mix(in oklab, var(--color-turf) 94%, transparent); box-shadow: 0 24px 60px -12px rgb(2 8 30 / 0.85); animation: pop 220ms cubic-bezier(0.2, 0.8, 0.2, 1); transform-origin: top center; }
 @keyframes pop { from { opacity: 0; transform: translateY(-10px) scale(0.96); } }
 .play-li { animation: row-in 260ms ease-out backwards; animation-delay: calc(var(--i, 0) * 35ms); }
-.play-card { border: 1px solid transparent; transition: transform 160ms ease, border-color 160ms ease; }
-.play-card.sel { border-color: rgb(255 132 51 / 0.7); transform: translateX(4px); box-shadow: inset 3px 0 0 #ff8433; }
-.play-tag { font-size: 0.7rem !important; letter-spacing: 0.1em; text-transform: uppercase; border: 1px dashed rgb(246 248 255 / 0.3); border-radius: 4px; padding: 1px 6px; }
 
 /* Newspaper mode: cream paper, ink, serif type and halftone dots. Theme variables swap; the glass and glow effects are switched off. */
 html[data-paper] {
@@ -615,8 +587,8 @@ html[data-paper] .bg-pitch, html[data-paper] [class*="bg-pitch/"] {
 }
 html[data-paper] .bg-sideline { background-image: none; box-shadow: none; }
 html[data-paper] .glass-bar { background: var(--color-pitch) !important; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; border-bottom: 3px double #241f18 !important; }
-html[data-paper] .wordmark, html[data-paper] .champ-name { background: none; -webkit-text-fill-color: #241f18; color: #241f18 !important; animation: none; filter: none; }
-html[data-paper] .champ-name::after { -webkit-text-fill-color: #8a5a00; }
+html[data-paper] .wordmark { background: none; -webkit-text-fill-color: #241f18; color: #241f18 !important; animation: none; filter: none; }
+html[data-paper] .champ-name { color: #8a5a00; }
 html[data-paper] .bulbs { background: none; -webkit-text-fill-color: var(--color-bulb); color: var(--color-bulb); filter: none; }
 html[data-paper] .tbl th { color: var(--color-fog); border-bottom-color: rgb(36 31 24 / 0.5); }
 html[data-paper] .tbl td { border-bottom-color: rgb(36 31 24 / 0.18); }
@@ -631,8 +603,6 @@ html[data-paper] button.bg-bulb, html[data-paper] a.bg-bulb { background-image: 
   button.rounded-full, a.rounded-full { transition: none; }
 }
 @media print { .flake, .snap-wipe { display: none !important; } }
-/* The search palette sits over busy content, so it gets a nearly solid background. */
-.palette-pop { background-color: color-mix(in oklab, var(--color-turf) 94%, transparent); }
 
 /* The phone menu scrolls sideways: fade its right edge so it is clear there is more. */
 @media (max-width: 1279px) {
@@ -657,3 +627,150 @@ html[data-paper] button.bg-bulb, html[data-paper] a.bg-bulb { background-image: 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* Shared controls ----------------------------------------------------------------------------------------------------- */
+
+/* Header controls: words on a computer, icons on a phone. */
+.bar-btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 2.25rem; padding: 0 0.75rem; border-radius: 8px;
+  font-size: 0.875rem; font-weight: 600; white-space: nowrap; color: var(--color-fog); transition: background-color 150ms, color 150ms;
+}
+.bar-btn:hover, .bar-btn[aria-expanded="true"] { background: rgb(246 248 255 / 0.1); color: var(--color-chalk); }
+.bar-icon, .swap svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (pointer: coarse) { .bar-btn { min-height: 44px; min-width: 44px; } }
+
+/* Tabs and filters. The chosen one's highlight is its ::before, which slides over from the last choice (components/Glide.tsx). */
+.nav-link, .pick, .hub-tab { position: relative; isolation: isolate; white-space: nowrap; font-size: 0.875rem; font-weight: 600; color: var(--color-fog); }
+.nav-link { padding: 0.375rem 0.75rem; border-radius: 8px; }
+.nav-link::before, .pick::before, .hub-tab::before { content: ""; position: absolute; z-index: -1; left: 0; top: 0; width: 100%; height: 100%; border-radius: inherit; }
+.nav-link:hover, .pick:hover, .hub-tab:hover, .nav-link[aria-current], .hub-tab[aria-current] { color: var(--color-chalk); }
+.nav-link[aria-current]::before { background: rgb(246 248 255 / 0.13); }
+/* Outer corner = inner corner + the gap between them. */
+.picks { --gap: 4px; --in: 9px; position: relative; display: inline-flex; flex-wrap: wrap; gap: 2px; max-width: 100%; padding: var(--gap); border-radius: calc(var(--in) + var(--gap)); border: 1px solid rgb(246 248 255 / 0.14); background: rgb(4 12 36 / 0.35); }
+.pick { display: inline-flex; align-items: center; justify-content: center; min-height: 2rem; padding: 0 0.875rem; border-radius: var(--in); font-variant-numeric: tabular-nums; }
+.pick:is([aria-pressed="true"], [aria-current="page"], [aria-selected="true"]) { color: var(--color-turf); }
+.pick:is([aria-pressed="true"], [aria-current="page"], [aria-selected="true"])::before { background: var(--color-chalk); }
+.hub-tab { padding: 0.5rem 0.75rem; }
+.hub-tab[aria-current]::before { top: auto; bottom: 0; height: 2px; border-radius: 0; background: var(--color-bulb); }
+@media (pointer: coarse) { .nav-link { display: inline-flex; align-items: center; min-height: 44px; } .pick { min-height: 44px; } .hub-tab { padding-block: 0.75rem; } }
+html[data-paper] .nav-link { padding-inline: 0.4rem; }
+html[data-paper] .picks { background: rgb(36 31 24 / 0.06); border-color: rgb(36 31 24 / 0.25); }
+
+/* Plain button, and the one that has to be held. */
+.btn, .hold { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.5rem; padding: 0 1.125rem; border-radius: 999px; border: 1px solid color-mix(in oklab, var(--color-chalk) 28%, transparent); font-weight: 600; color: var(--color-chalk); transition: border-color 150ms, background-color 150ms; }
+.btn:hover, .hold:hover { border-color: color-mix(in oklab, var(--color-chalk) 60%, transparent); }
+.btn:disabled, .hold:disabled { opacity: 0.5; }
+.btn-main { background: var(--color-bulb); border-color: var(--color-bulb); color: var(--color-turf); }
+.btn-main:hover { border-color: var(--color-bulb); filter: brightness(1.08); }
+@media (pointer: coarse) { .btn, .hold { min-height: 44px; } }
+.hold { overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.hold::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in oklab, var(--color-loss) 55%, transparent); transform: scaleX(0); transform-origin: left; transition: transform 200ms ease-out; }
+.hold.holding::before { transform: none; transition: transform 2s linear; }
+
+/* Two icons in one spot: the old one blurs out while the new one sharpens. */
+.swap { display: inline-grid; flex: none; }
+.swap svg { grid-area: 1 / 1; transition: opacity 180ms, filter 180ms, scale 180ms; }
+.swap svg:last-child, .swap[data-on] svg:first-child { opacity: 0; filter: blur(4px); scale: 0.6; }
+.swap[data-on] svg:last-child { opacity: 1; filter: none; scale: 1; }
+
+/* "All pages". */
+.menu-panel {
+  position: absolute; z-index: 30; top: calc(100% + 12px); right: max(1rem, calc(50vw - 35rem)); width: min(56rem, calc(100vw - 2rem)); padding: 6px; border-radius: 16px;
+  border: 1px solid rgb(246 248 255 / 0.18); background: color-mix(in oklab, var(--color-pitch) 55%, var(--color-turf)); box-shadow: 0 24px 60px -12px rgb(2 8 30 / 0.85);
+  max-height: calc(100dvh - 9rem); overflow-y: auto; overscroll-behavior: contain;
+}
+.menu-section { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 1rem; min-height: 44px; padding: 0 0.875rem; border-radius: 10px; font-weight: 600; text-align: left; }
+.menu-section:hover, .menu-section[aria-expanded="true"] { background: rgb(246 248 255 / 0.1); }
+.menu-pages ul { display: grid; grid-template-columns: 1fr 1fr; }
+.menu-pages a { display: flex; align-items: center; min-height: 34px; padding: 0.25rem 0.75rem; border-radius: 8px; font-size: 0.9rem; }
+.menu-pages a:hover, .menu-pages a[aria-current] { background: rgb(246 248 255 / 0.1); }
+.menu-pages .menu-all { font-weight: 600; color: var(--color-bulb); }
+@media (pointer: coarse) { .menu-pages a { min-height: 44px; } }
+@media (max-width: 639px) { .menu-pages { padding: 2px 0 8px; } }
+@media (min-width: 640px) {
+  .menu-panel { min-height: 27.5rem; }
+  .menu-group { width: 11.5rem; }
+  .menu-pages { position: absolute; left: 12.25rem; right: 6px; top: 6px; bottom: 6px; padding-left: 6px; border-left: 1px solid rgb(246 248 255 / 0.12); }
+  .menu-pages ul { grid-template-columns: repeat(3, 1fr); }
+}
+html[data-paper] :is(.menu-panel, .toast, .tip) { border-color: rgb(36 31 24 / 0.35); }
+
+/* Messages. */
+.toasts { position: fixed; z-index: 80; bottom: max(1rem, env(safe-area-inset-bottom)); left: 50%; width: min(26rem, calc(100vw - 2rem)); translate: -50% 0; }
+.toasts:empty { display: none; }
+.toast {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: calc(10 - var(--i, 0)); display: flex; align-items: center; gap: 0.625rem; min-height: 48px; padding: 0.5rem 0.5rem 0.5rem 0.875rem;
+  border-radius: 14px; border: 1px solid rgb(246 248 255 / 0.2); background: color-mix(in oklab, var(--color-pitch) 40%, var(--color-turf)); box-shadow: 0 14px 36px -10px rgb(2 8 30 / 0.8); font-size: 0.95rem;
+  transform: translateY(calc(var(--i, 0) * -9px)) scale(calc(1 - var(--i, 0) * 0.05)); transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1); animation: toast-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.toasts:is(:hover, :focus-within) .toast { transform: translateY(var(--lift, 0)); }
+.toast-bad { border-color: var(--color-loss); }
+.toast button { margin-left: auto; min-height: 36px; padding: 0 0.875rem; border-radius: 9px; font-weight: 700; color: var(--color-bulb); }
+.toast button:hover { background: rgb(246 248 255 / 0.1); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(24px); } }
+/* The ring closes, then the check draws itself. */
+.toast-mark { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--color-win); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.toast-mark > * { stroke-dasharray: 100; stroke-dashoffset: 100; animation: draw 340ms ease-out 80ms forwards; }
+.toast-mark path { animation-delay: 380ms; animation-duration: 220ms; }
+
+.tip { position: fixed; inset: auto; margin: 0; max-width: min(18rem, calc(100vw - 1rem)); padding: 0.375rem 0.625rem; border-radius: 8px; border: 1px solid rgb(246 248 255 / 0.2); background: var(--color-turf); color: var(--color-chalk); font-size: 0.8125rem; line-height: 1.35; pointer-events: none; }
+
+/* Digits that roll. */
+.roll { display: inline-block; }
+.roll-digit { position: relative; display: inline-block; overflow: hidden; vertical-align: bottom; padding-block: 0.06em; margin-block: -0.06em; }
+.roll-digit > * { display: inline-block; }
+.roll-digit > :last-child { position: absolute; left: 0; top: 0.06em; }
+
+/* First five rows, then a button. */
+.short[data-short] tbody tr:nth-child(n + 6) { display: none; }
+.more { margin-top: 0.25rem; min-height: 2.5rem; padding: 0 0.75rem; margin-left: -0.75rem; border-radius: 8px; font-size: 0.875rem; font-weight: 600; color: var(--color-bulb); }
+.more:hover { background: rgb(246 248 255 / 0.08); }
+@media (pointer: coarse) { .more { min-height: 44px; } }
+
+/* A row whose action sits behind a swipe on a phone and beside it with a mouse. */
+.swipe { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-top: 1px solid rgb(246 248 255 / 0.1); }
+.swipe:first-child { border-top: 0; }
+.swipe::-webkit-scrollbar { display: none; }
+.swipe-front { flex: 1 1 0; min-width: 0; padding: 0.625rem 0.25rem; scroll-snap-align: start; }
+.swipe-act { flex: none; padding: 0 0.75rem; border-radius: 8px; font-size: 0.875rem; font-weight: 600; color: var(--color-fog); }
+.swipe-act:hover { color: var(--color-loss); }
+@media (hover: none) { .swipe-front { flex: 0 0 100%; padding-block: 0.75rem; } .swipe-act { width: 6rem; scroll-snap-align: end; border-radius: 0; background: var(--color-loss); color: var(--color-turf); } }
+
+/* Pictures tucked together that fan out. */
+.fan { display: inline-flex; padding-left: 8px; }
+.fan > * { margin-left: -8px; transition: margin 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.fan:is(:hover, :focus-within) > * + * { margin-left: 4px; }
+@media (hover: none) { .fan > * + * { margin-left: 4px; } }
+
+/* Cards on a phone: the middle one is full size, its neighbors sit back. */
+@media (max-width: 639px) {
+  .reel { display: flex; gap: 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: -1rem; padding-inline: 14vw; padding-block: 0.5rem; }
+  .reel::-webkit-scrollbar { display: none; }
+  .reel > * { flex: 0 0 72vw; scroll-snap-align: center; transform: scale(0.86); opacity: 0.55; transition: transform 260ms ease, opacity 260ms ease; }
+  .reel > .mid { transform: none; opacity: 1; }
+}
+
+.shake { animation: shake 320ms ease-out; }
+@keyframes shake { 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+
+/* Seats in the mock draft can be picked up and dropped on another seat. */
+.seat { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.seat.taken { opacity: 0.3; }
+.seat.over { border-color: var(--color-chalk); background: rgb(246 248 255 / 0.12); }
+.seat-ghost { position: fixed; z-index: 60; margin: 0; pointer-events: none; cursor: grabbing; background: var(--color-pitch); transition: rotate 160ms, scale 160ms, box-shadow 160ms; }
+.seat-ghost.up { rotate: 2deg; scale: 1.06; box-shadow: 0 16px 32px -8px rgb(2 8 30 / 0.8); }
+
+/* Rows and cards deal in once per page, not on every visit. */
+html[data-seen] :is(.light-up, .tbl tbody tr) { animation: none !important; }
+
+/* The new theme spreads out from its button, and a team card grows into its page. */
+html[data-wiping]::view-transition-old(root), html[data-wiping]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-group(.grow) { animation-duration: 380ms; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+::view-transition { pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .palette::backdrop, .toast, .shake { animation: none; }
+  .toast, .swap svg, .fan > *, .reel > *, .seat-ghost { transition: none; }
+  .toast-mark > * { animation: none; stroke-dashoffset: 0; }
+}
+@media print { .toasts, .tip, .more, .btn, .hold, .picks { display: none !important; } .short[data-short] tbody tr { display: table-row !important; } }

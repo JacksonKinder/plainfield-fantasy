@@ -1,6 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { notice } from "@/lib/feel";
+import { Pills } from "./Glide";
+import { HoldButton } from "./HoldButton";
+import { Seats } from "./Seats";
 import { managerPick, rng, shuffle, usesDna, type Bot } from "@/lib/bots";
 
 type B = { name: string; pos: string; team: string; adp: number };
@@ -90,15 +94,27 @@ export function MockDraft({ board, year, bots, me: defaultMe, noDef }: { board: 
   }
 
   function setup(next: { mode?: "generic" | "managers"; me?: string; order?: string[] }) {
+    if (mine.length) {
+      const was = { mode, me, order, picks };
+      notice("That cleared your draft.", {
+        label: "Undo",
+        run: () => {
+          setMode(was.mode);
+          setMe(was.me);
+          setOrder(was.order);
+          setPicks(was.picks);
+          setStarted(true);
+        },
+      });
+    }
     if (next.mode) setMode(next.mode);
     if (next.me) setMe(next.me);
     if (next.order) setOrder(next.order);
     setPicks([]);
     setStarted(false);
   }
-  function moveMe(to: number) {
+  function swapSeats(from: number, to: number) {
     const o = [...order];
-    const from = o.indexOf(me);
     [o[from], o[to]] = [o[to], o[from]];
     setup({ order: o });
   }
@@ -117,24 +133,7 @@ export function MockDraft({ board, year, bots, me: defaultMe, noDef }: { board: 
     <div className="mt-6">
       <div className="mb-4">
         <span className="mb-1 block text-sm text-fog">Bots draft like</span>
-        <div className="flex gap-1">
-          {(
-            [
-              ["generic", "Generic bots"],
-              ["managers", "Real managers"],
-            ] as const
-          ).map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              aria-pressed={mode === k}
-              onClick={() => mode !== k && setup({ mode: k })}
-              className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${mode === k ? "border-bulb bg-bulb text-turf" : "border-chalk/20 text-fog"}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <Pills name="draft-bots" label="Bots draft like" value={mode} onChange={(k) => mode !== k && setup({ mode: k })} options={[["generic", "Generic bots"], ["managers", "Real managers"]]} />
       </div>
       <div className="flex flex-wrap items-end gap-4">
         {managers && (
@@ -153,7 +152,7 @@ export function MockDraft({ board, year, bots, me: defaultMe, noDef }: { board: 
           <span className="mb-1 block text-sm text-fog">Your draft slot</span>
           <select
             value={mySlot}
-            onChange={(e) => (managers ? moveMe(Number(e.target.value)) : setSlot(Number(e.target.value)))}
+            onChange={(e) => (managers ? swapSeats(mySlot, Number(e.target.value)) : setSlot(Number(e.target.value)))}
             className="rounded-md border border-chalk/20 bg-pitch px-3 py-2"
           >
             {Array.from({ length: TEAMS }, (_, i) => (
@@ -164,53 +163,58 @@ export function MockDraft({ board, year, bots, me: defaultMe, noDef }: { board: 
           </select>
         </label>
         {managers && (
-          <button type="button" onClick={reshuffle} className="rounded-full border border-chalk/20 px-5 py-2 font-semibold text-chalk hover:border-chalk/60">
+          <button type="button" onClick={reshuffle} className="btn">
             Shuffle order
           </button>
         )}
-        <button type="button" onClick={() => start(mySlot)} className="rounded-full bg-bulb px-5 py-2 font-bold text-turf">
-          {started ? "Restart draft" : "Start mock draft"}
-        </button>
+        {started && mine.length > 0 && !done ? (
+          <HoldButton onHold={() => start(mySlot)}>Hold to restart draft</HoldButton>
+        ) : (
+          <button type="button" onClick={() => start(mySlot)} className="btn btn-main">
+            {started ? "Draft again" : "Start mock draft"}
+          </button>
+        )}
         <p className="text-fog">
           {!started ? `Using ${year} ADP as the board.` : done ? "Draft complete." : `Round ${Math.floor(picks.length / TEAMS) + 1}, pick ${picks.length + 1}. ${onClock === mySlot ? "You are on the clock." : ""}`}
         </p>
       </div>
 
-      {managers && (
+      {managers && !started && (
         <div className="mt-4">
-          <p className="mb-2 text-sm text-fog">Draft order (round 1; it snakes back every round)</p>
-          <ol className="flex flex-wrap gap-2 text-sm">
-            {order.map((id, s) => (
-              <li key={id} className={`rounded-full border px-3 py-1 ${id === me ? "border-bulb" : "border-chalk/15"}`}>
-                <span className="num mr-1.5 text-fog">{s + 1}</span>
-                <span className="font-semibold" style={{ color: byId.get(id)!.color }}>
-                  {id === me ? `You (${byId.get(id)!.name})` : byId.get(id)!.name}
-                </span>
-                {id !== me && !usesDna(byId.get(id)!) && <span className="ml-1.5 text-fog">generic, fewer than 2 drafts</span>}
-              </li>
-            ))}
-          </ol>
+          <p className="mb-2 text-sm text-fog">Round 1 order. Drag a manager to swap two seats; it snakes back every round.</p>
+          <Seats
+            seats={order.map((id, s) => ({
+              id,
+              label: nameAt(s),
+              body: (
+                <>
+                  <span className="num mr-1.5 text-fog">{s + 1}</span>
+                  <span className="font-semibold" style={{ color: byId.get(id)!.color }}>
+                    {nameAt(s)}
+                  </span>
+                  {id !== me && !usesDna(byId.get(id)!) && <span className="ml-1.5 text-fog">generic, fewer than 2 drafts</span>}
+                </>
+              ),
+            }))}
+            onSwap={swapSeats}
+          />
         </div>
       )}
 
       {started && (
         <div className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_1fr]">
           <div>
-            <div className="mb-2 flex gap-1">
-              {["All", "QB", "RB", "WR", "TE", "K"].map((p) => (
-                <button key={p} type="button" aria-pressed={pos === p} onClick={() => setPos(p)} className={`rounded-full border px-3 py-1 text-sm font-semibold ${pos === p ? "border-bulb bg-bulb text-turf" : "border-chalk/20 text-fog"}`}>
-                  {p}
-                </button>
-              ))}
+            <div className="mb-3">
+              <Pills name="draft-pos" label="Position" value={pos} onChange={setPos} options={["All", "QB", "RB", "WR", "TE", "K"].map((p) => [p, p] as const)} />
             </div>
-            <ul className="max-h-[28rem] space-y-1 overflow-y-auto rounded-md border border-chalk/10 bg-pitch/60 p-2">
+            <ul className="max-h-[28rem] overflow-y-auto rounded-md border border-chalk/10 bg-pitch/60 p-2">
               {shown.map((p) => (
                 <li key={p.name}>
                   <button
                     type="button"
                     disabled={onClock !== mySlot || done}
                     onClick={() => choose(p)}
-                    className="flex w-full items-center justify-between rounded px-3 py-2 text-left hover:bg-bulb/15 disabled:opacity-50"
+                    className="flex w-full items-center justify-between rounded px-3 py-2 text-left hover:bg-chalk/10 disabled:opacity-50"
                   >
                     <span>
                       {p.name} <span className="text-fog">{p.pos} · {p.team}</span>
@@ -222,7 +226,7 @@ export function MockDraft({ board, year, bots, me: defaultMe, noDef }: { board: 
             </ul>
           </div>
           <div>
-            <h3 className="mb-2 font-semibold text-bulb">Your team</h3>
+            <h3 className="mb-2 font-semibold">Your team</h3>
             <ol className="space-y-1 rounded-md border border-chalk/10 bg-pitch/60 p-3">
               {mine.map(({ p, i }) => (
                 <li key={i} className="flex justify-between text-sm">
@@ -237,7 +241,7 @@ export function MockDraft({ board, year, bots, me: defaultMe, noDef }: { board: 
             </ol>
             {managers && (
               <>
-                <h3 className="mt-6 mb-2 font-semibold text-bulb">Pick by pick</h3>
+                <h3 className="mt-6 mb-2 font-semibold">Pick by pick</h3>
                 <ol className="max-h-[22rem] space-y-2 overflow-y-auto rounded-md border border-chalk/10 bg-pitch/60 p-3 text-sm">
                   {picks
                     .map((p, i) => ({ p, i }))
@@ -261,7 +265,7 @@ export function MockDraft({ board, year, bots, me: defaultMe, noDef }: { board: 
 
       {managers && started && (
         <div className="mt-8">
-          <h3 className="mb-2 font-semibold text-bulb">Draft board</h3>
+          <h3 className="mb-2 font-semibold">Draft board</h3>
           <div className="overflow-x-auto rounded-md border border-chalk/10 bg-pitch/60">
             <table className="tbl text-xs">
               <thead>

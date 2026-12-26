@@ -1,6 +1,6 @@
 import { getModel, manager, season } from "@/lib/league";
 import { f1, pct, rec, signed } from "@/lib/format";
-import { Chip, Plain, PageTitle, Scroll, YearTabs, Section } from "@/components/ui";
+import { Chip, Plain, PageTitle, Scroll, YearTabs } from "@/components/ui";
 import { StandingsView } from "@/components/StandingsView";
 
 export const dynamicParams = false;
@@ -25,7 +25,7 @@ export default async function Standings({ params }: { params: Promise<{ year: st
   };
   return (
     <>
-      <PageTitle title={`${year} standings`} sub={s.complete ? "Final results." : "Live for the current season."} />
+      <PageTitle title={`${year} standings`} sub={s.complete ? "Final results." : "So far this season."} />
       <YearTabs base="/standings" years={years} active={year} />
       <Plain>
         <p>
@@ -57,7 +57,7 @@ export default async function Standings({ params }: { params: Promise<{ year: st
               <tr key={t.rosterId} className={t.rank === s.playoffTeams ? "[&>td]:border-b-2 [&>td]:border-b-bulb/60" : ""}>
                 <td className="num text-fog">{t.rank}</td>
                 <td>
-                  <p className="font-semibold">{t.teamName}</p>
+                  <p className="wrap font-semibold">{t.teamName}</p>
                   <p className="text-sm text-fog">
                     <Chip id={t.ownerId} />
                   </p>
@@ -76,32 +76,23 @@ export default async function Standings({ params }: { params: Promise<{ year: st
       </Scroll>
       </StandingsView>
 
-      <Section title="How to read the extra columns">
-        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Term name="Points for / against">
-            Points for is everything your team scored. Points against is everything your opponents scored against you. Big points for with a bad
-            record usually means bad luck.
-          </Term>
-          <Term name="Per week">Your average score in a regular-season week. It shows how strong your team really is, apart from who you played.</Term>
-          <Term name="All-play">
-            Imagine every team played every other team every week. All-play is the share of those imaginary games you would have won. It is the
-            fairest measure of team strength.
-          </Term>
-          <Term name="Luck">
-            Wins you actually got minus wins you should have got from your scores. Plus means the schedule helped you. Minus means you were
-            robbed. Zero means you got what you deserved.
-          </Term>
+      <Plain title="What the columns mean">
+        <dl className="space-y-2">
+          <Term name="Points for and against">Everything your team scored, and everything your opponents scored against you.</Term>
+          <Term name="Per week">Your average score in a regular-season week, apart from who you played.</Term>
+          <Term name="All-play">The share of games you would have won if every team played every other team every week. The fairest measure of team strength.</Term>
+          <Term name="Luck">Wins you got minus wins your scores deserved. Plus means the schedule helped you. Minus means you were robbed.</Term>
         </dl>
-      </Section>
+      </Plain>
     </>
   );
 }
 
 function Term({ name, children }: { name: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-md border border-chalk/10 bg-pitch/60 p-4">
-      <dt className="font-semibold text-bulb">{name}</dt>
-      <dd className="mt-1 text-[0.95rem] leading-relaxed text-chalk/90">{children}</dd>
+    <div>
+      <dt className="font-semibold">{name}</dt>
+      <dd className="text-chalk/90">{children}</dd>
     </div>
   );
 }

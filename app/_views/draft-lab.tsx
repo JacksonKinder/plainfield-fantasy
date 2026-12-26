@@ -165,7 +165,7 @@ export default async function DraftLab({ params }: { params: Promise<{ year: str
                   </tbody>
                 </table>
               </Scroll>
-              <div className="mt-6 grid gap-6 lg:grid-cols-2">
+              <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <div>
                   <h3 className="mb-2 font-semibold text-bulb">Biggest reaches</h3>
                   <Scroll>

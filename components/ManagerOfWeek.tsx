@@ -15,23 +15,23 @@ export function ManagerOfWeek() {
   const name = teamIn(year, team.who)?.teamName ?? manager(team.who).name;
   return (
     <Section title="Manager of the week">
-      <div className="rounded-lg border border-bulb/40 bg-pitch p-5">
-        <p className="text-sm font-semibold uppercase tracking-wide text-bulb">Week {w.week} · {w.label}</p>
+      <div className="rounded-lg border border-chalk/10 bg-pitch p-5">
+        <p className="text-sm font-semibold text-bulb">Week {w.week} · {w.label}</p>
         <p className="display mt-1 text-4xl sm:text-5xl">{name}</p>
         <p className="mt-1 text-fog">
           <Chip id={team.who} /> · {team.text}
         </p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="mt-4 grid gap-x-8 gap-y-4 border-t border-chalk/10 pt-4 sm:grid-cols-2">
           {star && (
-            <div className="rounded-md border border-chalk/10 bg-turf/50 p-3">
-              <p className="text-sm font-semibold text-bulb">Player of the week</p>
+            <div>
+              <p className="text-sm font-semibold">Player of the week</p>
               <p className="mt-1"><Chip id={star.who} /></p>
               <p className="mt-1 text-sm text-fog">{star.text}</p>
             </div>
           )}
           {regret && (
-            <div className="rounded-md border border-chalk/10 bg-turf/50 p-3">
-              <p className="text-sm font-semibold text-bulb">Lineup regret</p>
+            <div>
+              <p className="text-sm font-semibold">Lineup regret</p>
               <p className="mt-1"><Chip id={regret.who} /></p>
               <p className="mt-1 text-sm text-fog">{regret.text}</p>
             </div>

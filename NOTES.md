@@ -191,3 +191,9 @@ Checks: `npm test` and `npm run typecheck`.
 - Home page (`lib/live-client.ts`): URLs get `t=<10-second bucket>` (`freshUrl`); pace from Sleeper's NFL schedule (`paceMs`): 30 s while any game of the week is under way (any status other than `pre_game`/`complete`), 60 s on a day with games still to come (covers holiday games outside `isGameWindow`), 5 min otherwise; week and schedule re-read every 5 min; an empty league id no longer subscribes or overwrites. Checked in a browser with no team picked: polls at 1 s and 62 s with fresh URLs.
 - Alerts: Sleeper calls use a unique query string (`fresh`), except the player table. pg_cron job 1 runs every 30 seconds (`cron.alter_job`); a lease (`alerts.state` key `lease`, 55 s) makes an overlapping check skip; `TICK_BUDGET_MS` 20 s.
 - Monitoring: job `alerts-health` in `refresh.yml` runs `scripts/check-alerts.mjs` with every refresh and opens an issue labelled `alerts-stalled` (GitHub emails the owner) when the last check is over 10 minutes old or the function cannot be reached (e.g. Supabase pausing the free project, which its docs say happens after a week of too little database activity); it closes the issue when alerts run again.
+
+## Feel and cleanup pass (December 26, 2026, branch `feel-and-cleanup`; not published)
+- Full list in `POLISH-REPORT.md`. Shared pieces: `lib/feel.ts` (movement, toasts, address state), `components/Feel.tsx` (toasts, tooltips, rubber band), `Glide.tsx` (sliding highlight, `Pills`, `GlideNav`), `HoldButton`, `Roll`, `SwipeRow`, `Seats`, `Reel`, `ShowMore`, `Stats`, `CopyLink`, `useQueryState`.
+- Orange is for the main action, links and the current place. Chosen filters are white (`.pick`). Buttons are `.btn`, plus `.btn-main` for the one main action in a view.
+- Tooltips: `data-tip`, plus `data-tap` when a phone tap should show it. Do not use `title`.
+- A grid that holds a table needs a base `grid-cols-1`, or it pushes the page wide on phones.

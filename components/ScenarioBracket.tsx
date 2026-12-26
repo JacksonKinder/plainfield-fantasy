@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { notice, readQuery, setQuery } from "@/lib/feel";
+import { CopyLink } from "./CopyLink";
 
 type Slot = { ownerId: string | null; from: string | null };
 type Game = { id: number; round: number; week: number; label: string; slots: Slot[]; winner: string | null };
@@ -17,11 +19,30 @@ function phi(z: number) {
 export function ScenarioBracket({ games, params, names }: { games: Game[]; params: Params; names: Names }) {
   const [picks, setPicks] = useState<Record<number, string>>({});
   const sorted = [...games].sort((a, b) => a.round - b.round || a.id - b.id);
+  // Picks live in the address as game-seed pairs, so a bracket survives a refresh and can be shared.
+  const read = useRef(false);
+  useEffect(() => {
+    const bySeed = new Map(Object.entries(names).map(([id, n]) => [String(n.seed), id]));
+    const got: Record<number, string> = {};
+    for (const part of (readQuery("picks") ?? "").split(".")) {
+      const [game, seed] = part.split("-");
+      const id = bySeed.get(seed);
+      if (id && games.some((g) => String(g.id) === game && !g.winner)) got[Number(game)] = id;
+    }
+    setPicks(got);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!read.current) return void (read.current = true); // the first run comes before the address has been read
+    setQuery({ picks: Object.entries(picks).map(([g, id]) => `${g}-${names[id].seed}`).join(".") });
+  }, [picks]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A pick only counts while that team is still in the game: changing an earlier round can knock it out.
+  const winnerOf = (g: Game, a: string | null, b: string | null) => g.winner ?? (picks[g.id] === a || picks[g.id] === b ? picks[g.id] : undefined);
   const result = (gid: number): { w: string; l: string } | null => {
     const g = games.find((x) => x.id === gid)!;
     const a = resolve(g.slots[0]), b = resolve(g.slots[1]);
     if (!a || !b) return null;
-    const w = g.winner ?? picks[gid];
+    const w = winnerOf(g, a, b);
     return w ? { w, l: w === a ? b : a } : null;
   };
   function resolve(s: Slot): string | null {
@@ -39,21 +60,18 @@ export function ScenarioBracket({ games, params, names }: { games: Game[]; param
   let chosen = 0;
   for (const g of sorted) {
     const a = resolve(g.slots[0]), b = resolve(g.slots[1]);
-    const w = g.winner ?? picks[g.id];
+    const w = winnerOf(g, a, b);
     if (a && b && w && !g.winner) {
       path *= w === a ? prob(a, b) : 1 - prob(a, b);
       chosen++;
     }
   }
   const champ = games.find((g) => g.label === "Championship");
-  const champion = champ ? (champ.winner ?? picks[champ.id]) : null;
+  const champion = champ ? (result(champ.id)?.w ?? null) : null;
 
   return (
     <div className="mt-6">
-      <div className="mb-4 flex items-center gap-4">
-        <button type="button" onClick={() => setPicks({})} className="rounded-full border border-chalk/30 px-4 py-1.5 text-sm font-semibold">
-          Clear picks
-        </button>
+      <div className="mb-4 flex min-h-11 flex-wrap items-center gap-3">
         <p aria-live="polite" className="text-fog">
           {chosen > 0 ? (
             <>
@@ -69,17 +87,33 @@ export function ScenarioBracket({ games, params, names }: { games: Game[]; param
             "Click a team to pick the winner of each game."
           )}
         </p>
+        {chosen > 0 && (
+          <span className="flex flex-wrap gap-3 sm:ml-auto">
+            <CopyLink label="Copy link to this bracket" />
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                const was = picks;
+                setPicks({});
+                notice("Picks cleared.", { label: "Undo", run: () => setPicks(was) });
+              }}
+            >
+              Clear picks
+            </button>
+          </span>
+        )}
       </div>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
         {[...new Set(sorted.map((g) => g.round))].map((r) => (
           <div key={r}>
-            <h3 className="mb-2 font-semibold text-bulb">{sorted.find((g) => g.round === r && !/place/.test(g.label))?.label ?? "Consolation"}</h3>
+            <h3 className="mb-2 font-semibold">{sorted.find((g) => g.round === r && !/place/.test(g.label))?.label ?? "Consolation"}</h3>
             <ul className="space-y-3">
               {sorted
                 .filter((g) => g.round === r)
                 .map((g) => {
                   const a = resolve(g.slots[0]), b = resolve(g.slots[1]);
-                  const w = g.winner ?? picks[g.id];
+                  const w = winnerOf(g, a, b);
                   return (
                     <li key={g.id} className="rounded-md border border-chalk/10 bg-pitch/60">
                       {/place/.test(g.label) && <p className="border-b border-chalk/10 px-3 py-1 text-xs text-fog">{g.label}</p>}
@@ -90,7 +124,7 @@ export function ScenarioBracket({ games, params, names }: { games: Game[]; param
                           disabled={!id || !!g.winner || !a || !b}
                           onClick={() => id && setPicks((p) => ({ ...p, [g.id]: id }))}
                           aria-pressed={w === id}
-                          className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left disabled:cursor-default ${i === 0 ? "border-b border-chalk/10" : ""} ${w === id ? "bg-bulb/20 font-bold" : w ? "opacity-50" : "hover:bg-chalk/5"}`}
+                          className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left disabled:cursor-default ${i === 0 ? "border-b border-chalk/10" : ""} ${w === id ? "bg-chalk/15" : w ? "opacity-50" : "hover:bg-chalk/5"}`}
                         >
                           <span className="truncate">
                             {id ? (

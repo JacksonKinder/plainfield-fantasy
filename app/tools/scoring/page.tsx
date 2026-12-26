@@ -26,7 +26,7 @@ export default function Scoring() {
               <th>Manager</th>
               <th className="r">Real rank</th>
               {SCENARIOS.map((s) => (
-                <th key={s.id} className="r" title={s.blurb}>
+                <th key={s.id} className="r" data-tip={s.blurb} data-tap aria-description={s.blurb}>
                   {s.label}
                 </th>
               ))}

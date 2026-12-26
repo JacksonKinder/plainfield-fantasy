@@ -13,13 +13,14 @@ export function CommandPalette() {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLDialogElement>(null);
+  const list = useRef<HTMLUListElement>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setOpen((o) => !o);
       }
-      if (e.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -32,9 +33,11 @@ export function CommandPalette() {
     if (open) {
       setQ("");
       setSel(0);
-      setTimeout(() => input.current?.focus(), 0);
+      box.current?.showModal(); // the browser keeps focus inside and gives it back afterwards
+      input.current?.focus();
     }
   }, [open]);
+  useEffect(() => list.current?.children[sel]?.scrollIntoView({ block: "nearest" }), [sel]);
   const results = useMemo(() => {
     const s = q.trim().toLowerCase();
     if (!s) return items.slice(0, 12);
@@ -46,12 +49,13 @@ export function CommandPalette() {
   };
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="pointer-coarse:min-h-11 pointer-coarse:inline-flex pointer-coarse:items-center whitespace-nowrap rounded-full border border-chalk/25 px-3 py-1 text-sm text-fog hover:text-chalk" aria-label="Search the site">
-        Search <kbd className="ml-1 hidden text-xs sm:inline">⌘K</kbd>
+      <button type="button" onClick={() => setOpen(true)} className="bar-btn" aria-label="Search the site">
+        <svg viewBox="0 0 24 24" className="bar-icon sm:hidden" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20" /></svg>
+        <span className="max-sm:hidden">Search <kbd className="ml-1 text-xs">⌘K</kbd></span>
       </button>
       {open && (
-        <div role="dialog" aria-modal="true" aria-label="Search" className="fixed inset-0 z-50 grid place-items-start bg-black/60 p-4 pt-24" onClick={() => setOpen(false)}>
-          <div className="palette-pop mx-auto w-full max-w-xl rounded-lg border border-chalk/20 bg-pitch overlay-solid shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <dialog ref={box} aria-label="Search" className="palette" onClose={() => setOpen(false)} onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
+          <div className="palette-pop w-full overflow-hidden rounded-[14px] border border-chalk/20">
             <input
               ref={input}
               value={q}
@@ -71,21 +75,23 @@ export function CommandPalette() {
                 if (e.key === "Enter" && results[sel]) go(results[sel].href);
               }}
               placeholder="Search managers, players, pages, seasons"
-              className="w-full rounded-t-lg border-b border-chalk/15 bg-transparent px-4 py-3 text-lg outline-none placeholder:text-fog"
+              className="w-full border-b border-chalk/15 bg-transparent px-4 py-3 text-lg outline-none placeholder:text-fog"
             />
-            <ul className="max-h-80 overflow-y-auto p-2">
+            <div className="max-h-80 overflow-y-auto overscroll-contain p-1.5" data-rubber="y">
+            <ul ref={list}>
               {results.map((r, i) => (
                 <li key={r.href + r.label} className="play-li" style={{ "--i": Math.min(i, 9) } as React.CSSProperties}>
-                  <button type="button" onClick={() => go(r.href)} onMouseEnter={() => setSel(i)} className={`play-card flex w-full items-center justify-between rounded px-3 py-2 text-left ${i === sel ? "sel bg-bulb/20" : ""}`}>
+                  <button type="button" onClick={() => go(r.href)} onMouseEnter={() => setSel(i)} className={`flex w-full items-center justify-between gap-4 rounded-lg px-3 py-2 text-left ${i === sel ? "bg-chalk/12" : ""}`}>
                     <span>{r.label}</span>
-                    <span className="play-tag text-sm text-fog">{r.hint}</span>
+                    <span className="shrink-0 text-sm text-fog">{r.hint}</span>
                   </button>
                 </li>
               ))}
-              {!results.length && <li className="px-3 py-4 text-fog">Nothing found.</li>}
+              {!results.length && <li className="px-3 py-4 text-fog">{items.length ? `Nothing matches "${q}".` : loaded ? "Loading pages..." : "Search could not load. Close it and try again."}</li>}
             </ul>
+            </div>
           </div>
-        </div>
+        </dialog>
       )}
     </>
   );

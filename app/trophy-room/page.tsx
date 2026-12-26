@@ -11,11 +11,12 @@ export const metadata = { title: "Trophy room" };
 
 export default function TrophyRoom() {
   const m = getModel();
-  const seasons = [...m.seasons].reverse();
+  const seasons = [...m.seasons].reverse().filter((s) => s.champion);
+  const playing = m.seasons.find((s) => !s.champion);
   const board = careers().filter((c) => c.titles || c.runnerUps);
   return (
     <>
-      {seasons[0]?.champion && <Confetti />}
+      {!playing && <Confetti />}
       <PageTitle title="Trophy room" sub="Every champion in league history." />
       <LeagueBanner />
       <Plain>
@@ -29,7 +30,7 @@ export default function TrophyRoom() {
           const champ = s.champion;
           const ct = champ ? teamIn(s.year, champ) : null;
           return (
-            <article key={s.year} className="tilt trophy-card relative rounded-lg border border-chalk/10 bg-pitch p-5">
+            <article key={s.year} className="relative rounded-lg border border-chalk/10 bg-pitch p-5">
               {champ && ct && <Trophy className="absolute right-4 top-4 h-14 w-14" />}
               <p className="display num text-5xl text-bulb">{s.year}</p>
               {champ && ct ? (
@@ -50,18 +51,16 @@ export default function TrophyRoom() {
                   </p>
                   <p className="text-sm text-fog">Third: {s.third ? <Chip id={s.third} /> : "-"}</p>
                 </>
-              ) : (
-                <p className="mt-2 text-lg text-fog">Playoffs in progress. The champion will be crowned here.</p>
-              )}
+              ) : null}
             </article>
           );
         })}
       </div>
 
       <Section title="Title count">
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="divide-y divide-chalk/10 rounded-md border border-chalk/10 bg-pitch/60">
           {board.map((c) => (
-            <li key={c.id} className="flex items-center justify-between rounded-md border border-chalk/10 bg-pitch/60 px-4 py-3">
+            <li key={c.id} className="flex items-center justify-between px-4 py-3">
               <Link href={`/teams/${encodeURIComponent(c.id)}`} className="font-semibold hover:text-bulb">
                 {manager(c.id).name}
               </Link>

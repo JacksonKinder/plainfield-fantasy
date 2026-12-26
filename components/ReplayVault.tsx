@@ -9,7 +9,7 @@ export function ReplayVault({ entries, checked }: { entries: VaultEntry[]; check
   const list = useMemo(() => entries.filter((e) => kind === "all" || e.verdict.kind === kind), [entries, kind]);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const picked = list.find((e) => e.id === pickedId) ?? list[0] ?? null;
-  const chip = (on: boolean) => `rounded-full border px-4 py-1.5 text-sm font-semibold ${on ? "border-bulb bg-bulb text-turf" : "border-chalk/20 text-fog hover:text-chalk"}`;
+  const chip = (on: boolean) => `rounded-full border px-4 py-1.5 text-sm font-semibold ${on ? "border-chalk bg-chalk text-turf" : "border-chalk/20 text-fog hover:text-chalk"}`;
   const counts = { decided: entries.filter((e) => e.verdict.kind === "decided").length, bench: entries.filter((e) => e.verdict.kind === "bench").length };
 
   if (!picked) return <p className="mt-6 rounded-md border border-chalk/10 bg-pitch p-4">No play in the data decided a league matchup yet.</p>;

@@ -90,10 +90,10 @@ export default function DraftDay() {
             round. Check your league&apos;s keeper rule before you decide.
           </p>
         </Plain>
-        <div className="space-y-3">
+        <div className="divide-y divide-chalk/10 rounded-md border border-chalk/10 bg-pitch/60">
           {keepers.map((k) => (
-            <details key={k.ownerId} className="rounded-md border border-chalk/10 bg-pitch/60 px-4 py-3">
-              <summary className="cursor-pointer font-semibold" style={{ color: manager(k.ownerId).color }}>
+            <details key={k.ownerId} className="px-4 py-2.5">
+              <summary className="cursor-pointer font-semibold pointer-coarse:py-1.5" style={{ color: manager(k.ownerId).color }}>
                 {manager(k.ownerId).name}{" "}
                 <span className="font-normal text-fog">
                   {k.rows[0] ? `best bargain: ${k.rows[0].name} (${signed(k.rows[0].surplus, 0)})` : "no drafted players"}
