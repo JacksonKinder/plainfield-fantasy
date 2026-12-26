@@ -1,6 +1,6 @@
 # Fantasy site: UI cleanup and 25 interactions
 
-December 26, 2026. Branch `feel-and-cleanup`. **Not published.** Same rules as the C4TT dashboard pass: no features or data removed, no new packages, league numbers untouched.
+December 26, 2026. Branch `feel-and-cleanup`. **Live since December 26, 2026** (merge `bab8ec8`). Same rules as the C4TT dashboard pass: no features or data removed, no new packages, league numbers untouched.
 
 ## Biggest problems fixed
 
@@ -90,4 +90,4 @@ Also new: filters, standings view, trades and playoff picks are kept in the addr
 
 ## Undo
 
-Nothing is live. After publishing, reverting the merge commit restores the old look; no data or settings change.
+Revert merge commit `bab8ec8` and push to restore the old look; no data or settings change.
