@@ -1,9 +1,11 @@
 import { gameRecords, seasonRecords, streaks, type GameLine } from "@/lib/stats";
 import { f1, f2, rec, signed } from "@/lib/format";
 import { Chip, Plain, PageTitle, Scroll, Section } from "@/components/ui";
+import { ShowMore } from "@/components/ShowMore";
 
 function GameTable({ rows, margin }: { rows: GameLine[]; margin?: boolean }) {
   return (
+    <ShowMore total={rows.length}>
     <Scroll>
       <table className="tbl">
         <thead>
@@ -37,6 +39,7 @@ function GameTable({ rows, margin }: { rows: GameLine[]; margin?: boolean }) {
         </tbody>
       </table>
     </Scroll>
+    </ShowMore>
   );
 }
 
@@ -87,65 +90,61 @@ export default function Records() {
       </Section>
       <Section title="Biggest blowouts">
         <GameTable rows={g.blowouts} margin />
-        <Plain>
-          <p>Margin is the winner&apos;s score minus the loser&apos;s score. A bigger number is a worse beating.</p>
-        </Plain>
       </Section>
       <Section title="Closest finishes">
         <GameTable rows={g.closest} margin />
       </Section>
       <Section title="Scored big and still lost">
         <GameTable rows={g.highLoss} />
-        <Plain>
-          <p>These managers had a great week and lost anyway because their opponent had a better one. Bad luck, not bad managing.</p>
-        </Plain>
       </Section>
       <Section title="Won with a tiny score">
         <GameTable rows={g.lowWin} />
       </Section>
 
-      <Section title="Longest winning streaks">
-        <StreakTable rows={st.win} />
-      </Section>
-      <Section title="Longest losing streaks">
-        <StreakTable rows={st.loss} />
-        <Plain>
-          <p>A streak is consecutive games won (or lost) in a row. Streaks carry across seasons, so a run can start in December and end the next September.</p>
-        </Plain>
-      </Section>
+      <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
+        <Section title="Longest winning streaks">
+          <StreakTable rows={st.win} />
+        </Section>
+        <Section title="Longest losing streaks">
+          <StreakTable rows={st.loss} />
+        </Section>
+      </div>
+      <Plain>
+        <p>A streak is games won (or lost) in a row. Streaks carry across seasons, so a run can start in December and end the next September.</p>
+      </Plain>
 
       <Section title="Best and worst seasons">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
           <div>
-            <h3 className="mb-2 font-semibold text-bulb">Most points in a season</h3>
+            <h3 className="mb-2 font-semibold">Most points in a season</h3>
             <SeasonTable rows={sr.mostPoints} show={(t) => f1(t.pf)} />
           </div>
           <div>
-            <h3 className="mb-2 font-semibold text-bulb">Fewest points in a season</h3>
+            <h3 className="mb-2 font-semibold">Fewest points in a season</h3>
             <SeasonTable rows={sr.fewestPoints} show={(t) => f1(t.pf)} />
           </div>
           <div>
-            <h3 className="mb-2 font-semibold text-bulb">Best regular-season record</h3>
+            <h3 className="mb-2 font-semibold">Best regular-season record</h3>
             <SeasonTable rows={sr.bestRecord} show={(t) => rec(t.wins, t.losses, t.ties)} />
           </div>
           <div>
-            <h3 className="mb-2 font-semibold text-bulb">Worst regular-season record</h3>
+            <h3 className="mb-2 font-semibold">Worst regular-season record</h3>
             <SeasonTable rows={sr.worstRecord} show={(t) => rec(t.wins, t.losses, t.ties)} />
           </div>
           <div>
-            <h3 className="mb-2 font-semibold text-bulb">Luckiest seasons</h3>
+            <h3 className="mb-2 font-semibold">Luckiest seasons</h3>
             <SeasonTable rows={sr.luckiest} show={(t) => signed(t.luck)} />
           </div>
           <div>
-            <h3 className="mb-2 font-semibold text-bulb">Unluckiest seasons</h3>
+            <h3 className="mb-2 font-semibold">Unluckiest seasons</h3>
             <SeasonTable rows={sr.unluckiest} show={(t) => signed(t.luck)} />
           </div>
           <div>
-            <h3 className="mb-2 font-semibold text-bulb">Most consistent</h3>
+            <h3 className="mb-2 font-semibold">Most consistent</h3>
             <SeasonTable rows={sr.mostConsistent} show={(t) => `±${f1(t.weeklyStdev)}`} />
           </div>
           <div>
-            <h3 className="mb-2 font-semibold text-bulb">Boom or bust</h3>
+            <h3 className="mb-2 font-semibold">Boom or bust</h3>
             <SeasonTable rows={sr.boomBust} show={(t) => `±${f1(t.weeklyStdev)}`} />
           </div>
         </div>

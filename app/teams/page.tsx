@@ -1,8 +1,9 @@
+import { ViewTransition } from "react";
 import Link from "next/link";
 import { getModel, manager } from "@/lib/league";
 import { careers } from "@/lib/stats";
 import { f1, pct, rec } from "@/lib/format";
-import { Chip, Plain, PageTitle, Section } from "@/components/ui";
+import { Chip, PageTitle, Section } from "@/components/ui";
 import { Helmet3D } from "@/components/Helmet";
 
 export const metadata = { title: "Teams and managers" };
@@ -16,13 +17,14 @@ export default function Teams() {
     const t = m.current.teams.find((x) => x.ownerId === c.id);
     return (
       <li key={c.id}>
+        <ViewTransition name={`team-${c.id}`} share="grow" default="none">
         <Link
           href={`/teams/${encodeURIComponent(c.id)}`}
+          data-plain
           className="relative block rounded-lg border border-chalk/10 bg-pitch p-4 transition-colors hover:border-bulb/60 hover:bg-sideline"
-          style={{ borderTop: `4px solid ${manager(c.id).color}` }}
         >
           <Helmet3D color={manager(c.id).color} className="absolute right-3 top-3" />
-          <p className="text-lg font-semibold">
+          <p className="text-lg font-semibold" data-owner={c.id}>
             <Chip id={c.id} link={false} />
           </p>
           {t && <p className="mt-1 truncate text-fog">{t.teamName}</p>}
@@ -33,17 +35,13 @@ export default function Teams() {
             {c.titles} {c.titles === 1 ? "title" : "titles"} · {c.playoffs} playoff trips · {f1(c.ppg)} points a game
           </p>
         </Link>
+        </ViewTransition>
       </li>
     );
   };
   return (
     <>
       <PageTitle title="Teams and managers" sub="Everyone who has played in the league." />
-      <Plain>
-        <p>
-          Open a manager to see every season, every team name and their record against everyone else.
-        </p>
-      </Plain>
       <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{current.map(card)}</ul>
       {former.length > 0 && (
         <Section title="Former managers">

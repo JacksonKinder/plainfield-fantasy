@@ -1,10 +1,12 @@
+import { ViewTransition } from "react";
 import Link from "next/link";
 import { getModel, manager } from "@/lib/league";
 import { careers, pair } from "@/lib/stats";
 import { f1, pct, rec, signed } from "@/lib/format";
-import { Chip, Plain, PageTitle, Scroll, Section } from "@/components/ui";
+import { Avatar, Chip, Plain, Scroll, Section } from "@/components/ui";
 import { hasNfl, rosterUsage } from "@/lib/nfl";
 import { badgesFor } from "@/lib/stories";
+import { Stats } from "@/components/Stats";
 import { UsageTable } from "@/components/usage";
 import { muffedCitation, muffedMeta, muffedNotes } from "@/lib/muffed";
 
@@ -37,44 +39,36 @@ export default async function ManagerPage({ params }: { params: Promise<{ id: st
     .filter((x) => x.p.w + x.p.l + x.p.t > 0)
     .sort((a, b) => b.p.w + b.p.l + b.p.t - (a.p.w + a.p.l + a.p.t));
   const badges = badgesFor(id);
-  // Every name this team has gone by, oldest first; seasons in a row under the same name are joined.
-  const nameRuns = [...rows].reverse().reduce<{ name: string; from: number; to: number }[]>((acc, { t, s }) => {
-    const last = acc.at(-1);
-    if (last && last.name === t.teamName) last.to = s.year;
-    else acc.push({ name: t.teamName, from: s.year, to: s.year });
-    return acc;
-  }, []);
   const usage = me.active && hasNfl() ? rosterUsage(id) : [];
-  const notes = me.active ? muffedNotes(id) : [];
+  const allNotes = me.active ? muffedNotes(id) : [];
+  const notes = allNotes.filter((p) => p.note);
+  const noNote = allNotes.filter((p) => !p.note);
 
   return (
     <>
-      <PageTitle title={me.name} sub={me.active ? "Current manager" : "Former manager"} />
-      <Section title={nameRuns.length > 1 ? "Team names through the years" : "Team name"}>
-        <ol className="flex flex-wrap gap-2">
-          {nameRuns.map((n, k) => (
-            <li key={n.from} className={`rounded-full border px-3 py-1 text-sm ${k === nameRuns.length - 1 ? "border-bulb/60 text-chalk" : "border-chalk/15 text-fog"}`}>
-              <span className="font-semibold">{n.name}</span> <span className="num text-xs">{n.from === n.to ? n.from : `${n.from} to ${n.to}`}</span>
-            </li>
-          ))}
-        </ol>
-      </Section>
-      <p className="mt-2 text-lg" style={{ color: me.color }}>
-        <Chip id={id} link={false} />
-      </p>
-
+      <ViewTransition name={`team-${id}`} share="grow" default="none">
+        <header className="flex items-center gap-4 pt-10">
+          <Avatar id={id} size={72} />
+          <div className="min-w-0">
+            <h1 className="display break-words text-5xl sm:text-6xl">{me.name}</h1>
+            <p className="mt-1 truncate text-lg text-fog">{me.active ? rows[0]?.t.teamName : `Former manager · ${rows[0]?.t.teamName}`}</p>
+          </div>
+        </header>
+      </ViewTransition>
       {badges.length > 0 && (
-        <ul className="mt-5 flex flex-wrap gap-2">
+        <ul aria-label="Badges" className="mt-4 flex flex-wrap gap-2">
           {badges.map((b) => (
-            <li key={b.title} title={`${b.blurb} (${b.detail})`} className="rounded-full border border-bulb/50 bg-pitch px-3 py-1 text-sm font-semibold text-bulb">
-              {b.title}
+            <li key={b.title}>
+              <button type="button" data-tap data-tip={`${b.blurb} (${b.detail})`} className="rounded-full border border-chalk/25 px-3 py-1 text-sm font-semibold pointer-coarse:min-h-11">
+                {b.title}
+                <span className="sr-only">: {b.blurb} ({b.detail})</span>
+              </button>
             </li>
           ))}
         </ul>
       )}
 
-      <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
+      <Stats items={[
           ["All-time record", rec(c.wins, c.losses, c.ties)],
           ["Win rate", pct(c.winPct)],
           ["Titles", `${c.titles} (${c.runnerUps} runner-up)`],
@@ -83,13 +77,7 @@ export default async function ManagerPage({ params }: { params: Promise<{ id: st
           ["Best season", c.bestSeason ? `${rec(c.bestSeason.wins, c.bestSeason.losses, c.bestSeason.ties)} (${c.bestSeason.season})` : "None"],
           ["Total luck", signed(c.luck)],
           ["Seasons", String(c.seasons)],
-        ].map(([k, v]) => (
-          <div key={k} className="rounded-md border border-chalk/10 bg-pitch p-3">
-            <dt className="text-sm text-fog">{k}</dt>
-            <dd className="display num mt-1 text-3xl">{v}</dd>
-          </div>
-        ))}
-      </dl>
+        ]} />
       <Plain>
         <p>
           Win rate counts ties as half a win. Luck is wins gained or lost from who they happened to play, added up over every season. A big plus
@@ -118,12 +106,13 @@ export default async function ManagerPage({ params }: { params: Promise<{ id: st
                 <p className="font-semibold">
                   {p.name} <span className="text-sm font-normal text-fog">{p.pos} · {p.team}</span>
                 </p>
-                <p className={p.note ? "text-[0.95rem]" : "text-sm text-fog"}>{p.note ?? "No verified figure on file yet (often a rookie)."}</p>
+                <p className="text-[0.95rem]">{p.note}</p>
               </li>
             ))}
           </ul>
+          {noNote.length > 0 && <p className="mt-2 text-sm text-fog">No verified figure yet: {noNote.map((p) => p.name).join(", ")}.</p>}
           <p className="mt-2 text-xs text-fog">
-            {muffedCitation(notes)} <a className="underline" href={muffedMeta.sourceUrl}>muffed.ai</a>
+            {muffedCitation(allNotes)} <a className="underline" href={muffedMeta.sourceUrl}>muffed.ai</a>
           </p>
           <Plain>
             <p>

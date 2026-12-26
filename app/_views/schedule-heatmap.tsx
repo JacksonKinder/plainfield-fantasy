@@ -38,7 +38,7 @@ export default async function Heatmap({ params }: { params: Promise<{ year: stri
               <tr>
                 <th>Scores of</th>
                 {ids.map((id) => (
-                  <th key={id} className="!text-center" title={`${manager(id).name}'s schedule`}>
+                  <th key={id} className="!text-center" data-tip={`${manager(id).name}'s schedule`} data-tap>
                     {manager(id).name.slice(0, 6)}
                   </th>
                 ))}
@@ -58,7 +58,8 @@ export default async function Heatmap({ params }: { params: Promise<{ year: stri
                         key={b}
                         className={`num ${a === b ? "font-bold ring-1 ring-inset ring-bulb/60" : ""}`}
                         style={{ background: g ? shade(c.w / g) : "transparent" }}
-                        title={`${manager(a).name}'s scores on ${manager(b).name}'s schedule: ${c.w}-${c.l}`}
+                        data-tap
+                        data-tip={`${manager(a).name}'s scores on ${manager(b).name}'s schedule: ${c.w}-${c.l}`}
                       >
                         {c.w}-{c.l}
                       </td>

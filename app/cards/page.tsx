@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cardOf, identityIds } from "@/lib/identity";
 import { CardFront } from "@/components/IdentityCard";
+import { Reel } from "@/components/Reel";
 import { Plain, PageTitle, Section } from "@/components/ui";
 
 export const metadata = { title: "Manager cards" };
@@ -17,7 +18,7 @@ export default function Cards() {
         </p>
       </Plain>
       <Section title="The set">
-        <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <Reel total={cards.length} className="sm:grid sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
           {cards.map((c) => (
             <li key={c.id} className="flex justify-center">
               <Link href={`/cards/${encodeURIComponent(c.id)}`} className="block aspect-[5/7] w-full max-w-xs transition hover:-translate-y-1">
@@ -25,7 +26,7 @@ export default function Cards() {
               </Link>
             </li>
           ))}
-        </ul>
+        </Reel>
       </Section>
     </>
   );

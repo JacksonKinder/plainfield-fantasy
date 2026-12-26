@@ -9,10 +9,10 @@ export function MoveList({ moves, empty = "No moves recorded for this season." }
     <ul className="mt-6 divide-y divide-chalk/10 rounded-md border border-chalk/10 bg-pitch/60">
       {moves.map((mv, i) => (
         <li key={i} className="px-4 py-3 text-[0.95rem]">
-          <p className="flex flex-wrap items-center gap-2">
-            <span className={`rounded px-2 py-0.5 text-xs font-bold ${mv.kind === "trade" ? "bg-bulb text-turf" : "bg-chalk/10"}`}>{mv.kind}</span>
+          <p>
+            <span className="font-semibold capitalize">{mv.kind}</span>{" "}
             <span className="text-fog">
-              {when(mv.when)} · week {mv.week}
+              · {when(mv.when)} · week {mv.week}
             </span>
           </p>
           <div className={`mt-2 grid gap-3 ${mv.teams.length > 1 ? "sm:grid-cols-2" : ""}`}>

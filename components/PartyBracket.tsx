@@ -15,7 +15,7 @@ function Side({ e, score, week, won }: { e: Entrant; score?: number; week?: numb
         </span>{" "}
         <span className="num text-sm text-fog">{e.year}</span>
         {e.champ && (
-          <span className="ml-1 text-xs text-bulb" title="Won the real title that season">
+          <span className="ml-1 text-xs text-bulb" data-tip="Won the real title that season" data-tap>
             champ
           </span>
         )}

@@ -101,7 +101,7 @@ export function RosterTimeline({ history }: { history: RosterHistory }) {
                 onClick={() => go(k)}
                 aria-current={k === i ? "step" : undefined}
                 aria-label={`${x.week === 0 ? "Draft day" : `Week ${x.week}${x.label !== `Week ${x.week}` ? `, ${x.label}` : ""}`}${x.result ? `, ${outcomeWord[x.result.outcome]}` : ""}`}
-                className={`num min-h-11 min-w-11 rounded-full border px-3 text-sm font-semibold ${k === i ? "border-bulb bg-bulb text-turf" : `${tone(x)} hover:border-chalk/60`}`}
+                className={`num min-h-11 min-w-11 rounded-full border px-3 text-sm font-semibold ${k === i ? "border-chalk bg-chalk text-turf" : `${tone(x)} hover:border-chalk/60`}`}
               >
                 {chipText(x)}
               </button>

@@ -22,7 +22,7 @@ export default function Tv() {
   });
   const big = "text-2xl";
   const slides = [
-    <table key="s" className="tbl">
+    <div key="s" className="overflow-x-auto"><table className="tbl">
       <tbody>
         {cur.teams.map((t) => (
           <tr key={t.rosterId} className={big}>
@@ -34,8 +34,8 @@ export default function Tv() {
           </tr>
         ))}
       </tbody>
-    </table>,
-    <table key="p" className="tbl">
+    </table></div>,
+    <div key="p" className="overflow-x-auto"><table className="tbl">
       <tbody>
         {power.map((r) => (
           <tr key={r.ownerId} className={big}>
@@ -46,7 +46,7 @@ export default function Tv() {
           </tr>
         ))}
       </tbody>
-    </table>,
+    </table></div>,
     <ul key="o" className="space-y-3">
       {odds.rows.map((r) => (
         <li key={r.ownerId} className="flex items-center gap-4 text-2xl">

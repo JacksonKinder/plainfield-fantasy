@@ -15,9 +15,6 @@ export default function WhatsNew() {
           tags on current rosters. It is built from the same league data as the rest of the site, so it updates when the data does, not minute
           by minute.
         </p>
-        <p>
-          If you picked your team on the My team page, the list starts with just your team. Use the buttons to see the whole league.
-        </p>
       </Plain>
       <WhatsNewFeed feed={feed} validIds={teamCards().map((c) => c.id)} />
     </>

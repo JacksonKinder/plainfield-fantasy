@@ -48,7 +48,7 @@ export function HearRecap({ text, label = "Hear the recap" }: { text: string; la
       type="button"
       onClick={on ? stop : start}
       aria-pressed={on}
-      className="inline-flex items-center gap-2 rounded-full border border-bulb/50 px-3 py-1 text-sm font-semibold text-bulb hover:bg-bulb hover:text-turf pointer-coarse:min-h-11"
+      className="btn"
     >
       <span aria-hidden="true">{on ? "■" : "▶"}</span> {on ? "Stop" : label}
     </button>

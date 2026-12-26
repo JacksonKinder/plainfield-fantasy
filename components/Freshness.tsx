@@ -24,10 +24,10 @@ export function Freshness({ at, label = "League data updated", staleMin }: { at:
   const stale = now != null && age > (staleMin ?? (isGameWindow() ? 90 : 30 * 60)) * 60_000;
   return (
     <span
-      title={new Date(at).toLocaleString("en-US", { timeZone: "America/New_York" }) + " ET"}
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs ${stale ? "border-amber-400/60 text-amber-300" : "border-chalk/20 text-fog"}`}
+      data-tap
+      data-tip={new Date(at).toLocaleString("en-US", { timeZone: "America/New_York" }) + " ET"}
+      className={`inline-flex items-center gap-1.5 ${stale ? "text-amber-300" : "text-fog"}`}
     >
-      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${stale ? "bg-amber-400" : "bg-win"}`} />
       {label} {now == null ? "" : ago(age)}
       {stale && <span className="sr-only"> (older than expected)</span>}
     </span>

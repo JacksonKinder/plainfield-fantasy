@@ -18,7 +18,7 @@ export function BigPlayReplays({ plays, seasons, total, focusId, notice }: { pla
   const [pickedId, setPickedId] = useState<string | null>(focusId ?? null);
   const play = list.find((p) => p.id === pickedId) ?? list[0] ?? null;
 
-  const chip = (on: boolean) => `rounded-full border px-4 py-1.5 text-sm font-semibold ${on ? "border-bulb bg-bulb text-turf" : "border-chalk/20 text-fog hover:text-chalk"}`;
+  const chip = (on: boolean) => `rounded-full border px-4 py-1.5 text-sm font-semibold ${on ? "border-chalk bg-chalk text-turf" : "border-chalk/20 text-fog hover:text-chalk"}`;
 
   if (!play) {
     return (

@@ -13,7 +13,7 @@ export default function Live() {
   });
   return (
     <>
-      <PageTitle title="Live scores" sub="Game-day scoreboard. It refreshes by itself every minute." />
+      <PageTitle title="Live scores" sub="Refreshes by itself every minute." />
       <Plain>
         <p>
           This page asks Sleeper for the latest scores every 60 seconds while it is open, so you can leave it on a second screen on Sunday. Scores

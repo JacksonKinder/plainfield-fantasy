@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ALERTS_API, ALERT_CATEGORIES, MAX_WATCH } from "@/lib/alerts-client";
+import { notice } from "@/lib/feel";
+import { HoldButton } from "./HoldButton";
+import { SwipeRow } from "./SwipeRow";
 import { useMyTeam } from "./useMyTeam";
 
 type Support = "checking" | "unsupported" | "ios-browser" | "ready";
@@ -31,7 +34,8 @@ export function AlertsPanel({ teams, players }: { teams: { id: string; name: str
   const [sub, setSub] = useState<PushSubscription | null>(null);
   const [prefs, setPrefs] = useState<Prefs>(DEFAULTS);
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [saved, setSaved] = useState(DEFAULTS);
   const [mutedUntil, setMutedUntil] = useState<string | null>(null);
   const [lastTick, setLastTick] = useState<string | null | undefined>(undefined); // undefined: not known yet
 
@@ -51,10 +55,12 @@ export function AlertsPanel({ teams, players }: { teams: { id: string; name: str
       try {
         const j = await call("get", { endpoint: existing.endpoint, auth: existing.toJSON().keys?.auth });
         if (alive && j.saved) {
-          setPrefs({
+          const p: Prefs = {
             categories: j.prefs.categories, mineOnly: j.prefs.mine_only, quietStart: j.prefs.quiet_start, quietEnd: j.prefs.quiet_end, watch: j.prefs.watch ?? [],
             leagueLevel: j.prefs.league_level ?? "all", digest: !!j.prefs.digest,
-          });
+          };
+          setPrefs(p);
+          setSaved(p);
           setMutedUntil(j.prefs.muted_until ?? null);
         }
       } catch {
@@ -89,11 +95,12 @@ export function AlertsPanel({ teams, players }: { teams: { id: string; name: str
       digest: p.digest,
       tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York",
     });
+    setSaved(p);
   }
 
   async function turnOn() {
     setBusy(true);
-    setNote(null);
+    setProblem(null);
     try {
       // Ask first, straight from the tap: iPhones only allow the request in direct response to one.
       const perm = await Notification.requestPermission();
@@ -104,38 +111,58 @@ export function AlertsPanel({ teams, players }: { teams: { id: string; name: str
       const s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
       await save(s, prefs);
       setSub(s);
-      setNote("Alerts are on. Send a test to check it works.");
+      notice("Alerts are on.", { label: "Send a test", run: () => sendTest(s) });
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Something went wrong.");
+      setProblem(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
       setBusy(false);
     }
   }
 
-  async function act(kind: "save" | "test" | "off" | "mute" | "unmute") {
+  async function sendTest(s: PushSubscription) {
+    await call("test", { endpoint: s.endpoint, auth: s.toJSON().keys?.auth }).then(
+      () => notice("Test sent. It should arrive within a few seconds."),
+      (e) => setProblem(e instanceof Error ? e.message : "The test could not be sent."),
+    );
+  }
+
+  // Shows the change at once and puts it back if the server says no.
+  async function mute(on: boolean) {
+    if (!sub || busy) return;
+    const before = mutedUntil;
+    setBusy(true);
+    setProblem(null);
+    setMutedUntil(on ? new Date(Date.now() + 24 * 3600e3).toISOString() : null);
+    try {
+      const j = await call("mute", { endpoint: sub.endpoint, auth: sub.toJSON().keys?.auth, hours: on ? 24 : 0 });
+      setMutedUntil(typeof j.mutedUntil === "string" ? j.mutedUntil : null);
+    } catch (e) {
+      setMutedUntil(before);
+      notice(`${on ? "Not muted" : "Still muted"}. ${e instanceof Error ? e.message : "Something went wrong."}`, { ok: false });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function act(kind: "save" | "test" | "off") {
     if (!sub) return;
     setBusy(true);
-    setNote(null);
+    setProblem(null);
     try {
       const auth = sub.toJSON().keys?.auth;
       if (kind === "save") {
         await save(sub, prefs);
-        setNote("Saved.");
+        notice("Settings saved.");
       } else if (kind === "test") {
-        await call("test", { endpoint: sub.endpoint, auth });
-        setNote("Test sent. It should arrive within a few seconds.");
-      } else if (kind === "mute" || kind === "unmute") {
-        const j = await call("mute", { endpoint: sub.endpoint, auth, hours: kind === "mute" ? 24 : 0 });
-        setMutedUntil(typeof j.mutedUntil === "string" ? j.mutedUntil : null);
-        setNote(kind === "mute" ? "Muted for 24 hours. Nothing is sent to this device until then." : "Alerts are back on.");
+        await sendTest(sub);
       } else {
         await call("remove", { endpoint: sub.endpoint, auth });
         await sub.unsubscribe();
         setSub(null);
-        setNote("Alerts are off on this device.");
+        notice("Alerts are off on this device.");
       }
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Something went wrong.");
+      setProblem(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
       setBusy(false);
     }
@@ -144,6 +171,7 @@ export function AlertsPanel({ teams, players }: { teams: { id: string; name: str
   const toggle = (id: string) =>
     setPrefs((p) => ({ ...p, categories: p.categories.includes(id) ? p.categories.filter((c) => c !== id) : [...p.categories, id] }));
 
+  const dirty = JSON.stringify(prefs) !== JSON.stringify(saved);
   const muted = !!mutedUntil && new Date(mutedUntil).getTime() > Date.now();
 
   if (!ALERTS_API) return <p className="mt-6 rounded-md border border-chalk/10 bg-pitch p-4">Alerts are built but not switched on yet. Check back soon.</p>;
@@ -158,16 +186,15 @@ export function AlertsPanel({ teams, players }: { teams: { id: string; name: str
   if (support === "unsupported") return <p className="mt-6 rounded-md border border-chalk/10 bg-pitch p-4">This browser cannot receive alerts. Try Chrome, Edge, Firefox or Safari, or the app on your phone.</p>;
 
   return (
-    <div className="mt-6 space-y-6">
-      <fieldset className="rounded-md border border-chalk/10 bg-pitch p-4">
-        <legend className="px-1 font-semibold">What to send</legend>
-        <ul className="space-y-3">
+    <div className="mt-6">
+      <Group title="What to send">
+        <ul className="grid gap-x-8 gap-y-3 md:grid-cols-2">
           {ALERT_CATEGORIES.map((c) => {
             const off = c.needsTeam && !team;
             return (
               <li key={c.id}>
                 <label className={`flex gap-3 ${off ? "opacity-50" : ""}`}>
-                  <input type="checkbox" className="mt-1 h-4 w-4 accent-[#ff8433]" checked={!off && prefs.categories.includes(c.id)} disabled={off} onChange={() => toggle(c.id)} />
+                  <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-[#ff8433]" checked={!off && prefs.categories.includes(c.id)} disabled={off} onChange={() => toggle(c.id)} />
                   <span>
                     <span className="font-semibold">{c.label}</span>
                     <span className="block text-sm text-fog">{c.note}{off ? " Pick your team first." : ""}</span>
@@ -177,37 +204,34 @@ export function AlertsPanel({ teams, players }: { teams: { id: string; name: str
             );
           })}
         </ul>
-      </fieldset>
+      </Group>
 
-      <WatchList players={players} watch={prefs.watch} enabled={prefs.categories.includes("watch")} onChange={(watch) => setPrefs((p) => ({ ...p, watch }))} />
+      <WatchList players={players} watch={prefs.watch} enabled={prefs.categories.includes("watch")} onChange={(change) => setPrefs((p) => ({ ...p, watch: change(p.watch) }))} />
 
-      <fieldset className="rounded-md border border-chalk/10 bg-pitch p-4">
-        <legend className="px-1 font-semibold">News about other teams</legend>
+      <Group title="News about other teams">
         {([
           ["big", "Only the big stuff", "Trades, matchup finals, playoff spots, records, big plays and the champion. Waiver claims, close games and recaps are skipped, unless they involve your team."],
           ["all", "Everything", "Also every waiver claim, close games late in the week and recap notices."],
         ] as const).map(([id, label, note]) => (
           <label key={id} className="mt-2 flex gap-3 first:mt-0">
-            <input type="radio" name="league-level" className="mt-1 h-4 w-4 accent-[#ff8433]" checked={prefs.leagueLevel === id} onChange={() => setPrefs((p) => ({ ...p, leagueLevel: id }))} />
+            <input type="radio" name="league-level" className="mt-1 h-4 w-4 shrink-0 accent-[#ff8433]" checked={prefs.leagueLevel === id} onChange={() => setPrefs((p) => ({ ...p, leagueLevel: id }))} />
             <span>{label}<span className="block text-sm text-fog">{note}</span></span>
           </label>
         ))}
-      </fieldset>
+      </Group>
 
-      <fieldset className="rounded-md border border-chalk/10 bg-pitch p-4">
-        <legend className="px-1 font-semibold">Whose news</legend>
+      <Group title="Whose news">
         {team ? (
           <label className="flex gap-3">
-            <input type="checkbox" className="mt-1 h-4 w-4 accent-[#ff8433]" checked={prefs.mineOnly} onChange={(e) => setPrefs((p) => ({ ...p, mineOnly: e.target.checked }))} />
+            <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-[#ff8433]" checked={prefs.mineOnly} onChange={(e) => setPrefs((p) => ({ ...p, mineOnly: e.target.checked }))} />
             <span>Only alerts about {team.name}<span className="block text-sm text-fog">Leave this off to hear about the whole league.</span></span>
           </label>
         ) : (
           <p>You get the whole league. <Link href="/me" className="text-bulb underline">Pick your team</Link> to get your own results and lineup reminders, or to limit alerts to your team.</p>
         )}
-      </fieldset>
+      </Group>
 
-      <fieldset className="rounded-md border border-chalk/10 bg-pitch p-4">
-        <legend className="px-1 font-semibold">Quiet hours</legend>
+      <Group title="Quiet hours">
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-2">
             From
@@ -228,60 +252,70 @@ export function AlertsPanel({ teams, players }: { teams: { id: string; name: str
         </div>
         {prefs.quietStart !== null && (
           <label className="mt-3 flex gap-3">
-            <input type="checkbox" className="mt-1 h-4 w-4 accent-[#ff8433]" checked={prefs.digest} onChange={(e) => setPrefs((p) => ({ ...p, digest: e.target.checked }))} />
+            <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-[#ff8433]" checked={prefs.digest} onChange={(e) => setPrefs((p) => ({ ...p, digest: e.target.checked }))} />
             <span>Send a summary when quiet hours end<span className="block text-sm text-fog">Trades, finals, records and injury news from the night come as one alert. Live alerts like points and big plays are skipped, because they are out of date by morning.</span></span>
           </label>
         )}
         <p className="mt-2 text-sm text-fog">In your own time zone.{prefs.quietStart !== null && !prefs.digest && " Alerts that land in quiet hours are skipped, not saved for later."}</p>
-      </fieldset>
+      </Group>
 
-      <div className="flex flex-wrap gap-3">
+      <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-chalk/10 pt-6">
         {sub ? (
           <>
-            <button type="button" disabled={busy} onClick={() => act("save")} className="rounded-full border border-bulb bg-bulb px-5 py-2 font-semibold text-turf disabled:opacity-50">Save settings</button>
-            <button type="button" disabled={busy} onClick={() => act("test")} className="rounded-full border border-bulb px-5 py-2 font-semibold text-bulb disabled:opacity-50">Send a test</button>
-            {muted ? (
-              <button type="button" disabled={busy} onClick={() => act("unmute")} className="rounded-full border border-bulb px-5 py-2 font-semibold text-bulb disabled:opacity-50">Unmute</button>
-            ) : (
-              <button type="button" disabled={busy} onClick={() => act("mute")} className="rounded-full border border-chalk/20 px-5 py-2 font-semibold text-fog hover:text-chalk disabled:opacity-50">Mute for 24 hours</button>
-            )}
-            <button type="button" disabled={busy} onClick={() => act("off")} className="rounded-full border border-chalk/20 px-5 py-2 font-semibold text-fog hover:text-chalk disabled:opacity-50">Turn off alerts</button>
+            <button type="button" disabled={busy} onClick={() => act("save")} className="btn btn-main">Save settings</button>
+            <button type="button" disabled={busy} onClick={() => act("test")} className="btn">Send a test</button>
+            <button type="button" aria-pressed={muted} onClick={() => mute(!muted)} className="btn">{muted ? "Unmute" : "Mute for 24 hours"}</button>
+            <HoldButton disabled={busy} onHold={() => act("off")}>Hold to turn off alerts</HoldButton>
+            {dirty && <span role="status" className="text-sm text-fog">Changes not saved yet.</span>}
           </>
         ) : (
-          <button type="button" disabled={busy} onClick={turnOn} className="rounded-full border border-bulb bg-bulb px-5 py-2 font-semibold text-turf disabled:opacity-50">Turn on alerts</button>
+          <button type="button" disabled={busy} onClick={turnOn} className="btn btn-main">{busy ? "Turning on..." : "Turn on alerts"}</button>
         )}
       </div>
-      {muted && <p role="status">Muted until {new Date(mutedUntil as string).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}. Nothing is sent to this device until then.</p>}
-      {note && <p role="status" className="text-bulb">{note}</p>}
+      {problem && <p role="alert" className="mt-4 text-loss">{problem}</p>}
+      {muted && <p role="status" className="mt-4">Muted until {new Date(mutedUntil as string).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}. Nothing is sent to this device until then.</p>}
       <StatusLine lastTick={lastTick} />
     </div>
   );
 }
 
-function WatchList({ players, watch, enabled, onChange }: { players: WatchPlayer[]; watch: string[]; enabled: boolean; onChange: (w: string[]) => void }) {
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section role="group" aria-label={title} className="mt-6 border-t border-chalk/10 pt-5 first:mt-0 first:border-0 first:pt-0">
+      <h2 className="mb-3 text-lg font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function WatchList({ players, watch, enabled, onChange }: { players: WatchPlayer[]; watch: string[]; enabled: boolean; onChange: (change: (w: string[]) => string[]) => void }) {
   const [q, setQ] = useState("");
   const byId = new Map(players.map((p) => [p.id, p]));
   const term = q.trim().toLowerCase();
   const matches = term.length < 2 ? [] : players.filter((p) => !watch.includes(p.id) && `${p.name} ${p.team}`.toLowerCase().includes(term)).slice(0, 8);
   const full = watch.length >= MAX_WATCH;
   return (
-    <fieldset className="rounded-md border border-chalk/10 bg-pitch p-4">
-      <legend className="px-1 font-semibold">Watch list</legend>
+    <Group title="Watch list">
       <p className="text-sm text-fog">
         Pick up to {MAX_WATCH} players, on any team in the league, to get their new points and injury news.
         {!enabled && " Switch on Watch list under What to send first."}
       </p>
       {watch.length > 0 && (
-        <ul className="mt-3 flex flex-wrap gap-2">
+        <ul className="mt-3 max-w-xl">
           {watch.map((id) => {
             const p = byId.get(id);
             return (
-              <li key={id} className="flex items-center gap-2 rounded-full border border-chalk/20 py-1 pl-3 pr-1 text-sm">
-                <span>{p ? `${p.name} (${p.pos}, ${p.team})` : `Player ${id}`}</span>
-                <button type="button" aria-label={`Remove ${p?.name ?? id} from the watch list`} onClick={() => onChange(watch.filter((x) => x !== id))} className="rounded-full px-2 text-fog hover:text-chalk">
-                  x
-                </button>
-              </li>
+              <SwipeRow
+                key={id}
+                action="Remove"
+                label={`Remove ${p?.name ?? id} from the watch list`}
+                onAction={() => {
+                  onChange((w) => w.filter((x) => x !== id));
+                  notice(`${p?.name ?? "Player"} removed.`, { label: "Undo", run: () => onChange((w) => (w.includes(id) ? w : [...w, id])) });
+                }}
+              >
+                {p ? p.name : `Player ${id}`} {p && <span className="text-fog">{p.pos}, {p.team}</span>}
+              </SwipeRow>
             );
           })}
         </ul>
@@ -291,10 +325,10 @@ function WatchList({ players, watch, enabled, onChange }: { players: WatchPlayer
         <input type="search" value={q} disabled={full} onChange={(e) => setQ(e.target.value)} placeholder="Start typing a name" className="w-full max-w-sm rounded-md border border-chalk/20 bg-turf px-3 py-2 disabled:opacity-50" />
       </label>
       {matches.length > 0 && (
-        <ul className="mt-2 space-y-1">
+        <ul className="mt-2 max-w-sm divide-y divide-chalk/10 rounded-md border border-chalk/10 bg-pitch/60">
           {matches.map((p) => (
             <li key={p.id}>
-              <button type="button" onClick={() => { onChange([...watch, p.id]); setQ(""); }} className="w-full max-w-sm rounded-md border border-chalk/10 px-3 py-2 text-left hover:border-bulb">
+              <button type="button" onClick={() => { onChange((w) => [...w, p.id]); setQ(""); }} className="w-full px-3 py-2 text-left hover:bg-chalk/10">
                 {p.name} <span className="text-fog">({p.pos}, {p.team})</span>
               </button>
             </li>
@@ -302,19 +336,19 @@ function WatchList({ players, watch, enabled, onChange }: { players: WatchPlayer
         </ul>
       )}
       {term.length >= 2 && !matches.length && <p className="mt-2 text-sm text-fog">No match. The list covers current NFL players who have been on a league roster.</p>}
-      <p className="mt-3 text-sm text-fog">Points alerts need the player to be on someone&apos;s roster in the league, starter or bench. Injury news works for anyone on the list. Remember to press Save settings.</p>
-    </fieldset>
+      <p className="mt-3 text-sm text-fog">Points alerts need the player to be on someone&apos;s roster in the league, starter or bench. Injury news works for anyone on the list.</p>
+    </Group>
   );
 }
 
 function StatusLine({ lastTick }: { lastTick: string | null | undefined }) {
   if (lastTick === undefined) return null;
-  if (lastTick === null) return <p className="text-sm text-fog">The alert sender has not checked in yet.</p>;
+  if (lastTick === null) return <p className="mt-4 text-sm text-fog">The alert sender has not checked in yet.</p>;
   const mins = Math.max(0, Math.round((Date.now() - new Date(lastTick).getTime()) / 60000));
   const ago = mins < 1 ? "less than a minute ago" : mins === 1 ? "1 minute ago" : mins < 120 ? `${mins} minutes ago` : `${Math.round(mins / 60)} hours ago`;
   return mins > 5 ? (
-    <p role="status" className="text-sm text-loss">The alert sender last checked {ago}, so alerts may be late. This page cannot fix that; tell the site owner.</p>
+    <p role="status" className="mt-4 text-sm text-loss">The alert sender last checked {ago}, so alerts may be late. This page cannot fix that; tell the site owner.</p>
   ) : (
-    <p className="text-sm text-fog">Alerts are running. The sender last checked {ago}.</p>
+    <p className="mt-4 text-sm text-fog">Alerts are running. The sender last checked {ago}.</p>
   );
 }

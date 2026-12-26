@@ -21,7 +21,6 @@ export function Trophy({ className = "" }: { className?: string }) {
       <path d="M18 12H10C10 22 14 26 20 27M46 12H54C54 22 50 26 44 27" fill="none" stroke={`url(#${gold})`} strokeWidth="3" strokeLinecap="round" />
       <path d={`${cup}M29 41H35V50H29ZM22 50H42V56H22Z`} fill={`url(#${gold})`} />
       <g clipPath={`url(#${clip})`}>
-        <rect className="trophy-glint" x="-24" y="0" width="10" height="64" fill="#fff" opacity="0.75" transform="skewX(-20)" />
       </g>
     </svg>
   );

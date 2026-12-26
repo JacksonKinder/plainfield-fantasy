@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getModel, manager } from "@/lib/league";
-import { Plain, PageTitle, Section, YearTabs } from "@/components/ui";
+import { Avatar, Plain, PageTitle, Section, YearTabs } from "@/components/ui";
+import { Stats } from "@/components/Stats";
 import { MoveList, movesByWeek } from "@/components/MoveList";
 
 export const dynamicParams = false;
@@ -36,41 +37,41 @@ export default async function Transactions({ params }: { params: Promise<{ year:
         </p>
       </Plain>
 
-      <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
+      <Stats items={[
           ["Trades", count("trade")],
           ["Waiver claims", count("waiver")],
           ["Free-agent adds", count("free agent")],
           ["Total moves", moves.length],
-        ].map(([k, v]) => (
-          <div key={k as string} className="rounded-md border border-chalk/10 bg-pitch p-3">
-            <dt className="text-sm text-fog">{k}</dt>
-            <dd className="display num mt-1 text-3xl">{v}</dd>
-          </div>
-        ))}
-      </dl>
+        ]} />
       {busiest.length > 0 && (
-        <p className="mt-4 text-fog">
-          Busiest managers: {busiest.map(([id, n], i) => (
-            <span key={id}>
-              {i > 0 && ", "}
-              <strong className="text-chalk">{manager(id).name}</strong> ({n})
-            </span>
-          ))}
-        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <span className="fan">
+            {busiest.map(([id]) => (
+              <Link key={id} href={`/teams/${encodeURIComponent(id)}`} data-plain data-tip={manager(id).name} aria-label={manager(id).name} className="rounded-full">
+                <Avatar id={id} size={36} />
+              </Link>
+            ))}
+          </span>
+          <p className="text-fog">
+            Busiest: {busiest.map(([id, n]) => `${manager(id).name} (${n})`).join(", ")}
+          </p>
+        </div>
       )}
 
       <Section title="Week by week">
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
-          {weeks.map(([w, list]) => (
-            <li key={w}>
-              <Link href={`/transactions/${year}/${w}`} className="block rounded-md border border-chalk/10 bg-pitch p-3 hover:border-bulb/60">
-                <span className="text-sm text-fog">Week {w}</span>
-                <span className="display num block text-2xl">{list.length}</span>
-                <span className="text-xs text-fog">{list.some((x) => x.kind === "trade") ? "includes a trade" : "moves"}</span>
-              </Link>
-            </li>
-          ))}
+        <ul className="grid grid-cols-3 overflow-hidden rounded-md border border-chalk/10 bg-pitch/60 sm:grid-cols-6">
+          {weeks.map(([w, list]) => {
+            const trades = list.filter((x) => x.kind === "trade").length;
+            return (
+              <li key={w} className="-mb-px -mr-px border-b border-r border-chalk/10">
+                <Link href={`/transactions/${year}/${w}`} className="block h-full px-4 py-3 hover:bg-chalk/10">
+                  <span className="text-sm text-fog">Week {w}</span>
+                  <span className="display num block text-2xl">{list.length}</span>
+                  {trades > 0 && <span className="text-sm text-bulb">{trades} {trades === 1 ? "trade" : "trades"}</span>}
+                </Link>
+              </li>
+            );
+          })}
         </ul>
         {!moves.length && <p className="mt-4 text-fog">No moves recorded for this season.</p>}
       </Section>

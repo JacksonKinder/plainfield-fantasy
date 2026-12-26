@@ -3,6 +3,7 @@ import { playerIndex } from "@/lib/lists";
 import { hasNfl, playerLine } from "@/lib/nfl";
 import { f1, signed } from "@/lib/format";
 import { Chip, Plain, PageTitle, Scroll, Section } from "@/components/ui";
+import { Stats } from "@/components/Stats";
 import { UsageTable } from "@/components/usage";
 
 export const dynamicParams = false;
@@ -22,19 +23,12 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
   return (
     <>
       <PageTitle title={p.name} sub={`${p.pos}${p.team && p.team !== "FA" ? ` · ${p.team}` : ""}`} />
-      <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
+      <Stats items={[
           ["Points as a starter", f1(p.startedPts)],
           ["Total points on rosters", f1(p.totalPts)],
           ["Starts", String(p.weeksStarted)],
           ["Different owners", String(p.owners.length)],
-        ].map(([k, v]) => (
-          <div key={k} className="rounded-md border border-chalk/10 bg-pitch p-3">
-            <dt className="text-sm text-fog">{k}</dt>
-            <dd className="display num mt-1 text-3xl">{v}</dd>
-          </div>
-        ))}
-      </dl>
+        ]} />
       <Plain>
         <p>
           This is {p.name}&apos;s record in our league. <strong>Points as a starter</strong> only counts weeks he was in a manager&apos;s starting

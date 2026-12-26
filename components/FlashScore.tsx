@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { scoreUp } from "@/lib/stadium-sound";
+import { Roll } from "./Roll";
 
-// A live score that pops and glows briefly whenever it changes between refreshes.
+// A live score whose digits roll and that glows briefly whenever it changes between refreshes.
 export function FlashScore({ value }: { value: number }) {
   const prev = useRef(value);
   const [flash, setFlash] = useState(false);
@@ -15,5 +16,9 @@ export function FlashScore({ value }: { value: number }) {
     const t = setTimeout(() => setFlash(false), 1400);
     return () => clearTimeout(t);
   }, [value]);
-  return <span className={`num bulbs${flash ? " score-flash" : ""}`}>{value.toFixed(2)}</span>;
+  return (
+    <span className={flash ? "score-flash" : undefined}>
+      <Roll value={value} decimals={2} className="bulbs" />
+    </span>
+  );
 }

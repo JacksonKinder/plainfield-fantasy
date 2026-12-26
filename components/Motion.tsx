@@ -1,18 +1,26 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 // Site-wide effects (the motion ones are skipped under "reduce motion"):
 // 1. Cards below the fold rise in one after another as they scroll into view (siblings are staggered).
 // 2. A soft floodlight follows the mouse (fine pointers only), brightening whatever it passes over.
 // 3. Orange buttons lean toward the cursor. 4. A quick orange wipe plays on page changes.
 // 5. The backdrop follows the visitor's local time (day, dusk, night) and drifts snow in December and January.
+// Rows and cards arrive one after another the first time a page is opened; coming back to it shows them at once.
+const opened = new Set<string>();
+
 export function Motion() {
   const path = usePathname();
   const light = useRef<HTMLDivElement>(null);
   const snap = useRef<HTMLDivElement>(null);
   const first = useRef(true);
+
+  useLayoutEffect(() => {
+    document.documentElement.toggleAttribute("data-seen", opened.has(path));
+    opened.add(path);
+  }, [path]);
 
   useEffect(() => {
     const d = new Date();
@@ -58,7 +66,7 @@ export function Motion() {
     // Wait a moment so the page has finished hydrating before we touch its markup (changing it earlier causes hydration warnings).
     const setup = () => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const cards = [...document.querySelectorAll<HTMLElement>("main .bg-pitch")].filter(
+    const cards = document.documentElement.hasAttribute("data-seen") ? [] : [...document.querySelectorAll<HTMLElement>("main .bg-pitch")].filter(
       (el) => !el.parentElement?.closest(".bg-pitch") && el.getBoundingClientRect().top > window.innerHeight * 0.95,
     );
     const timers: number[] = [];
