@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-25",
+  "asOf": "2027-01-01",
   "leagueId": "1387654482015293440",
   "season": 2026,
   "sourceUrl": "https://muffed.ai/league",
@@ -7,16 +7,16 @@
   "rosters": {
     "1": [
       {
-        "name": "Trevor Lawrence",
-        "team": "JAX",
+        "name": "Fernando Mendoza",
+        "team": "LV",
         "pos": "QB",
-        "note": "Trevor Lawrence posted 4007 in passing yards in 2025 (Data via nflverse)."
+        "note": null
       },
       {
-        "name": "Samaje Perine",
-        "team": "CIN",
+        "name": "Kaelon Black",
+        "team": "SF",
         "pos": "RB",
-        "note": "Samaje Perine posted 31.1% in offensive snaps share in 2025, 263rd among running backs on the offensive snaps share board (FTN Data via nflverse)."
+        "note": null
       },
       {
         "name": "Chase Brown",
@@ -37,50 +37,8 @@
         "note": "Pat Bryant posted 45.4% in pass snaps share in 2025, 164th among wide receivers on the pass snaps share board (FTN Data via nflverse)."
       },
       {
-        "name": "CeeDee Lamb",
-        "team": "DAL",
-        "pos": "WR",
-        "note": "CeeDee Lamb posted 1077 in receiving yards in 2025 (Data via nflverse)."
-      },
-      {
-        "name": "DeVonta Smith",
-        "team": "PHI",
-        "pos": "WR",
-        "note": "DeVonta Smith posted 1008 in receiving yards in 2025 (Data via nflverse)."
-      },
-      {
-        "name": "George Kittle",
-        "team": "SF",
-        "pos": "TE",
-        "note": "George Kittle posted 50.4% in pass snaps share in 2025, 145th among tight ends on the pass snaps share board (FTN Data via nflverse)."
-      },
-      {
-        "name": "Fernando Mendoza",
-        "team": "LV",
-        "pos": "QB",
-        "note": null
-      },
-      {
-        "name": "Anthony Richardson Sr.",
-        "team": "IND",
-        "pos": "QB",
-        "note": "Anthony Richardson posted 1.7 in half-PPR fantasy points in 2025, 531st of 603 (Data via nflverse)."
-      },
-      {
-        "name": "Quinshon Judkins",
-        "team": "CLE",
-        "pos": "RB",
-        "note": "Quinshon Judkins posted 45.31 in rush yards over expected in 2025, 30th of 49 (NFL Next Gen Stats via nflverse)."
-      },
-      {
-        "name": "Tre Tucker",
-        "team": "LV",
-        "pos": "WR",
-        "note": "Tre Tucker posted 18.6% in target share in 2025 (Data via nflverse)."
-      },
-      {
-        "name": "Jordyn Tyson",
-        "team": "NO",
+        "name": "Antonio Williams",
+        "team": "WAS",
         "pos": "WR",
         "note": null
       },
@@ -91,10 +49,46 @@
         "note": "Amon-Ra St. Brown posted 1401 in receiving yards in 2025 (Data via nflverse)."
       },
       {
-        "name": "Kyle Pitts Sr.",
-        "team": "ATL",
+        "name": "George Kittle",
+        "team": "SF",
         "pos": "TE",
-        "note": "Kyle Pitts posted 22.7% in target share in 2025 (Data via nflverse)."
+        "note": "George Kittle posted 50.4% in pass snaps share in 2025, 145th among tight ends on the pass snaps share board (FTN Data via nflverse)."
+      },
+      {
+        "name": "Spencer Rattler",
+        "team": "NO",
+        "pos": "QB",
+        "note": "Spencer Rattler posted 1586 in passing yards in 2025 (Data via nflverse)."
+      },
+      {
+        "name": "Trevor Lawrence",
+        "team": "JAX",
+        "pos": "QB",
+        "note": "Trevor Lawrence posted 4007 in passing yards in 2025 (Data via nflverse)."
+      },
+      {
+        "name": "Woody Marks",
+        "team": "HOU",
+        "pos": "RB",
+        "note": "Woody Marks posted 22.81 in rush yards over expected in 2025, 34th of 49 (NFL Next Gen Stats via nflverse)."
+      },
+      {
+        "name": "Quinshon Judkins",
+        "team": "CLE",
+        "pos": "RB",
+        "note": "Quinshon Judkins posted 45.31 in rush yards over expected in 2025, 30th of 49 (NFL Next Gen Stats via nflverse)."
+      },
+      {
+        "name": "CeeDee Lamb",
+        "team": "DAL",
+        "pos": "WR",
+        "note": "CeeDee Lamb posted 1077 in receiving yards in 2025 (Data via nflverse)."
+      },
+      {
+        "name": "DeVonta Smith",
+        "team": "PHI",
+        "pos": "WR",
+        "note": "DeVonta Smith posted 1008 in receiving yards in 2025 (Data via nflverse)."
       }
     ],
     "2": [
@@ -639,16 +633,16 @@
         "note": "Malik Nabers posted 21.4% in pass snaps share in 2025, 322nd among wide receivers on the pass snaps share board (FTN Data via nflverse)."
       },
       {
-        "name": "Caleb Douglas",
-        "team": "MIA",
+        "name": "Elic Ayomanor",
+        "team": "TEN",
         "pos": "WR",
-        "note": null
+        "note": "Elic Ayomanor posted 515 in receiving yards in 2025 (Data via nflverse)."
       },
       {
-        "name": "Davante Adams",
-        "team": "LAR",
+        "name": "Harrison Wallace III",
+        "team": "ARI",
         "pos": "WR",
-        "note": "Davante Adams posted 19.6% in target share in 2025 (Data via nflverse)."
+        "note": null
       },
       {
         "name": "Tyler Warren",
@@ -657,10 +651,10 @@
         "note": "Tyler Warren posted 21.1% in target share in 2025 (Data via nflverse)."
       },
       {
-        "name": "Woody Marks",
-        "team": "HOU",
+        "name": "Raheim Sanders",
+        "team": "CLE",
         "pos": "RB",
-        "note": "Woody Marks posted 22.81 in rush yards over expected in 2025, 34th of 49 (NFL Next Gen Stats via nflverse)."
+        "note": "Raheim Sanders posted 4.7 in half-PPR fantasy points per game in 2025 (Data via nflverse)."
       },
       {
         "name": "Rico Dowdle",
@@ -669,10 +663,10 @@
         "note": "Rico Dowdle posted 145.3 in rush yards over expected in 2025, 13th of 49 (NFL Next Gen Stats via nflverse)."
       },
       {
-        "name": "Elic Ayomanor",
-        "team": "TEN",
+        "name": "Caleb Douglas",
+        "team": "MIA",
         "pos": "WR",
-        "note": "Elic Ayomanor posted 515 in receiving yards in 2025 (Data via nflverse)."
+        "note": null
       },
       {
         "name": "Keenan Allen",
@@ -681,16 +675,16 @@
         "note": "Keenan Allen posted 22.4% in target share in 2025 (Data via nflverse)."
       },
       {
+        "name": "Davante Adams",
+        "team": "LAR",
+        "pos": "WR",
+        "note": "Davante Adams posted 19.6% in target share in 2025 (Data via nflverse)."
+      },
+      {
         "name": "Deebo Samuel Sr.",
         "team": "SF",
         "pos": "WR",
         "note": "Deebo Samuel Sr. posted 22.9% in target share in 2025 (Data via nflverse)."
-      },
-      {
-        "name": "Romeo Doubs",
-        "team": "NE",
-        "pos": "WR",
-        "note": "Romeo Doubs posted 18.5% in target share in 2025 (Data via nflverse)."
       }
     ],
     "9": [
@@ -761,10 +755,10 @@
         "note": null
       },
       {
-        "name": "Kaelon Black",
-        "team": "SF",
-        "pos": "RB",
-        "note": null
+        "name": "Xavier Restrepo",
+        "team": "TEN",
+        "pos": "WR",
+        "note": "Xavier Restrepo posted 2.8 in half-PPR fantasy points per game in 2025 (Data via nflverse)."
       },
       {
         "name": "Carnell Tate",
@@ -773,16 +767,10 @@
         "note": null
       },
       {
-        "name": "Gunnar Helm",
-        "team": "TEN",
-        "pos": "TE",
-        "note": "Gunnar Helm posted 44.4% in pass snaps share in 2025, 168th among tight ends on the pass snaps share board (FTN Data via nflverse)."
-      },
-      {
-        "name": "Cade Otton",
-        "team": "TB",
-        "pos": "TE",
-        "note": "Cade Otton posted 89.6% in pass snaps share in 2025, 29th among tight ends on the pass snaps share board (FTN Data via nflverse)."
+        "name": "Malachi Fields",
+        "team": "NYG",
+        "pos": "WR",
+        "note": null
       }
     ],
     "10": [
@@ -971,10 +959,10 @@
         "note": "Patrick Mahomes posted 3587 in passing yards in 2025 (Data via nflverse)."
       },
       {
-        "name": "Bucky Irving",
-        "team": "TB",
+        "name": "Ollie Gordon II",
+        "team": "MIA",
         "pos": "RB",
-        "note": "Bucky Irving posted -142.73 in rush yards over expected in 2025, 48th of 49 (NFL Next Gen Stats via nflverse)."
+        "note": "Ollie Gordon II posted 22.3% in offensive snaps share in 2025, 318th among running backs on the offensive snaps share board (FTN Data via nflverse)."
       },
       {
         "name": "Tony Pollard",
@@ -1001,10 +989,10 @@
         "note": "Jaylen Waddle posted 21.6% in target share in 2025 (Data via nflverse)."
       },
       {
-        "name": "Drake London",
-        "team": "ATL",
+        "name": "Josh Downs",
+        "team": "KC",
         "pos": "WR",
-        "note": "Drake London posted 919 in receiving yards in 2025 (Data via nflverse)."
+        "note": "Josh Downs posted 566 in receiving yards in 2025 (Data via nflverse)."
       },
       {
         "name": "Mark Andrews",
@@ -1019,10 +1007,10 @@
         "note": "Jayden Daniels posted 114.3 in half-PPR fantasy points in 2025, 130th of 603 (Data via nflverse)."
       },
       {
-        "name": "Ollie Gordon II",
-        "team": "MIA",
+        "name": "Bucky Irving",
+        "team": "TB",
         "pos": "RB",
-        "note": "Ollie Gordon II posted 22.3% in offensive snaps share in 2025, 318th among running backs on the offensive snaps share board (FTN Data via nflverse)."
+        "note": "Bucky Irving posted -142.73 in rush yards over expected in 2025, 48th of 49 (NFL Next Gen Stats via nflverse)."
       },
       {
         "name": "Xavier Hutchinson",
@@ -1031,10 +1019,10 @@
         "note": "Xavier Hutchinson posted 428 in receiving yards in 2025 (Data via nflverse)."
       },
       {
-        "name": "Josh Downs",
-        "team": "KC",
+        "name": "Drake London",
+        "team": "ATL",
         "pos": "WR",
-        "note": "Josh Downs posted 566 in receiving yards in 2025 (Data via nflverse)."
+        "note": "Drake London posted 919 in receiving yards in 2025 (Data via nflverse)."
       },
       {
         "name": "Colston Loveland",
